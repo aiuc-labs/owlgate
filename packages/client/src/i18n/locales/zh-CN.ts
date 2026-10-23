@@ -1228,4 +1228,13 @@ export const zhCN: Record<string, string> = {
   'You will be logged out in *{left}* due to inactivity.': '因长时间无操作，你将在 *{left}* 后退出登录。',
   'in {count} folder(s)': '（{count} 个文件夹）',
   '{count} relinked to a saved credential.': '，{count} 个已重新关联到已保存的凭据。',
+  'The SSH host key of *{host}* does not match the one saved for *{name}*. This is expected if the server was rebuilt or its SSH keys were regenerated. If you did not expect this, someone may be intercepting the connection.': '为 *{name}* 保存的 SSH 主机密钥与 *{host}* 不一致。若服务器被重建或重新生成了 SSH 密钥，这属于正常现象；若你并未预期此变化，可能有人在中间人劫持该连接。',
+
+  // ---- P3：行内高亮整句 ----
+  'Are you sure you want to remove *{name}*? This cannot be undone.': '确定要移除 *{name}* 吗？此操作不可撤销。',
+  'Delete *{name}*?': '删除 *{name}*？',
+  'Go to *PIN* / client pairing.': '进入 *PIN* / 客户端配对 页面。',
+  'Pairing with *{host}*': '正在与 *{host}* 配对',
+  'Showing *{shown}* of {total} recordings': '显示 *{shown}* / {total} 条录制',
+  'This export only includes your *connection tree* (names, hosts, ports, usernames). Passwords and private keys are *not included*.': '本次导出仅包含你的 *连接树*（名称、主机、端口、用户名）。密码与私钥*不包含在内*。',
 };
