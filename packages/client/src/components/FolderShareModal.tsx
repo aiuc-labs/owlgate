@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useT } from '../i18n';
+import {  } from '../i18n';
 
 interface FolderShareModalProps {
   groupId: string;
@@ -10,6 +12,7 @@ interface FolderShareModalProps {
 type Capability = 'view' | 'edit';
 
 function CapabilityToggle({ value, onChange }: { value: Capability; onChange: (v: Capability) => void }) {
+  const t = useT();
   return (
     <div className="flex rounded border border-border overflow-hidden shrink-0 text-[10px] font-medium">
       {(['view', 'edit'] as const).map((cap) => (
@@ -21,7 +24,7 @@ function CapabilityToggle({ value, onChange }: { value: Capability; onChange: (v
             value === cap ? 'bg-accent text-white' : 'bg-surface text-text-secondary hover:bg-surface-hover'
           }`}
         >
-          {cap === 'edit' ? 'Editor' : 'Viewer'}
+          {cap === 'edit' ? t('Editor') : t('Viewer')}
         </button>
       ))}
     </div>
@@ -29,6 +32,7 @@ function CapabilityToggle({ value, onChange }: { value: Capability; onChange: (v
 }
 
 export function FolderShareModal({ groupId, groupName, onClose, onSaved }: FolderShareModalProps) {
+  const t = useT();
   const [shareRoles, setShareRoles] = useState<{ id: string; name: string }[]>([]);
   const [shareUsers, setShareUsers] = useState<{ id: string; username: string }[]>([]);
   // Presence of a key = shared with that role/user; the value is their capability.
@@ -100,7 +104,7 @@ export function FolderShareModal({ groupId, groupName, onClose, onSaved }: Folde
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setError(d.error || 'Failed to save');
+        setError(d.error || t('Failed to save'));
         setSaving(false);
         return;
       }
@@ -109,7 +113,7 @@ export function FolderShareModal({ groupId, groupName, onClose, onSaved }: Folde
       // open for — a successful save always closes it like any other save action.
       onSaved();
     } catch {
-      setError('Failed to save');
+      setError(t('Failed to save'));
       setSaving(false);
     }
   }
@@ -124,42 +128,36 @@ export function FolderShareModal({ groupId, groupName, onClose, onSaved }: Folde
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="px-5 pt-4 pb-3 border-b border-border">
-          <h2 className="text-base font-bold text-text-primary">Share "{groupName}"</h2>
+          <h2 className="text-base font-bold text-text-primary">{t('Share "{name}"', { name: groupName })}</h2>
         </div>
 
         <div className="flex-1 flex overflow-hidden">
           <aside className="hidden sm:block w-52 shrink-0 border-r border-border bg-surface px-4 py-4 overflow-y-auto space-y-4">
             <div>
-              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">What's included</p>
-              <p className="text-[11px] text-text-primary leading-snug">
-                Sub-folders, connections, and their stored credentials.
-              </p>
+              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">{t("What's included")}</p>
+              <p className="text-[11px] text-text-primary leading-snug">{t('Sub-folders, connections, and their stored credentials.')}</p>
             </div>
             <div>
-              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">Viewer</p>
-              <p className="text-[11px] text-text-primary leading-snug">Can connect and view contents.</p>
+              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">{t('Viewer')}</p>
+              <p className="text-[11px] text-text-primary leading-snug">{t('Can connect and view contents.')}</p>
             </div>
             <div>
-              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">Editor</p>
-              <p className="text-[11px] text-text-primary leading-snug">
-                Can also add, edit, and delete items inside — never this folder itself or its sharing.
-              </p>
+              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">{t('Editor')}</p>
+              <p className="text-[11px] text-text-primary leading-snug">{t('Can also add, edit, and delete items inside — never this folder itself or its sharing.')}</p>
             </div>
             <div>
-              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">Exception</p>
-              <p className="text-[11px] text-text-primary leading-snug">
-                Private Credential Library entries stay hidden unless shared separately.
-              </p>
+              <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wide mb-1">{t('Exception')}</p>
+              <p className="text-[11px] text-text-primary leading-snug">{t('Private Credential Library entries stay hidden unless shared separately.')}</p>
             </div>
           </aside>
 
           <div className="flex-1 min-w-0 overflow-y-auto px-5 py-4 space-y-3">
             {loading ? (
-              <p className="text-xs text-text-secondary">Loading…</p>
+              <p className="text-xs text-text-secondary">{t('Loading…')}</p>
             ) : (
               <>
                 <div>
-                  <label className="block text-[10px] font-medium text-text-secondary mb-1">Share with roles</label>
+                  <label className="block text-[10px] font-medium text-text-secondary mb-1">{t('Share with roles')}</label>
                   <div className="space-y-1">
                     {shareRoles.map(r => (
                       <div key={r.id} className="flex items-center gap-2">
@@ -181,7 +179,7 @@ export function FolderShareModal({ groupId, groupName, onClose, onSaved }: Folde
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-medium text-text-secondary mb-1">Share with users</label>
+                  <label className="block text-[10px] font-medium text-text-secondary mb-1">{t('Share with users')}</label>
                   <div className="space-y-1 max-h-32 overflow-y-auto">
                     {shareUsers.map(u => (
                       <div key={u.id} className="flex items-center gap-2">
@@ -207,14 +205,12 @@ export function FolderShareModal({ groupId, groupName, onClose, onSaved }: Folde
             {warnings && warnings.length > 0 && (
               <div className="rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2">
                 <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                  {warnings.length} connection{warnings.length === 1 ? '' : 's'} won't work for recipients:
+                  {t('{count} connection(s) won\'t work for recipients:', { count: warnings.length })}
                 </p>
                 <ul className="mt-1 text-xs text-text-secondary list-disc list-inside">
                   {warnings.map(w => <li key={w.connectionId}>{w.connectionName}</li>)}
                 </ul>
-                <p className="mt-1 text-[11px] text-text-secondary">
-                  They use a private credential from your Credential Library — mark it as shared, or recipients will see no credentials at all.
-                </p>
+                <p className="mt-1 text-[11px] text-text-secondary">{t('They use a private credential from your Credential Library — mark it as shared, or recipients will see no credentials at all.')}</p>
               </div>
             )}
 
@@ -227,16 +223,14 @@ export function FolderShareModal({ groupId, groupName, onClose, onSaved }: Folde
             type="button"
             onClick={onClose}
             className="flex-1 py-1.5 text-sm border border-border rounded text-text-secondary hover:bg-surface-hover"
-          >
-            Cancel
-          </button>
+          >{t('Cancel')}</button>
           <button
             type="button"
             onClick={handleSave}
             disabled={saving || loading}
             className="flex-1 py-1.5 text-sm bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
           >
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? t('Saving...') : t('Save')}
           </button>
         </div>
       </div>

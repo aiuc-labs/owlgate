@@ -10,6 +10,7 @@ import { VncTwoFingerScroll } from './VncTwoFingerScroll';
 import { applyVncPointerMap } from '../lib/vncPointerMap';
 import { loadVncTouchMode, saveVncTouchMode, type VncTouchMode } from '../lib/vncTouchMode';
 import { useIsCoarsePointer } from '../hooks/useIsCoarsePointer';
+import { useT } from '../i18n';
 
 interface VncSessionProps {
   connectionId: string;
@@ -20,6 +21,7 @@ interface VncSessionProps {
 }
 
 export function VncSession({ connectionId, connectionName, isActive, onStatusChange, onClose }: VncSessionProps) {
+  const t = useT();
   const sessionRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const rfbRef = useRef<import('@novnc/novnc').default | null>(null);
@@ -70,7 +72,7 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
         const res = await fetch(`/api/v1/connections/${connectionId}/session`, {
           credentials: 'include',
         });
-        if (!res.ok) throw new Error('Failed to fetch connection credentials');
+        if (!res.ok) throw new Error(t('Failed to fetch connection credentials'));
         const info: { username?: string; password?: string; extraConfig?: unknown } = await res.json();
         if (cancelled) return;
 
@@ -155,7 +157,7 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
             if (adminDisconnected) {
               setErrorMsg(ADMIN_DISCONNECT_REASON);
             } else if (detail?.clean === false) {
-              setErrorMsg('Connection lost unexpectedly');
+              setErrorMsg(t('Connection lost unexpectedly'));
             }
             setAndNotify('disconnected');
           }
@@ -163,7 +165,7 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
 
         rfb.addEventListener('securityfailure', () => {
           if (!cancelled && !sessionRevoked) {
-            setErrorMsg('VNC authentication failed');
+            setErrorMsg(t('VNC authentication failed'));
             setAndNotify('disconnected');
           }
         });
@@ -174,13 +176,13 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
           if (cancelled || sessionRevoked) return;
           const types = (e as CustomEvent<{ types?: string[] }>).detail?.types ?? [];
           if (types.includes('username') && !username) {
-            setErrorMsg('VNC requires a username (e.g. macOS Screen Sharing / ARD). Set it on the connection and reconnect.');
+            setErrorMsg(t('VNC requires a username (e.g. macOS Screen Sharing / ARD). Set it on the connection and reconnect.'));
             setAndNotify('disconnected');
             try { rfb?.disconnect(); } catch { /* ignore */ }
             return;
           }
           if (types.includes('password') && !password) {
-            setErrorMsg('VNC requires a password. Set it on the connection and reconnect.');
+            setErrorMsg(t('VNC requires a password. Set it on the connection and reconnect.'));
             setAndNotify('disconnected');
             try { rfb?.disconnect(); } catch { /* ignore */ }
             return;
@@ -188,13 +190,13 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
           try {
             rfb?.sendCredentials({ username, password });
           } catch {
-            setErrorMsg('Failed to supply VNC credentials');
+            setErrorMsg(t('Failed to supply VNC credentials'));
             setAndNotify('disconnected');
           }
         });
       } catch (err) {
         if (!cancelled) {
-          setErrorMsg(err instanceof Error ? err.message : 'Connection failed');
+          setErrorMsg(err instanceof Error ? err.message : t('Connection failed'));
           setAndNotify('disconnected');
         }
       }
@@ -229,8 +231,8 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
           }`}
         />
         <span className="font-medium text-text-primary">{connectionName}</span>
-        <span className="opacity-50">VNC</span>
-        {status === 'connecting' && <span className="opacity-50">Connecting...</span>}
+        <span className="opacity-50">{t('VNC')}</span>
+        {status === 'connecting' && <span className="opacity-50">{t('Connecting...')}</span>}
         {errorMsg && <span className="text-red-400 ml-auto">{errorMsg}</span>}
       </div>
 

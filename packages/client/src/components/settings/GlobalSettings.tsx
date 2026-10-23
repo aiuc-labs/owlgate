@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type React from 'react';
 import { useSettings, invalidateSettings } from '../../hooks/useSettings';
 import { showToast } from '../../hooks/useToast';
+import { useT } from '../../i18n';
 
 type Tab = 'general' | 'version-check' | 'recordings';
 
@@ -48,6 +49,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
 }
 
 export function GlobalSettings() {
+  const t = useT();
   const { settings, refresh } = useSettings();
   const [activeTab, setActiveTab] = useState<Tab>('general');
 
@@ -123,7 +125,7 @@ export function GlobalSettings() {
       return { ok: true };
     }
     const d = await res.json() as { error?: string };
-    return { ok: false, error: d.error || 'Failed to save.' };
+    return { ok: false, error: d.error || t('Failed to save.') };
   }
 
   async function handleGeneralSave(e: FormEvent) {
@@ -138,9 +140,9 @@ export function GlobalSettings() {
         'health_monitor.enabled': String(healthMonitorEnabled),
         'session.auto_close_disconnected_enabled': String(autoCloseDisconnected),
       });
-      showToast(result.ok ? 'Saved.' : result.error!, result.ok ? 'success' : 'error');
+      showToast(result.ok ? t('Saved.') : result.error!, result.ok ? 'success' : 'error');
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingGeneral(false);
     }
@@ -155,9 +157,9 @@ export function GlobalSettings() {
         'version.toast_feedback': String(versionToast),
         'version.notify_on_update': String(versionNotify),
       });
-      showToast(result.ok ? 'Saved.' : result.error!, result.ok ? 'success' : 'error');
+      showToast(result.ok ? t('Saved.') : result.error!, result.ok ? 'success' : 'error');
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingVersion(false);
     }
@@ -181,16 +183,21 @@ export function GlobalSettings() {
       });
       const d = await res.json() as { ok?: boolean; deletedSessions?: number; deletedRecordings?: number; deletedFileSessions?: number; deletedQueryHistory?: number; error?: string };
       if (res.ok) {
-        const fileNote = (d.deletedFileSessions ?? 0) > 0 ? ` and ${d.deletedFileSessions} file activity session(s)` : '';
-        const queryNote = (d.deletedQueryHistory ?? 0) > 0 ? ` and ${d.deletedQueryHistory} DB query history row(s)` : '';
-        showToast(`Deleted ${d.deletedSessions ?? 0} sessions and ${d.deletedRecordings ?? 0} recordings${fileNote}${queryNote}.`, 'success');
+        const fileNote = (d.deletedFileSessions ?? 0) > 0 ? t(' and {count} file activity session(s)', { count: d.deletedFileSessions ?? 0 }) : '';
+        const queryNote = (d.deletedQueryHistory ?? 0) > 0 ? t(' and {count} DB query history row(s)', { count: d.deletedQueryHistory ?? 0 }) : '';
+        showToast(t('Deleted {sessions} sessions and {recordings} recordings{files}{queries}.', {
+          sessions: d.deletedSessions ?? 0,
+          recordings: d.deletedRecordings ?? 0,
+          files: fileNote,
+          queries: queryNote,
+        }), 'success');
         setShowPurgeConfirm(false);
         setStorageBytes(0);
       } else {
-        showToast(d.error || 'Failed to purge.', 'error');
+        showToast(d.error || t('Failed to purge.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setPurging(false);
     }
@@ -207,9 +214,9 @@ export function GlobalSettings() {
         'session.recording_retention_size_enabled': String(retentionSizeEnabled),
         'session.recording_retention_max_size_gb': retentionMaxSizeGb,
       });
-      showToast(result.ok ? 'Saved.' : result.error!, result.ok ? 'success' : 'error');
+      showToast(result.ok ? t('Saved.') : result.error!, result.ok ? 'success' : 'error');
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingRecording(false);
     }
@@ -219,17 +226,17 @@ export function GlobalSettings() {
     <div className="h-full flex flex-col">
       {/* Tab bar */}
       <div className="flex border-b border-border mb-6 shrink-0">
-        {TABS.map((t) => (
+        {TABS.map((tabItem) => (
           <button
-            key={t.id}
-            onClick={() => setActiveTab(t.id)}
+            key={tabItem.id}
+            onClick={() => setActiveTab(tabItem.id)}
             className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-              activeTab === t.id
+              activeTab === tabItem.id
                 ? 'border-accent text-accent'
                 : 'border-transparent text-text-secondary hover:text-text-primary'
             }`}
           >
-            {t.label}
+            {t(tabItem.label)}
           </button>
         ))}
       </div>
@@ -238,7 +245,7 @@ export function GlobalSettings() {
       {activeTab === 'general' && (
         <form onSubmit={handleGeneralSave} className="space-y-4 max-w-lg">
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">App Name</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('App Name')}</label>
             <input
               type="text"
               value={appName}
@@ -247,7 +254,7 @@ export function GlobalSettings() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Timezone</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Timezone')}</label>
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
@@ -257,31 +264,27 @@ export function GlobalSettings() {
                 <option key={tz} value={tz}>{tz}</option>
               ))}
             </select>
-            <p className="text-xs text-text-secondary mt-1">Used to display timestamps across the app.</p>
+            <p className="text-xs text-text-secondary mt-1">{t('Used to display timestamps across the app.')}</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">App Logo</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('App Logo')}</label>
             <div className="flex items-center gap-3">
               {logoPreview ? (
-                <img src={logoPreview} alt="Logo preview" className="h-9 w-auto max-w-[120px] object-contain rounded border border-border bg-surface p-1" />
+                <img src={logoPreview} alt={t('Logo preview')} className="h-9 w-auto max-w-[120px] object-contain rounded border border-border bg-surface p-1" />
               ) : (
-                <div className="h-9 w-20 rounded border border-dashed border-border flex items-center justify-center text-xs text-text-secondary">No logo</div>
+                <div className="h-9 w-20 rounded border border-dashed border-border flex items-center justify-center text-xs text-text-secondary">{t('No logo')}</div>
               )}
-              <label className="px-3 py-1.5 bg-surface-hover border border-border rounded text-sm text-text-primary hover:bg-surface cursor-pointer">
-                Upload image
-                <input type="file" accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp" className="hidden" onChange={handleLogoFile} />
+              <label className="px-3 py-1.5 bg-surface-hover border border-border rounded text-sm text-text-primary hover:bg-surface cursor-pointer">{t('Upload image')}<input type="file" accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp" className="hidden" onChange={handleLogoFile} />
               </label>
               {logoPreview && (
                 <button type="button" onClick={() => setLogoPreview('')}
-                  className="px-3 py-1.5 border border-border rounded text-sm text-text-secondary hover:bg-surface-hover">
-                  Remove
-                </button>
+                  className="px-3 py-1.5 border border-border rounded text-sm text-text-secondary hover:bg-surface-hover">{t('Remove')}</button>
               )}
             </div>
-            <p className="text-xs text-text-secondary mt-1">PNG, JPEG, SVG or WebP, max 4 MB. Replaces the text title in the header.</p>
+            <p className="text-xs text-text-secondary mt-1">{t('PNG, JPEG, SVG or WebP, max 4 MB. Replaces the text title in the header.')}</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Audit log retention (days)</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Audit log retention (days)')}</label>
             <input
               type="number"
               min="1"
@@ -293,15 +296,15 @@ export function GlobalSettings() {
           <div className="flex items-center gap-3">
             <Toggle value={healthMonitorEnabled} onChange={setHealthMonitorEnabled} />
             <div>
-              <span className="text-sm text-text-secondary">Health monitor</span>
-              <p className="text-xs text-text-secondary/60 mt-0.5">Periodically checks if connections are reachable and shows green/red dots in the sidebar.</p>
+              <span className="text-sm text-text-secondary">{t('Health monitor')}</span>
+              <p className="text-xs text-text-secondary/60 mt-0.5">{t('Periodically checks if connections are reachable and shows green/red dots in the sidebar.')}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <Toggle value={autoCloseDisconnected} onChange={setAutoCloseDisconnected} />
             <div>
-              <span className="text-sm text-text-secondary">Auto-close disconnected sessions</span>
-              <p className="text-xs text-text-secondary/60 mt-0.5">Automatically closes a session tab 15 seconds after it disconnects. Disable to keep the tab open until the user closes it manually.</p>
+              <span className="text-sm text-text-secondary">{t('Auto-close disconnected sessions')}</span>
+              <p className="text-xs text-text-secondary/60 mt-0.5">{t('Automatically closes a session tab 15 seconds after it disconnects. Disable to keep the tab open until the user closes it manually.')}</p>
             </div>
           </div>
 
@@ -310,7 +313,7 @@ export function GlobalSettings() {
             disabled={savingGeneral}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingGeneral ? 'Saving...' : 'Save'}
+            {savingGeneral ? t('Saving...') : t('Save')}
           </button>
         </form>
       )}
@@ -321,22 +324,22 @@ export function GlobalSettings() {
           <div className="flex items-center gap-3">
             <Toggle value={versionAuditLog} onChange={setVersionAuditLog} />
             <div>
-              <span className="text-sm text-text-secondary">Log manual checks to audit trail</span>
-              <p className="text-xs text-text-secondary/60 mt-0.5">Writes an entry to the audit log each time someone clicks "Check for updates", including the result and any error.</p>
+              <span className="text-sm text-text-secondary">{t('Log manual checks to audit trail')}</span>
+              <p className="text-xs text-text-secondary/60 mt-0.5">{t('Writes an entry to the audit log each time someone clicks "Check for updates", including the result and any error.')}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <Toggle value={versionToast} onChange={setVersionToast} />
             <div>
-              <span className="text-sm text-text-secondary">Show toast after manual check</span>
-              <p className="text-xs text-text-secondary/60 mt-0.5">Displays a brief notification with the result — up to date, new version found, or unreachable.</p>
+              <span className="text-sm text-text-secondary">{t('Show toast after manual check')}</span>
+              <p className="text-xs text-text-secondary/60 mt-0.5">{t('Displays a brief notification with the result — up to date, new version found, or unreachable.')}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <Toggle value={versionNotify} onChange={setVersionNotify} />
             <div>
-              <span className="text-sm text-text-secondary">Fire notification rule on update available</span>
-              <p className="text-xs text-text-secondary/60 mt-0.5">Emits a <code className="text-xs bg-surface px-1 rounded">system.update_available</code> event you can use in notification rules to send an alert via email, Telegram, Slack, etc.</p>
+              <span className="text-sm text-text-secondary">{t('Fire notification rule on update available')}</span>
+              <p className="text-xs text-text-secondary/60 mt-0.5">{t('Emits a')} <code className="text-xs bg-surface px-1 rounded">{t('system.update_available')}</code> {t('event you can use in notification rules to send an alert via email, Telegram, Slack, etc.')}</p>
             </div>
           </div>
           <button
@@ -344,7 +347,7 @@ export function GlobalSettings() {
             disabled={savingVersion}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingVersion ? 'Saving...' : 'Save'}
+            {savingVersion ? t('Saving...') : t('Save')}
           </button>
         </form>
       )}
@@ -355,19 +358,19 @@ export function GlobalSettings() {
         <form onSubmit={handleRecordingSave} className="space-y-4">
           <div className="flex items-center gap-3">
             <Toggle value={recordingEnabled} onChange={setRecordingEnabled} />
-            <span className="text-sm text-text-secondary">Session recording enabled <span className="text-xs text-text-secondary/60">(SSH &amp; RDP)</span></span>
+            <span className="text-sm text-text-secondary">{t('Session recording enabled')} <span className="text-xs text-text-secondary/60">{t('(SSH & RDP)')}</span></span>
           </div>
 
           {/* Retention by days */}
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <Toggle value={retentionDaysEnabled} onChange={setRetentionDaysEnabled} />
-              <span className="text-sm text-text-secondary">Retention by age</span>
+              <span className="text-sm text-text-secondary">{t('Retention by age')}</span>
             </div>
             {retentionDaysEnabled && (
               <div className="ml-12">
-                <label className="block text-sm font-medium text-text-secondary mb-1">Recording retention (days)</label>
-                <p className="text-xs text-text-secondary mb-1">Recordings older than this will be automatically removed.</p>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Recording retention (days)')}</label>
+                <p className="text-xs text-text-secondary mb-1">{t('Recordings older than this will be automatically removed.')}</p>
                 <input
                   type="number"
                   min="1"
@@ -383,12 +386,12 @@ export function GlobalSettings() {
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <Toggle value={retentionSizeEnabled} onChange={setRetentionSizeEnabled} />
-              <span className="text-sm text-text-secondary">Retention by size</span>
+              <span className="text-sm text-text-secondary">{t('Retention by size')}</span>
             </div>
             {retentionSizeEnabled && (
               <div className="ml-12">
-                <label className="block text-sm font-medium text-text-secondary mb-1">Max recording storage (GB)</label>
-                <p className="text-xs text-text-secondary mb-1">When total storage exceeds this limit, the oldest recordings are removed first.</p>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Max recording storage (GB)')}</label>
+                <p className="text-xs text-text-secondary mb-1">{t('When total storage exceeds this limit, the oldest recordings are removed first.')}</p>
                 <input
                   type="number"
                   min="0.1"
@@ -402,16 +405,14 @@ export function GlobalSettings() {
           </div>
 
           {retentionDaysEnabled && retentionSizeEnabled && (
-            <p className="text-xs text-text-secondary bg-surface rounded px-3 py-2 border border-border">
-              ℹ️ Both retention policies are active — whichever limit is reached first will trigger cleanup (FIFO).
-            </p>
+            <p className="text-xs text-text-secondary bg-surface rounded px-3 py-2 border border-border">{t('ℹ️ Both retention policies are active — whichever limit is reached first will trigger cleanup (FIFO).')}</p>
           )}
           <button
             type="submit"
             disabled={savingRecording}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingRecording ? 'Saving...' : 'Save'}
+            {savingRecording ? t('Saving...') : t('Save')}
           </button>
         </form>
 
@@ -424,9 +425,7 @@ export function GlobalSettings() {
                   <ellipse cx="12" cy="5" rx="9" ry="3" />
                   <path d="M3 5v14a9 3 0 0 0 18 0V5" />
                   <path d="M3 12a9 3 0 0 0 18 0" />
-                </svg>
-                Recording Storage
-              </h3>
+                </svg>{t('Recording Storage')}</h3>
               <span className="text-xs font-mono text-text-secondary">{formatBytes(storageBytes)}</span>
             </div>
             <div className="w-full h-2 bg-surface rounded-full overflow-hidden">
@@ -435,7 +434,7 @@ export function GlobalSettings() {
                 style={{ width: storageBytes > 0 ? `${Math.min(100, (storageBytes / (10 * 1024 ** 3)) * 100)}%` : '0%' }}
               />
             </div>
-            <p className="text-xs text-text-secondary">Space used by all recording files on disk.</p>
+            <p className="text-xs text-text-secondary">{t('Space used by all recording files on disk.')}</p>
           </div>
         )}
 
@@ -445,21 +444,17 @@ export function GlobalSettings() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            Danger Zone
-          </h3>
+            </svg>{t('Danger Zone')}</h3>
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-text-primary">Delete all recordings</p>
-              <p className="text-xs text-text-secondary mt-0.5">Permanently deletes all recording files and their session records from disk.</p>
+              <p className="text-sm font-medium text-text-primary">{t('Delete all recordings')}</p>
+              <p className="text-xs text-text-secondary mt-0.5">{t('Permanently deletes all recording files and their session records from disk.')}</p>
             </div>
             <button
               type="button"
               onClick={() => setShowPurgeConfirm(true)}
               className="shrink-0 px-3 py-1.5 border border-red-500/40 rounded text-sm text-red-400 hover:bg-red-500/10 font-medium"
-            >
-              Delete History
-            </button>
+            >{t('Delete History')}</button>
           </div>
         </div>
 
@@ -476,12 +471,10 @@ export function GlobalSettings() {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-text-primary">Delete all recordings?</h3>
-                  <p className="text-sm text-text-secondary mt-1">
-                    This will permanently delete <strong className="text-text-primary">all recording files and their session records</strong> from disk.
-                    This action <strong className="text-red-400">cannot be undone</strong>.
+                  <h3 className="text-base font-semibold text-text-primary">{t('Delete all recordings?')}</h3>
+                  <p className="text-sm text-text-secondary mt-1">{t('This will permanently delete')} <strong className="text-text-primary">{t('all recording files and their session records')}</strong> {t('from disk. This action')} <strong className="text-red-400">{t('cannot be undone')}</strong>.
                   </p>
-                  <p className="text-sm text-text-secondary mt-2">An entry will be written to the Audit Trail recording this deletion.</p>
+                  <p className="text-sm text-text-secondary mt-2">{t('An entry will be written to the Audit Trail recording this deletion.')}</p>
                 </div>
               </div>
               <div className="flex gap-2 pt-1">
@@ -490,14 +483,12 @@ export function GlobalSettings() {
                   disabled={purging}
                   className="flex-1 py-2 px-4 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50 font-medium text-sm"
                 >
-                  {purging ? 'Deleting…' : 'Yes, delete everything'}
+                  {purging ? t('Deleting…') : t('Yes, delete everything')}
                 </button>
                 <button
                   onClick={() => setShowPurgeConfirm(false)}
                   className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-                >
-                  Cancel
-                </button>
+                >{t('Cancel')}</button>
               </div>
             </div>
           </div>

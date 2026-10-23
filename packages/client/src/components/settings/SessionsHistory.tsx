@@ -5,6 +5,7 @@ import { formatDate as formatDateTz } from '../../utils/formatDate';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { RecordingSettings } from './RecordingSettings';
+import { t, useT } from '../../i18n';
 
 interface SessionRow {
   id: string;
@@ -18,7 +19,7 @@ interface SessionRow {
 }
 
 function formatDuration(start: string, end: string | null): string {
-  if (!end) return 'Active';
+  if (!end) return t('Active');
   const ms = new Date(end).getTime() - new Date(start).getTime();
   const s = Math.floor(ms / 1000);
   if (s < 60) return `${s}s`;
@@ -60,6 +61,7 @@ function parseCast(text: string): { header: CastHeader; events: CastEvent[] } {
 function VideoPlayer({
   sessionId, onClose,
 }: { sessionId: string; onClose: () => void }) {
+  const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,14 +86,14 @@ function VideoPlayer({
         const res = await fetch(`/api/v1/sessions/${sessionId}/recording`, {
           credentials: 'include',
         });
-        if (!res.ok) throw new Error('Recording not found');
+        if (!res.ok) throw new Error(t('Recording not found'));
         const blob = await res.blob();
         const typedBlob = blob.type === 'video/webm' ? blob : new Blob([blob], { type: 'video/webm' });
         url = URL.createObjectURL(typedBlob);
         setBlobUrl(url);
         setLoading(false);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to load');
+        setError(e instanceof Error ? e.message : t('Failed to load'));
         setLoading(false);
       }
     }
@@ -195,7 +197,7 @@ function VideoPlayer({
     const v = videoRef.current;
     const code = v?.error?.code ?? 0;
     console.error('[VideoPlayer] media error code', code, v?.error?.message);
-    if (code === 4) setError('Format not supported');
+    if (code === 4) setError(t('Format not supported'));
   }
 
   function onTimeUpdate() {
@@ -227,27 +229,25 @@ function VideoPlayer({
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-[#0a0a0a]">
       <div className="flex items-center gap-3 px-4 py-2 bg-[#141414] border-b border-[#2e2e2e] shrink-0">
-        <span className="text-sm font-semibold text-[#efefef]">RDP Recording</span>
+        <span className="text-sm font-semibold text-[#efefef]">{t('RDP Recording')}</span>
         <div className="flex-1" />
         <button
           onClick={() => void handleDownload()}
           disabled={downloading || !!error}
           className="p-1.5 rounded hover:bg-[#272727] text-[#888] hover:text-[#efefef] disabled:opacity-40 flex items-center gap-1.5 text-xs"
-          title="Download .webm"
+          title={t('Download .webm')}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          Download
-        </button>
-        <button onClick={onClose} className="p-1.5 rounded hover:bg-[#272727] text-[#888] hover:text-[#efefef]" title="Close (Esc)">
+          </svg>{t('Download')}</button>
+        <button onClick={onClose} className="p-1.5 rounded hover:bg-[#272727] text-[#888] hover:text-[#efefef]" title={t('Close (Esc)')}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
       </div>
       <div className="flex-1 flex items-center justify-center overflow-hidden bg-black relative">
-        {loading && <p className="text-[#888] text-sm absolute">Loading recording...</p>}
+        {loading && <p className="text-[#888] text-sm absolute">{t('Loading recording...')}</p>}
         {error && <p className="text-red-400 text-sm absolute top-4">{error}</p>}
         {blobUrl && (
           <video
@@ -277,7 +277,7 @@ function VideoPlayer({
                 PLAYING {speed !== 1 ? `(${speed}×)` : ''}
               </span>
             ) : currentTime >= totalTime && totalTime > 0 ? (
-              <span className="text-green-500/70">FINISHED</span>
+              <span className="text-green-500/70">{t('FINISHED')}</span>
             ) : 'PAUSED'}
           </span>
           <span className="text-[#888]">{totalTime > 0 ? formatTime(totalTime) : '--:--'}</span>
@@ -303,7 +303,7 @@ function VideoPlayer({
               const pct = (e.clientX - rect.left) / rect.width;
               onSeek(pct * totalTime);
             }}
-            title="Activity — Blue: clicks, Green: keyboard, Gray: mouse movement"
+            title={t('Activity — Blue: clicks, Green: keyboard, Gray: mouse movement')}
           >
             {/* Playhead */}
             <div className="absolute top-0 bottom-0 w-px bg-blue-400/80 z-10 pointer-events-none" style={{ left: `${progress}%` }} />
@@ -329,9 +329,9 @@ function VideoPlayer({
             })()}
             {/* Legend overlay on hover */}
             <div className="absolute top-0.5 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2 text-[9px] text-[#888] pointer-events-none">
-              <span className="flex items-center gap-0.5"><span className="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block" />clicks</span>
-              <span className="flex items-center gap-0.5"><span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />keys</span>
-              <span className="flex items-center gap-0.5"><span className="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block" />mouse</span>
+              <span className="flex items-center gap-0.5"><span className="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block" />{t('clicks')}</span>
+              <span className="flex items-center gap-0.5"><span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />{t('keys')}</span>
+              <span className="flex items-center gap-0.5"><span className="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block" />{t('mouse')}</span>
             </div>
           </div>
         )}
@@ -342,19 +342,17 @@ function VideoPlayer({
             className="px-3 py-1.5 text-xs border border-[#2e2e2e] rounded text-[#efefef] hover:bg-[#1c1c1c] disabled:opacity-40 flex items-center gap-1.5"
           >
             {playing
-              ? (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>Pause</>)
-              : (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>{currentTime > 0 ? 'Resume' : 'Play'}</>)
+              ? (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>{t('Pause')}</>)
+              : (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>{currentTime > 0 ? t('Resume') : t('Play')}</>)
             }
           </button>
           <button
             onClick={() => onSeek(0)}
             disabled={loading || !!error}
             className="px-3 py-1.5 text-xs border border-[#2e2e2e] rounded text-[#888] hover:text-[#efefef] hover:bg-[#1c1c1c] disabled:opacity-40"
-          >
-            ↺ Replay
-          </button>
+          >{t('↺ Replay')}</button>
           <div className="w-px h-4 bg-[#2e2e2e] mx-1" />
-          <span className="text-xs text-[#555]">Speed:</span>
+          <span className="text-xs text-[#555]">{t('Speed:')}</span>
           {[0.25, 0.5, 1, 2, 4, 8].map((s) => (
             <button
               key={s}
@@ -373,6 +371,7 @@ function VideoPlayer({
 function RecordingPlayer({
   sessionId, onClose,
 }: { sessionId: string; onClose: () => void }) {const containerRef = useRef<HTMLDivElement>(null);
+  const t = useT();
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
 
@@ -480,7 +479,7 @@ function RecordingPlayer({
         const res = await fetch(`/api/v1/sessions/${sessionId}/recording`, {
           credentials: 'include',
         });
-        if (!res.ok) throw new Error('Recording not found or unavailable');
+        if (!res.ok) throw new Error(t('Recording not found or unavailable'));
         const text = await res.text();
         const { header, events } = parseCast(text);
         eventsRef.current = events;
@@ -495,7 +494,7 @@ function RecordingPlayer({
           .then(data => { if (data?.commands?.length) setCommands(data.commands); })
           .catch(() => {});
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to load');
+        setError(e instanceof Error ? e.message : t('Failed to load'));
         setLoading(false);
       }
     }
@@ -523,18 +522,16 @@ function RecordingPlayer({
           onClick={() => void handleDownload()}
           disabled={downloading || loading || !!error}
           className="p-1.5 rounded hover:bg-[#272727] text-[#888] hover:text-[#efefef] disabled:opacity-40 flex items-center gap-1.5 text-xs"
-          title="Download .cast"
+          title={t('Download .cast')}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          Download
-        </button>
+          </svg>{t('Download')}</button>
         {commands.length > 0 && (
           <button
             onClick={() => setShowCommands(v => !v)}
             className={`p-1.5 rounded flex items-center gap-1.5 text-xs transition-colors ${showCommands ? 'bg-blue-500/20 text-blue-400' : 'hover:bg-[#272727] text-[#888] hover:text-[#efefef]'}`}
-            title="Toggle command log"
+            title={t('Toggle command log')}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
@@ -542,7 +539,7 @@ function RecordingPlayer({
             Commands ({commands.length})
           </button>
         )}
-        <button onClick={onClose} className="p-1.5 rounded hover:bg-[#272727] text-[#888] hover:text-[#efefef]" title="Close (Esc)">
+        <button onClick={onClose} className="p-1.5 rounded hover:bg-[#272727] text-[#888] hover:text-[#efefef]" title={t('Close (Esc)')}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
           </svg>
@@ -550,7 +547,7 @@ function RecordingPlayer({
       </div>
       <div className="flex-1 overflow-hidden flex">
         <div className={`flex-1 overflow-hidden p-3 ${showCommands ? '' : ''}`}>
-          {loading && <div className="flex items-center justify-center h-full text-[#888] text-sm">Loading recording...</div>}
+          {loading && <div className="flex items-center justify-center h-full text-[#888] text-sm">{t('Loading recording...')}</div>}
           {error && <div className="flex items-center justify-center h-full text-red-400 text-sm">{error}</div>}
           <div ref={containerRef} className="w-full h-full" style={{ display: loading || error ? 'none' : 'block' }} />
         </div>
@@ -559,9 +556,7 @@ function RecordingPlayer({
             <div className="px-3 py-2 border-b border-[#2e2e2e] text-xs font-semibold text-[#888] flex items-center gap-1.5">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
-              </svg>
-              Command Log
-            </div>
+              </svg>{t('Command Log')}</div>
             <div className="flex-1 overflow-y-auto">
               {commands.map((cmd, idx) => {
                 const isCurrent = currentTime >= cmd.elapsed && (idx === commands.length - 1 || currentTime < commands[idx + 1].elapsed);
@@ -578,9 +573,7 @@ function RecordingPlayer({
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0">
                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                          </svg>
-                          password entered
-                        </span>
+                          </svg>{t('password entered')}</span>
                       ) : (
                         <span className="text-xs font-mono text-green-400 truncate">{cmd.command}</span>
                       )}
@@ -607,7 +600,7 @@ function RecordingPlayer({
                 PLAYING {speed !== 1 ? `(${speed}×)` : ''}
               </span>
             ) : currentTime >= totalTime && totalTime > 0 ? (
-              <span className="text-green-500/70">FINISHED</span>
+              <span className="text-green-500/70">{t('FINISHED')}</span>
             ) : 'PAUSED'}
           </span>
           <span className="text-[#888]">{formatTime(totalTime)}</span>
@@ -630,14 +623,12 @@ function RecordingPlayer({
           <button onClick={() => playing ? (cancelPlayback(), setPlaying(false)) : seekTo(currentTime, true)}
             disabled={loading || !!error}
             className="px-3 py-1.5 text-xs border border-[#2e2e2e] rounded text-[#efefef] hover:bg-[#1c1c1c] disabled:opacity-40 flex items-center gap-1.5">
-            {playing ? (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>Pause</>) : (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>{currentTime > 0 ? 'Resume' : 'Play'}</>)}
+            {playing ? (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>{t('Pause')}</>) : (<><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>{currentTime > 0 ? t('Resume') : t('Play')}</>)}
           </button>
           <button onClick={() => seekTo(0, true)} disabled={loading || !!error}
-            className="px-3 py-1.5 text-xs border border-[#2e2e2e] rounded text-[#888] hover:text-[#efefef] hover:bg-[#1c1c1c] disabled:opacity-40">
-            ↺ Replay
-          </button>
+            className="px-3 py-1.5 text-xs border border-[#2e2e2e] rounded text-[#888] hover:text-[#efefef] hover:bg-[#1c1c1c] disabled:opacity-40">{t('↺ Replay')}</button>
           <div className="w-px h-4 bg-[#2e2e2e] mx-1" />
-          <span className="text-xs text-[#555]">Speed:</span>
+          <span className="text-xs text-[#555]">{t('Speed:')}</span>
           {[0.25, 0.5, 1, 2, 4, 8].map((s) => (
             <button key={s} onClick={() => { setSpeed(s); speedRef.current = s; if (playingRef.current) seekTo(currentTime, true); }}
               className={`px-2 py-0.5 text-xs rounded transition-colors ${speed === s ? 'bg-blue-500 text-white' : 'border border-[#2e2e2e] text-[#888] hover:border-[#444] hover:text-[#efefef]'}`}>
@@ -716,6 +707,7 @@ function FileActionIcon({ action }: { action: string }) {
 }
 
 function FileSessionTimeline({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
+  const t = useT();
   const timezone = useTimezone();
   const [events, setEvents] = useState<FileEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -731,14 +723,14 @@ function FileSessionTimeline({ sessionId, onClose }: { sessionId: string; onClos
     fetch(`/api/v1/file-sessions/${sessionId}/events`, { credentials: 'include' })
       .then((r) => r.json())
       .then((d: { events: FileEvent[] }) => { setEvents(d.events); setLoading(false); })
-      .catch(() => { setError('Failed to load events'); setLoading(false); });
+      .catch(() => { setError(t('Failed to load events')); setLoading(false); });
   }, [sessionId]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-surface rounded-xl border border-border w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl mx-4">
         <div className="flex items-center justify-between p-4 border-b border-border shrink-0">
-          <h3 className="text-base font-semibold text-text-primary">Session Timeline</h3>
+          <h3 className="text-base font-semibold text-text-primary">{t('Session Timeline')}</h3>
           <button onClick={onClose}
             className="text-text-secondary hover:text-text-primary p-1 rounded hover:bg-surface-hover">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -747,10 +739,10 @@ function FileSessionTimeline({ sessionId, onClose }: { sessionId: string; onClos
           </button>
         </div>
         <div className="overflow-y-auto flex-1 p-4">
-          {loading && <p className="text-text-secondary text-sm">Loading events...</p>}
+          {loading && <p className="text-text-secondary text-sm">{t('Loading events...')}</p>}
           {error && <p className="text-red-400 text-sm">{error}</p>}
           {!loading && !error && events.length === 0 && (
-            <p className="text-text-secondary text-sm">No events recorded for this session.</p>
+            <p className="text-text-secondary text-sm">{t('No events recorded for this session.')}</p>
           )}
           {!loading && events.length > 0 && (
             <div className="space-y-0.5">
@@ -761,7 +753,7 @@ function FileSessionTimeline({ sessionId, onClose }: { sessionId: string; onClos
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-text-primary">{FILE_ACTION_LABELS[e.action] ?? e.action}</span>
                       {e.detail?.count !== undefined && (
-                        <span className="text-xs text-text-secondary">{String(e.detail.count)} items</span>
+                        <span className="text-xs text-text-secondary">{t('{count} items', { count: String(e.detail.count) })}</span>
                       )}
                       {e.detail?.size !== undefined && (
                         <span className="text-xs text-text-secondary">{formatBytes(e.detail.size as number)}</span>
@@ -781,6 +773,7 @@ function FileSessionTimeline({ sessionId, onClose }: { sessionId: string; onClos
 }
 
 function FileActivity() {
+  const t = useT();
   const timezone = useTimezone();
   const [sessions, setSessions] = useState<FileSessionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -824,7 +817,7 @@ function FileActivity() {
 
   const inputCls = 'px-2.5 py-1.5 bg-surface border border-border rounded text-text-primary text-xs focus:outline-none focus:ring-1 focus:ring-accent';
 
-  if (loading) return <p className="text-text-secondary text-sm">Loading file activity...</p>;
+  if (loading) return <p className="text-text-secondary text-sm">{t('Loading file activity...')}</p>;
 
   return (
     <div className="space-y-4">
@@ -834,25 +827,23 @@ function FileActivity() {
             <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
           </svg>
           <input
-            type="text" placeholder="Search connection…"
+            type="text" placeholder={t('Search connection…')}
             value={search} onChange={(e) => setSearch(e.target.value)}
             className={`${inputCls} flex-1`}
           />
         </div>
         <select value={protocolFilter} onChange={(e) => setProtocolFilter(e.target.value)} className={inputCls}>
-          <option value="all">All protocols</option>
-          <option value="sftp">SFTP</option>
-          <option value="smb">SMB</option>
-          <option value="ftp">FTP</option>
+          <option value="all">{t('All protocols')}</option>
+          <option value="sftp">{t('SFTP')}</option>
+          <option value="smb">{t('SMB')}</option>
+          <option value="ftp">{t('FTP')}</option>
         </select>
         <button onClick={load}
-          className="text-xs text-text-secondary hover:text-text-primary px-2 py-1 rounded hover:bg-surface-hover">
-          ↻ Refresh
-        </button>
+          className="text-xs text-text-secondary hover:text-text-primary px-2 py-1 rounded hover:bg-surface-hover">{t('↻ Refresh')}</button>
       </div>
 
       {sessions.length === 0 && (
-        <p className="text-text-secondary text-sm">No file browser sessions recorded yet. File activity is captured automatically when using SFTP, SMB, or FTP connections.</p>
+        <p className="text-text-secondary text-sm">{t('No file browser sessions recorded yet. File activity is captured automatically when using SFTP, SMB, or FTP connections.')}</p>
       )}
 
       {filtered.length > 0 && (
@@ -860,14 +851,14 @@ function FileActivity() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-text-secondary">
-                <th className="pb-2 pr-4 font-medium">Connection</th>
-                <th className="pb-2 pr-4 font-medium">User</th>
-                <th className="pb-2 pr-4 font-medium">Protocol</th>
-                <th className="pb-2 pr-4 font-medium">Started</th>
-                <th className="pb-2 pr-4 font-medium">Duration</th>
-                <th className="pb-2 pr-4 font-medium">Events</th>
-                <th className="pb-2 pr-4 font-medium">Timeline</th>
-                <th className="pb-2 font-medium">Download</th>
+                <th className="pb-2 pr-4 font-medium">{t('Connection')}</th>
+                <th className="pb-2 pr-4 font-medium">{t('User')}</th>
+                <th className="pb-2 pr-4 font-medium">{t('Protocol')}</th>
+                <th className="pb-2 pr-4 font-medium">{t('Started')}</th>
+                <th className="pb-2 pr-4 font-medium">{t('Duration')}</th>
+                <th className="pb-2 pr-4 font-medium">{t('Events')}</th>
+                <th className="pb-2 pr-4 font-medium">{t('Timeline')}</th>
+                <th className="pb-2 font-medium">{t('Download')}</th>
               </tr>
             </thead>
             <tbody>
@@ -888,9 +879,7 @@ function FileActivity() {
                       className="px-2 py-1 text-xs bg-accent/10 text-accent rounded hover:bg-accent/20 border border-accent/20 flex items-center gap-1">
                       <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
-                      </svg>
-                      View Timeline
-                    </button>
+                      </svg>{t('View Timeline')}</button>
                   </td>
                   <td className="py-2">
                     <div className="relative">
@@ -906,13 +895,9 @@ function FileActivity() {
                       {downloadMenuId === s.id && (
                         <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded shadow-lg min-w-[90px]">
                           <button onClick={() => downloadFileSession(s, 'json')}
-                            className="block w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-surface-hover">
-                            JSON
-                          </button>
+                            className="block w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-surface-hover">{t('JSON')}</button>
                           <button onClick={() => downloadFileSession(s, 'csv')}
-                            className="block w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-surface-hover">
-                            CSV
-                          </button>
+                            className="block w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-surface-hover">{t('CSV')}</button>
                         </div>
                       )}
                     </div>
@@ -946,6 +931,7 @@ function FilterBar({
   userOptions: string[];
   onReset: () => void;
 }) {
+  const t = useT();
   const hasFilters = search || protocol !== 'all' || userFilter !== 'all' || dateFrom || dateTo;
   const inputCls = 'px-2.5 py-1.5 bg-surface border border-border rounded text-text-primary text-xs focus:outline-none focus:ring-1 focus:ring-accent';
 
@@ -958,7 +944,7 @@ function FilterBar({
         </svg>
         <input
           type="text"
-          placeholder="Search connection…"
+          placeholder={t('Search connection…')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className={`${inputCls} flex-1`}
@@ -967,14 +953,14 @@ function FilterBar({
 
       {/* Protocol */}
       <select value={protocol} onChange={(e) => setProtocol(e.target.value)} className={inputCls}>
-        <option value="all">All protocols</option>
+        <option value="all">{t('All protocols')}</option>
         {PROTOCOLS.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
       </select>
 
       {/* User (only shown if there are multiple users) */}
       {userOptions.length > 1 && (
         <select value={userFilter} onChange={(e) => setUserFilter(e.target.value)} className={inputCls}>
-          <option value="all">All users</option>
+          <option value="all">{t('All users')}</option>
           {userOptions.map((u) => <option key={u} value={u}>{u}</option>)}
         </select>
       )}
@@ -982,10 +968,10 @@ function FilterBar({
       {/* Date range */}
       <div className="flex items-center gap-1">
         <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-          className={inputCls} title="From date" />
+          className={inputCls} title={t('From date')} />
         <span className="text-text-secondary text-xs">–</span>
         <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-          className={inputCls} title="To date" />
+          className={inputCls} title={t('To date')} />
       </div>
 
       {/* Reset */}
@@ -994,15 +980,14 @@ function FilterBar({
           className="px-2.5 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover flex items-center gap-1">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-          Clear filters
-        </button>
+          </svg>{t('Clear filters')}</button>
       )}
     </div>
   );
 }
 
 export function SessionsHistory() {
+  const t = useT();
   const { user } = useAuth();
   // The retention/danger-zone settings require settings.manage — hide the tab entirely for
   // users who only have sessions.view_own, since saving would just fail with a permissions error.
@@ -1042,7 +1027,7 @@ export function SessionsHistory() {
       const res = await fetch(`/api/v1/sessions/${s.id}/recording`, {
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Download failed');
+      if (!res.ok) throw new Error(t('Download failed'));
       const blob = await res.blob();
       const ext = s.protocol === 'rdp' ? 'webm' : 'cast';
       const name = `${s.connectionName ?? 'session'}_${s.startedAt.replace(/[: ]/g, '-').slice(0, 19)}.${ext}`;
@@ -1098,34 +1083,26 @@ export function SessionsHistory() {
           <button
             onClick={() => setActiveTab('settings')}
             className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${activeTab === 'settings' ? 'border-accent text-accent' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
-          >
-            Settings
-          </button>
+          >{t('Settings')}</button>
         )}
         <button
           onClick={() => setActiveTab('recordings')}
           className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${activeTab === 'recordings' ? 'border-accent text-accent' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
-        >
-          Terminal Recordings
-        </button>
+        >{t('Terminal Recordings')}</button>
         <button
           onClick={() => setActiveTab('file-activity')}
           className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${activeTab === 'file-activity' ? 'border-accent text-accent' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
-        >
-          File Activity
-        </button>
+        >{t('File Activity')}</button>
       </div>
 
       {activeTab === 'recordings' && (loading ? (
-        <p className="text-text-secondary text-sm">Loading recordings...</p>
+        <p className="text-text-secondary text-sm">{t('Loading recordings...')}</p>
       ) : (
         <>
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-text-primary">Session Recordings</h2>
+            <h2 className="text-base font-semibold text-text-primary">{t('Session Recordings')}</h2>
             <button onClick={() => void loadSessions()}
-              className="text-xs text-text-secondary hover:text-text-primary px-2 py-1 rounded hover:bg-surface-hover">
-              ↻ Refresh
-            </button>
+              className="text-xs text-text-secondary hover:text-text-primary px-2 py-1 rounded hover:bg-surface-hover">{t('↻ Refresh')}</button>
           </div>
 
           <FilterBar
@@ -1139,16 +1116,15 @@ export function SessionsHistory() {
           />
 
           {(filtered.length !== sessions.length || sessions.length > 0) && (
-            <p className="text-xs text-text-secondary">
-              Showing <span className="font-medium text-text-primary">{filtered.length}</span> of {sessions.length} recordings
+            <p className="text-xs text-text-secondary">{t('Showing')} <span className="font-medium text-text-primary">{filtered.length}</span> of {sessions.length} recordings
             </p>
           )}
 
           {filtered.length === 0 && sessions.length > 0 && (
-            <p className="text-text-secondary text-sm py-4 text-center">No recordings match the current filters.</p>
+            <p className="text-text-secondary text-sm py-4 text-center">{t('No recordings match the current filters.')}</p>
           )}
           {sessions.length === 0 && (
-            <p className="text-text-secondary text-sm">No recordings yet. Enable session recording in Settings › Recordings › Settings.</p>
+            <p className="text-text-secondary text-sm">{t('No recordings yet. Enable session recording in Settings › Recordings › Settings.')}</p>
           )}
 
           {filtered.length > 0 && (
@@ -1156,14 +1132,14 @@ export function SessionsHistory() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-text-secondary">
-                    <th className="pb-2 pr-4 font-medium">Connection</th>
-                    <th className="pb-2 pr-4 font-medium">User</th>
-                    <th className="pb-2 pr-4 font-medium">Protocol</th>
-                    <th className="pb-2 pr-4 font-medium">Started</th>
-                    <th className="pb-2 pr-4 font-medium">Duration</th>
-                    <th className="pb-2 pr-4 font-medium">File Size</th>
-                    <th className="pb-2 pr-4 font-medium">Play</th>
-                    <th className="pb-2 font-medium">Download</th>
+                    <th className="pb-2 pr-4 font-medium">{t('Connection')}</th>
+                    <th className="pb-2 pr-4 font-medium">{t('User')}</th>
+                    <th className="pb-2 pr-4 font-medium">{t('Protocol')}</th>
+                    <th className="pb-2 pr-4 font-medium">{t('Started')}</th>
+                    <th className="pb-2 pr-4 font-medium">{t('Duration')}</th>
+                    <th className="pb-2 pr-4 font-medium">{t('File Size')}</th>
+                    <th className="pb-2 pr-4 font-medium">{t('Play')}</th>
+                    <th className="pb-2 font-medium">{t('Download')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1182,16 +1158,14 @@ export function SessionsHistory() {
                       <td className="py-2 pr-4">
                         <button onClick={() => { setPlayingId(s.id); setPlayingProtocol(s.protocol); }}
                           className="px-2 py-1 text-xs bg-accent/10 text-accent rounded hover:bg-accent/20 border border-accent/20 flex items-center gap-1">
-                          <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>
-                          Play
-                        </button>
+                          <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>{t('Play')}</button>
                       </td>
                       <td className="py-2">
                         <button
                           onClick={() => void downloadRecording(s)}
                           disabled={downloadingId === s.id}
                           className="px-2 py-1 text-xs border border-border text-text-secondary rounded hover:bg-surface-hover hover:text-text-primary disabled:opacity-50 flex items-center gap-1"
-                          title={`Download as .${s.protocol === 'rdp' ? 'webm' : 'cast'}`}
+                          title={t('Download as .{ext}', { ext: s.protocol === 'rdp' ? 'webm' : 'cast' })}
                         >
                           {downloadingId === s.id ? (
                             <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>

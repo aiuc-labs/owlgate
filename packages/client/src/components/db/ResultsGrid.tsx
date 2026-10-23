@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useT } from '../../i18n';
 
 interface ResultsGridProps {
   columns: string[];
@@ -34,6 +35,7 @@ function pageNumbers(current: number, total: number): (number | '...')[] {
 }
 
 export function ResultsGrid({ columns, rows, page, totalPages, totalRows, pageSize, onPageChange, onExport }: ResultsGridProps) {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
@@ -136,11 +138,11 @@ export function ResultsGrid({ columns, rows, page, totalPages, totalRows, pageSi
             <button
               onClick={() => onExport('csv')}
               className="px-2 py-0.5 text-xs rounded border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover"
-            >CSV</button>
+            >{t('CSV')}</button>
             <button
               onClick={() => onExport('json')}
               className="px-2 py-0.5 text-xs rounded border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover"
-            >JSON</button>
+            >{t('JSON')}</button>
           </div>
         )}
       </div>
@@ -148,9 +150,7 @@ export function ResultsGrid({ columns, rows, page, totalPages, totalRows, pageSi
       {/* Scrollable grid — always mounted so ResizeObserver fires on load */}
       <div className="flex-1 overflow-auto min-h-0 relative" ref={attachObserver} onScroll={handleScroll}>
         {columns.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-text-secondary text-sm">
-            Run a query to see results
-          </div>
+          <div className="flex h-full items-center justify-center text-text-secondary text-sm">{t('Run a query to see results')}</div>
         ) : (
           <>
             {/* Header (sticky) */}
@@ -198,7 +198,7 @@ export function ResultsGrid({ columns, rows, page, totalPages, totalRows, pageSi
                           onClick={() => copyCell(cell)}
                         >
                           {copiedCell === cellKey ? (
-                            <span className="text-accent text-[10px]">Copied</span>
+                            <span className="text-accent text-[10px]">{t('Copied')}</span>
                           ) : (
                             <span className="truncate">{isNull ? 'NULL' : s}</span>
                           )}
@@ -232,14 +232,14 @@ export function ResultsGrid({ columns, rows, page, totalPages, totalRows, pageSi
                 onClick={() => onPageChange(0)}
                 disabled={page === 0}
                 className={`${btnBase} ${page === 0 ? btnDisabled : btnNormal}`}
-                title="First page"
+                title={t('First page')}
               >«</button>
               {/* Prev */}
               <button
                 onClick={() => onPageChange(page - 1)}
                 disabled={page === 0}
                 className={`${btnBase} ${page === 0 ? btnDisabled : btnNormal}`}
-                title="Previous page"
+                title={t('Previous page')}
               >‹</button>
               {/* Page numbers */}
               {pageNumbers(page, totalPages).map((p, i) =>
@@ -260,14 +260,14 @@ export function ResultsGrid({ columns, rows, page, totalPages, totalRows, pageSi
                 onClick={() => onPageChange(page + 1)}
                 disabled={page >= totalPages - 1}
                 className={`${btnBase} ${page >= totalPages - 1 ? btnDisabled : btnNormal}`}
-                title="Next page"
+                title={t('Next page')}
               >›</button>
               {/* Last */}
               <button
                 onClick={() => onPageChange(totalPages - 1)}
                 disabled={page >= totalPages - 1}
                 className={`${btnBase} ${page >= totalPages - 1 ? btnDisabled : btnNormal}`}
-                title="Last page"
+                title={t('Last page')}
               >»</button>
             </div>
             <div className="min-w-[120px]" />

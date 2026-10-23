@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useT } from '../../i18n';
 
 interface SchemaNode {
   name: string;
@@ -73,6 +74,7 @@ function NodeIcon({ type, isPk }: { type: SchemaNode['type']; isPk?: boolean }) 
 }
 
 export function SchemaTree({ connectionId, protocol, defaultDatabase, rowLimit, onTableClick }: SchemaTreeProps) {
+  const t = useT();
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [schemas, setSchemas] = useState<string[]>([]);
@@ -149,10 +151,10 @@ export function SchemaTree({ connectionId, protocol, defaultDatabase, rowLimit, 
   return (
     <div className="flex flex-col h-full bg-surface border-r border-border min-w-0">
       <div className="flex items-center justify-between px-2 py-1.5 border-b border-border shrink-0">
-        <span className="text-xs font-medium text-text-secondary">Schema</span>
+        <span className="text-xs font-medium text-text-secondary">{t('Schema')}</span>
         <button
           onClick={fetchSchemas}
-          title="Refresh"
+          title={t('Refresh')}
           className="text-text-secondary hover:text-text-primary"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -165,13 +167,13 @@ export function SchemaTree({ connectionId, protocol, defaultDatabase, rowLimit, 
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Filter…"
+          placeholder={t('Filter…')}
           className="w-full px-2 py-0.5 text-xs bg-surface border border-border rounded text-text-primary outline-none focus:ring-1 focus:ring-accent"
         />
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0 py-1 text-xs">
-        {loading && <p className="text-text-secondary text-center py-3">Loading…</p>}
+        {loading && <p className="text-text-secondary text-center py-3">{t('Loading…')}</p>}
         {filteredSchemas.map(schema => {
           const schemaKey = `schema:${schema}`;
           const isSchemaExpanded = !!expanded[schemaKey];
@@ -204,7 +206,7 @@ export function SchemaTree({ connectionId, protocol, defaultDatabase, rowLimit, 
                       className="w-full flex items-center gap-1.5 pl-5 pr-2 py-0.5 hover:bg-surface-hover text-text-primary text-left"
                       onClick={() => toggleTable(schema, tbl.name)}
                       onDoubleClick={() => handleTableDoubleClick(schema, tbl.name)}
-                      title="Double-click to query"
+                      title={t('Double-click to query')}
                     >
                       <span className="text-text-secondary/50 shrink-0">
                         {isTableExpanded ? <ChevronDown /> : <ChevronRight />}
@@ -216,7 +218,7 @@ export function SchemaTree({ connectionId, protocol, defaultDatabase, rowLimit, 
                     {isTableExpanded && (
                       <div>
                         {!cols && (
-                          <div className="pl-12 py-0.5 text-text-secondary/60">Loading…</div>
+                          <div className="pl-12 py-0.5 text-text-secondary/60">{t('Loading…')}</div>
                         )}
                         {cols?.map(col => (
                           <div key={col.name} className="flex items-center gap-1.5 pl-12 pr-2 py-0.5 text-text-secondary/80">

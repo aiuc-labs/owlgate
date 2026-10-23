@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NotifConfigTab } from './notifications/NotifConfigTab';
 import { NotifRulesTab } from './notifications/NotifRulesTab';
 import { NotifHistoryTab } from './notifications/NotifHistoryTab';
+import { useT } from '../../i18n';
 
 type Tab = 'config' | 'rules' | 'history';
 
@@ -12,30 +13,29 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function NotificationsSettings() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>('config');
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-base font-semibold text-text-primary">Notifications</h2>
-        <p className="text-sm text-text-secondary mt-0.5">
-          Configure notification channels and build automated alert rules.
-        </p>
+        <h2 className="text-base font-semibold text-text-primary">{t('Notifications')}</h2>
+        <p className="text-sm text-text-secondary mt-0.5">{t('Configure notification channels and build automated alert rules.')}</p>
       </div>
 
       {/* Tab bar */}
       <div className="flex border-b border-border">
-        {TABS.map((t) => (
+        {TABS.map((tabItem) => (
           <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
+            key={tabItem.id}
+            onClick={() => setTab(tabItem.id)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              tab === t.id
+              tab === tabItem.id
                 ? 'border-accent text-accent'
                 : 'border-transparent text-text-secondary hover:text-text-primary'
             }`}
           >
-            {t.label}
+            {t(tabItem.label)}
           </button>
         ))}
       </div>

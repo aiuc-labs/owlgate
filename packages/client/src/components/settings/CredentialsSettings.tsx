@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { showToast } from '../../hooks/useToast';
 import { fetchCredentials, type CredentialSummary } from '../../lib/credentials';
 import { CredentialFormModal, type CredentialInUseInfo } from '../CredentialFormModal';
+import { useT } from '../../i18n';
 
 function KeyGlyph() {
   return (
@@ -23,6 +24,7 @@ function LockGlyph() {
 }
 
 export function CredentialsSettings() {
+  const t = useT();
   const { user } = useAuth();
   const canShare = !!user?.permissions.includes('credentials.share');
 
@@ -79,7 +81,7 @@ export function CredentialsSettings() {
       const data = await res.json().catch(() => ({}));
       if (res.status === 409) { readInUse(data, deleteTarget.name); setDeleteTarget(null); return; }
       if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
-      showToast('Credential deleted');
+      showToast(t('Credential deleted'));
       setDeleteTarget(null);
       load();
     } catch (err) {
@@ -89,37 +91,32 @@ export function CredentialsSettings() {
     }
   }
 
-  if (loading) return <p className="text-text-secondary text-sm">Loading…</p>;
+  if (loading) return <p className="text-text-secondary text-sm">{t('Loading…')}</p>;
   if (error) return <p className="text-red-500 text-sm">{error}</p>;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-text-primary">Credential Library</h2>
-          <p className="text-xs text-text-secondary mt-0.5">
-            Save usernames with passwords or SSH keys once, then pick them when creating connections.
-            Updating a credential updates every connection that uses it.
-          </p>
+          <h2 className="text-base font-semibold text-text-primary">{t('Credential Library')}</h2>
+          <p className="text-xs text-text-secondary mt-0.5">{t('Save usernames with passwords or SSH keys once, then pick them when creating connections. Updating a credential updates every connection that uses it.')}</p>
         </div>
         <button
           onClick={openCreate}
           className="px-3 py-1.5 bg-accent text-white rounded hover:bg-accent-hover text-sm font-medium shrink-0"
-        >
-          + New Credential
-        </button>
+        >{t('+ New Credential')}</button>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left">
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Name</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Type</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Username</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Visibility</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Used by</th>
-              <th className="pb-2 text-text-secondary font-medium">Actions</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Name')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Type')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Username')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Visibility')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Used by')}</th>
+              <th className="pb-2 text-text-secondary font-medium">{t('Actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -139,7 +136,7 @@ export function CredentialsSettings() {
                       Shared{!c.isOwner && c.ownerUsername ? ` · ${c.ownerUsername}` : ''}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded text-xs bg-surface-hover text-text-secondary">Private</span>
+                    <span className="px-2 py-0.5 rounded text-xs bg-surface-hover text-text-secondary">{t('Private')}</span>
                   )}
                 </td>
                 <td className="py-3 pr-4 text-text-secondary text-xs">
@@ -151,15 +148,11 @@ export function CredentialsSettings() {
                       <button
                         onClick={() => openEdit(c)}
                         className="px-2 py-1 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover"
-                      >
-                        Edit
-                      </button>
+                      >{t('Edit')}</button>
                       <button
                         onClick={() => setDeleteTarget(c)}
                         className="px-2 py-1 text-xs border border-red-500/30 rounded text-red-400 hover:bg-red-500/10"
-                      >
-                        Delete
-                      </button>
+                      >{t('Delete')} </button>
                     </div>
                   ) : (
                     <span className="text-text-secondary text-xs">—</span>
@@ -170,7 +163,7 @@ export function CredentialsSettings() {
           </tbody>
         </table>
         {creds.length === 0 && (
-          <p className="text-text-secondary text-sm py-6 text-center">No saved credentials yet.</p>
+          <p className="text-text-secondary text-sm py-6 text-center">{t('No saved credentials yet.')}</p>
         )}
       </div>
 
@@ -191,20 +184,16 @@ export function CredentialsSettings() {
           onClick={(e) => { if (e.target === e.currentTarget) setDeleteTarget(null); }}>
           <div className="bg-surface-alt border border-border rounded-lg shadow-xl w-full max-w-md p-6 space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-text-primary">Delete credential?</h3>
-              <p className="text-sm text-text-secondary mt-1">
-                Delete <strong className="text-text-primary">{deleteTarget.name}</strong>? This cannot be undone.
-              </p>
+              <h3 className="text-base font-semibold text-text-primary">{t('Delete credential?')}</h3>
+              <p className="text-sm text-text-secondary mt-1">{t('Delete')} <strong className="text-text-primary">{deleteTarget.name}</strong>{t('? This cannot be undone.')}</p>
             </div>
             <div className="flex gap-2 pt-1">
               <button onClick={confirmDelete} disabled={deleting}
                 className="flex-1 py-2 px-4 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50 font-medium text-sm">
-                {deleting ? 'Deleting…' : 'Yes, delete'}
+                {deleting ? t('Deleting…') : t('Yes, delete')}
               </button>
               <button onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">
-                Cancel
-              </button>
+                className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">{t('Cancel')}</button>
             </div>
           </div>
         </div>
@@ -225,14 +214,12 @@ export function CredentialsSettings() {
               {inUse.connections.map((c) => <li key={c.id}>• {c.name}</li>)}
               {inUse.otherCount > 0 && (
                 <li className="text-text-secondary">
-                  • {inUse.otherCount} connection{inUse.otherCount !== 1 ? 's' : ''} owned by other users
+                  • {t('{count} connection(s) owned by other users', { count: inUse.otherCount })}
                 </li>
               )}
             </ul>
             <button onClick={() => setInUse(null)}
-              className="w-full py-2 px-4 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">
-              OK
-            </button>
+              className="w-full py-2 px-4 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">{t('OK')}</button>
           </div>
         </div>
       )}

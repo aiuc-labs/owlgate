@@ -16,6 +16,7 @@ import { BackupSettings } from './BackupSettings';
 import { RolesSettings } from './RolesSettings';
 
 import { NotificationsSettings } from './NotificationsSettings';
+import { useT } from '../../i18n';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -206,6 +207,7 @@ const NAV_LABEL_MAP: Record<Section, string> = {
 };
 
 export function SettingsPanel({ isOpen, onClose, initialSection }: SettingsPanelProps) {
+  const t = useT();
   const { user } = useAuth();
   const perms = user?.permissions ?? [];
   const hasPerm = (p: string) => perms.includes(p);
@@ -251,7 +253,7 @@ export function SettingsPanel({ isOpen, onClose, initialSection }: SettingsPanel
         }`}
       >
         <span className="shrink-0">{item.icon}</span>
-        <span>{item.label}</span>
+        <span>{t(item.label)}</span>
       </button>
     );
   }
@@ -270,12 +272,12 @@ export function SettingsPanel({ isOpen, onClose, initialSection }: SettingsPanel
         {/* Left nav */}
         <div className="w-52 bg-surface-alt border-r border-border flex flex-col shrink-0">
           <div className="h-12 flex items-center px-4 border-b border-border">
-            <span className="text-sm font-semibold text-text-primary">Settings</span>
+            <span className="text-sm font-semibold text-text-primary">{t('Settings')}</span>
           </div>
           <nav className="flex-1 py-2 overflow-y-auto">
             {/* My Settings section */}
             <div className="px-4 pt-2 pb-1">
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/60">My Settings</span>
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/60">{t('My Settings')}</span>
             </div>
             {MY_SETTINGS_NAV.map((item) => (
               <NavButton key={item.id} item={item} />
@@ -285,7 +287,7 @@ export function SettingsPanel({ isOpen, onClose, initialSection }: SettingsPanel
             {hasAnyAdminPerm && (
               <>
                 <div className="px-4 pt-4 pb-1">
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/60">Administration</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/60">{t('Administration')}</span>
                 </div>
                 {visibleAdminNav.map((item) => (
                   <NavButton key={item.id} item={item} />
@@ -300,13 +302,13 @@ export function SettingsPanel({ isOpen, onClose, initialSection }: SettingsPanel
           {/* Header with close button */}
           <div className="h-12 flex items-center justify-between px-6 border-b border-border shrink-0">
             <span className="text-sm font-semibold text-text-primary">
-              {NAV_LABEL_MAP[activeSection]}
+              {t(NAV_LABEL_MAP[activeSection])}
             </span>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setExpanded((e) => !e)}
                 className="p-1.5 rounded hover:bg-surface-hover text-text-secondary"
-                title={expanded ? 'Restore size' : 'Expand to full width'}
+                title={expanded ? t('Restore size') : t('Expand to full width')}
               >
                 {expanded ? (
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -321,7 +323,7 @@ export function SettingsPanel({ isOpen, onClose, initialSection }: SettingsPanel
               <button
                 onClick={onClose}
                 className="p-1.5 rounded hover:bg-surface-hover text-text-secondary"
-                title="Close settings"
+                title={t('Close settings')}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="18" y1="6" x2="6" y2="18" />

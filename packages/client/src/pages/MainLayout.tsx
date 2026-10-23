@@ -19,8 +19,10 @@ import {
   computeLeafRects,
   updateRatio,
 } from '../utils/panes';
+import { useT } from '../i18n';
 
 function IdleMonitor() {
+  const t = useT();
   const { settings } = useSettings();
   const { logout } = useAuth();
   const lastActivity = useRef(Date.now());
@@ -121,6 +123,7 @@ function deriveTabBarItems(views: ViewData[], tabs: Tab[]): TabBarItem[] {
 }
 
 export function MainLayout() {
+  const t = useT();
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [views, setViews] = useState<ViewData[]>([]);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
@@ -723,23 +726,16 @@ export function MainLayout() {
         <div className="flex items-start gap-3 bg-accent/90 text-white px-4 py-2.5 text-sm shadow-md shrink-0">
           <span className="text-lg shrink-0 mt-0.5">✨</span>
           <div className="flex-1">
-            <span className="font-bold">New in 0.16.0: </span>
-            Scheduled Auto Backup is now available.
-            Configure daily or weekly encrypted SMB backups from Settings.
-          </div>
+            <span className="font-bold">{t('New in 0.16.0:')} </span>{t('Scheduled Auto Backup is now available. Configure daily or weekly encrypted SMB backups from Settings.')}</div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => onOpenSettings('backup')}
               className="px-2.5 py-1 rounded border border-white/40 text-white/90 hover:bg-white/10 text-xs whitespace-nowrap"
-            >
-              Open Backup Settings
-            </button>
+            >{t('Open Backup Settings')}</button>
             <button
               onClick={dismissAutoBackupWelcome}
               className="px-2.5 py-1 rounded bg-white/20 hover:bg-white/30 text-white text-xs whitespace-nowrap"
-            >
-              Dismiss
-            </button>
+            >{t('Dismiss')}</button>
           </div>
         </div>
       )}
@@ -747,31 +743,25 @@ export function MainLayout() {
         <div className="flex items-start gap-3 bg-red-700 text-white px-4 py-2.5 text-sm shadow-md shrink-0">
           <span className="text-lg shrink-0 mt-0.5">⚠</span>
           <div className="flex-1">
-            <span className="font-bold">Security Warning: </span>
-            <code className="bg-red-800 px-1 rounded text-xs">GATWY_ENCRYPTION_KEY</code> is not set — the encryption key is stored alongside your data.
+            <span className="font-bold">{t('Security Warning:')} </span>
+            <code className="bg-red-800 px-1 rounded text-xs">{t('GATWY_ENCRYPTION_KEY')}</code> is not set — the encryption key is stored alongside your data.
             Set this environment variable before going to production.{' '}
             <a
               href="https://docs.gatwy.dev/configuration#encryption-key"
               target="_blank"
               rel="noreferrer"
               className="underline opacity-80 hover:opacity-100"
-            >
-              Learn more ↗
-            </a>
+            >{t('Learn more ↗')}</a>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={remindKeyLater}
               className="px-2.5 py-1 rounded border border-white/40 text-white/80 hover:bg-white/10 text-xs whitespace-nowrap"
-            >
-              Remind me later
-            </button>
+            >{t('Remind me later')}</button>
             <button
               onClick={dismissKeyForever}
               className="px-2.5 py-1 rounded bg-white/20 hover:bg-white/30 text-white text-xs whitespace-nowrap"
-            >
-              Never show again
-            </button>
+            >{t('Never show again')}</button>
           </div>
         </div>
       )}
@@ -862,8 +852,8 @@ export function MainLayout() {
             {views.length === 0 && (
               <div className="absolute inset-0 flex items-center justify-center bg-surface pointer-events-none">
                 <div className="text-center text-text-secondary">
-                  <p className="text-lg">No active session</p>
-                  <p className="text-sm mt-1">Select a connection from the sidebar to begin</p>
+                  <p className="text-lg">{t('No active session')}</p>
+                  <p className="text-sm mt-1">{t('Select a connection from the sidebar to begin')}</p>
                 </div>
               </div>
             )}

@@ -1,5 +1,6 @@
 import { useRef, useState, useCallback, type RefObject } from 'react';
 import { useIsCoarsePointer } from '../hooks/useIsCoarsePointer';
+import { useT } from '../i18n';
 
 type RFBInstance = import('@novnc/novnc').default;
 
@@ -80,6 +81,7 @@ function IconKeyboard() {
 const SENTINEL = 'x';
 
 export function VncMobileKeyboard({ rfbRef, status }: VncMobileKeyboardProps) {
+  const t = useT();
   // Same coarse+no-hover check as Sidebar and VNC Touch Input (not maxTouchPoints).
   const isTouch = useIsCoarsePointer();
   const [active, setActive] = useState(false);
@@ -206,8 +208,8 @@ export function VncMobileKeyboard({ rfbRef, status }: VncMobileKeyboardProps) {
       <button
         onClick={toggleKeyboard}
         disabled={!connected}
-        title={active ? 'Hide keyboard' : 'Show keyboard'}
-        aria-label={active ? 'Hide keyboard' : 'Show keyboard'}
+        title={active ? t('Hide keyboard') : t('Show keyboard')}
+        aria-label={active ? t('Hide keyboard') : t('Show keyboard')}
         className={`
           absolute bottom-4 left-1/2 -translate-x-1/2
           flex items-center justify-center

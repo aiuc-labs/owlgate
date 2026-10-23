@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { clsx } from 'clsx';
 import { useAuth } from '../hooks/useAuth';
 import { type Protocol } from '../types/protocol.js';
+import { useT } from '../i18n';
 
 interface ApiConnection {
   id: string;
@@ -213,6 +214,7 @@ const Key = ({ children }: { children: ReactNode }) => (
 );
 
 export function CommandPalette({ isOpen, onClose, onConnect }: CommandPaletteProps) {
+  const t = useT();
   const { features } = useAuth();
   const [entries, setEntries] = useState<PaletteEntry[]>([]);
   const [query, setQuery] = useState('');
@@ -328,7 +330,7 @@ export function CommandPalette({ isOpen, onClose, onConnect }: CommandPalettePro
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search connections by name, host, tag or protocol…"
+            placeholder={t('Search connections by name, host, tag or protocol…')}
             spellCheck={false}
             autoComplete="off"
             className="flex-1 bg-transparent outline-none text-sm text-text-primary placeholder:text-text-secondary/70"
@@ -375,7 +377,7 @@ export function CommandPalette({ isOpen, onClose, onConnect }: CommandPalettePro
                   </span>
                 )}
                 {entry.shared && (
-                  <span className="text-[10px] text-text-secondary/70 shrink-0">shared</span>
+                  <span className="text-[10px] text-text-secondary/70 shrink-0">{t('shared')}</span>
                 )}
               </button>
             </li>
@@ -383,15 +385,15 @@ export function CommandPalette({ isOpen, onClose, onConnect }: CommandPalettePro
 
           {!loading && results.length === 0 && (
             <li className="px-3 py-6 text-center text-sm text-text-secondary">
-              {entries.length === 0 ? 'No connections available.' : 'No connections match your search.'}
+              {entries.length === 0 ? t('No connections available.') : t('No connections match your search.')}
             </li>
           )}
         </ul>
 
         <div className="flex items-center gap-3 px-3 py-1.5 border-t border-border text-[10px] text-text-secondary">
-          <span className="flex items-center gap-1"><Key>↑</Key><Key>↓</Key> navigate</span>
-          <span className="flex items-center gap-1"><Key>Enter</Key> connect</span>
-          <span className="flex items-center gap-1"><Key>Esc</Key> close</span>
+          <span className="flex items-center gap-1"><Key>↑</Key><Key>↓</Key> {t('navigate')}</span>
+          <span className="flex items-center gap-1"><Key>{t('Enter')}</Key> {t('connect')}</span>
+          <span className="flex items-center gap-1"><Key>{t('Esc')}</Key> {t('close')}</span>
         </div>
       </div>
     </div>

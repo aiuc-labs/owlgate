@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, useCallback } from 'react';
+import { useT } from '../i18n';
 
 // ─── Char → keyboard code mapping ─────────────────────────────────────────────
 // Maps a printable character to the US-QWERTY KeyboardEvent.code and whether
@@ -108,6 +109,7 @@ interface RdpMobileKeyboardProps {
 }
 
 export function RdpMobileKeyboard({ connected }: RdpMobileKeyboardProps) {
+  const t = useT();
   // Reliable touch-device detection: (pointer: coarse) means the primary pointer
   // is a finger/stylus.  navigator.maxTouchPoints is unreliable on Windows 11
   // Edge even without a physical touchscreen.  useMemo is synchronous so the
@@ -221,8 +223,8 @@ export function RdpMobileKeyboard({ connected }: RdpMobileKeyboardProps) {
       <button
         onClick={toggleKeyboard}
         disabled={!connected}
-        title={active ? 'Hide keyboard' : 'Show keyboard'}
-        aria-label={active ? 'Hide keyboard' : 'Show keyboard'}
+        title={active ? t('Hide keyboard') : t('Show keyboard')}
+        aria-label={active ? t('Hide keyboard') : t('Show keyboard')}
         className={`
           absolute bottom-4 left-1/2 -translate-x-1/2
           flex items-center justify-center

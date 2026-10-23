@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../i18n';
 
 export function SetupPage() {
+  const t = useT();
   const { setup } = useAuth();
   const [username, setUsername] = useState('admin');
   const [displayName, setDisplayName] = useState('Administrator');
@@ -14,11 +16,11 @@ export function SetupPage() {
     e.preventDefault();
     setError('');
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(t('Password must be at least 8 characters'));
       return;
     }
     if (password !== confirm) {
-      setError('Passwords do not match');
+      setError(t('Passwords do not match'));
       return;
     }
     setSubmitting(true);
@@ -35,12 +37,12 @@ export function SetupPage() {
     <div className="flex items-center justify-center min-h-screen bg-surface">
       <div className="w-full max-w-md p-8 bg-surface-alt rounded-lg border border-border">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-text-primary">Gatwy</h1>
-          <p className="text-text-secondary mt-2">Initial Setup — Create Admin Account</p>
+          <h1 className="text-3xl font-bold text-text-primary">{t('Gatwy')}</h1>
+          <p className="text-text-secondary mt-2">{t('Initial Setup — Create Admin Account')}</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Username</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Username')}</label>
             <input
               type="text"
               value={username}
@@ -50,7 +52,7 @@ export function SetupPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Display Name</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Display Name')}</label>
             <input
               type="text"
               value={displayName}
@@ -60,7 +62,7 @@ export function SetupPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Password</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Password')}</label>
             <input
               type="password"
               value={password}
@@ -71,7 +73,7 @@ export function SetupPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Confirm Password</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Confirm Password')}</label>
             <input
               type="password"
               value={confirm}
@@ -86,7 +88,7 @@ export function SetupPage() {
             disabled={submitting}
             className="w-full py-2 px-4 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
           >
-            {submitting ? 'Creating...' : 'Create Admin Account'}
+            {submitting ? t('Creating...') : t('Create Admin Account')}
           </button>
         </form>
       </div>

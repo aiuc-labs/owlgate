@@ -6,6 +6,7 @@ import '@xterm/xterm/css/xterm.css';
 import type { Tab } from '../pages/MainLayout';
 import { useAuth } from '../hooks/useAuth';
 import { getWsTicket } from '../lib/wsTicket';
+import { useT } from '../i18n';
 
 interface TelnetSessionProps {
   tab: Tab;
@@ -17,6 +18,7 @@ interface TelnetSessionProps {
 }
 
 export function TelnetSession({ tab, isActive, paneWidth, paneHeight, onStatusChange, onClose }: TelnetSessionProps) {
+  const t = useT();
   const termRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -138,7 +140,7 @@ export function TelnetSession({ tab, isActive, paneWidth, paneHeight, onStatusCh
         if (!cancelled) { setDisconnected(true); setDisconnectMessage(reason); onStatusChange(tab.id, 'disconnected'); }
       };
       ws.onclose = (e) => { if (e.code === 4001) return; handleClose(e.reason || 'Disconnected'); };
-      ws.onerror = () => handleClose('Connection error');
+      ws.onerror = () => handleClose(t('Connection error'));
 
       dataDispose = term.onData((data) => {
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'data', data }));

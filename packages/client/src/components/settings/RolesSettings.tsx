@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useT } from '../../i18n';
 
 interface Role {
   id: string;
@@ -16,6 +17,7 @@ interface PermGroup {
 }
 
 export function RolesSettings() {
+  const t = useT();
   const [roles, setRoles] = useState<Role[]>([]);
   const [permGroups, setPermGroups] = useState<Record<string, PermGroup>>({});
   const [editing, setEditing] = useState<Role | null>(null);
@@ -87,7 +89,7 @@ export function RolesSettings() {
   }
 
   async function handleSave() {
-    if (!name.trim()) { setError('Name is required'); return; }
+    if (!name.trim()) { setError(t('Name is required')); return; }
     setSaving(true);
     setError('');
     try {
@@ -100,7 +102,7 @@ export function RolesSettings() {
         credentials: 'include',
         body: JSON.stringify(body),
       });
-      if (!res.ok) { const d = await res.json(); setError(d.error || 'Save failed'); return; }
+      if (!res.ok) { const d = await res.json(); setError(d.error || t('Save failed')); return; }
       close();
       loadRoles();
     } finally {
@@ -125,7 +127,7 @@ export function RolesSettings() {
         method: 'POST',
         credentials: 'include',
       });
-      if (!res.ok) { const d = await res.json(); setError(d.error || 'Reset failed'); return; }
+      if (!res.ok) { const d = await res.json(); setError(d.error || t('Reset failed')); return; }
       const updated = await res.json() as Role;
       setSelectedPerms(new Set(updated.permissions));
       loadRoles();
@@ -141,15 +143,13 @@ export function RolesSettings() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-text-primary">Roles & Permissions</h2>
-          <p className="text-xs text-text-secondary mt-0.5">Define roles with granular permissions. Built-in roles cannot be deleted but their permissions can be customized.</p>
+          <h2 className="text-base font-semibold text-text-primary">{t('Roles & Permissions')}</h2>
+          <p className="text-xs text-text-secondary mt-0.5">{t('Define roles with granular permissions. Built-in roles cannot be deleted but their permissions can be customized.')}</p>
         </div>
         <button
           onClick={openCreate}
           className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-white rounded text-xs font-medium"
-        >
-          + New Role
-        </button>
+        >{t('+ New Role')}</button>
       </div>
 
       {/* Role List */}
@@ -166,7 +166,7 @@ export function RolesSettings() {
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-text-primary">{role.name}</span>
                 {role.isBuiltin && (
-                  <span className="px-1.5 py-0.5 bg-accent/15 text-accent text-[10px] rounded font-medium">Built-in</span>
+                  <span className="px-1.5 py-0.5 bg-accent/15 text-accent text-[10px] rounded font-medium">{t('Built-in')}</span>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -175,7 +175,7 @@ export function RolesSettings() {
                   <button
                     onClick={(e) => { e.stopPropagation(); setDeleteConfirm(role); }}
                     className="p-1 rounded text-text-secondary hover:text-red-400 hover:bg-surface"
-                    title="Delete role"
+                    title={t('Delete role')}
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <polyline points="3 6 5 6 21 6" /><path d="M19 6l-2 14H7L5 6" /><path d="M10 11v6" /><path d="M14 11v6" />
@@ -199,7 +199,7 @@ export function RolesSettings() {
           <div className="flex items-center justify-between">
             <h3 className="text-base font-semibold text-text-primary">
               {creating ? 'New Role' : `Edit: ${editing!.name}`}
-              {editing?.isBuiltin && <span className="text-xs font-normal text-text-secondary ml-2">(permissions only)</span>}
+              {editing?.isBuiltin && <span className="text-xs font-normal text-text-secondary ml-2">{t('(permissions only)')}</span>}
             </h3>
             <button onClick={close} className="p-1 rounded hover:bg-surface-hover text-text-secondary hover:text-text-primary">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -214,21 +214,21 @@ export function RolesSettings() {
           {!(editing?.isBuiltin) && (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-text-secondary mb-1">Name</label>
+                <label className="block text-xs font-medium text-text-secondary mb-1">{t('Name')}</label>
                 <input
                   value={name}
                   onChange={e => setName(e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
-                  placeholder="e.g. Operator"
+                  placeholder={t('e.g. Operator')}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-text-secondary mb-1">Description</label>
+                <label className="block text-xs font-medium text-text-secondary mb-1">{t('Description')}</label>
                 <input
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
-                  placeholder="Optional description"
+                  placeholder={t('Optional description')}
                 />
               </div>
             </div>
@@ -236,7 +236,7 @@ export function RolesSettings() {
 
           {/* Permission checkboxes grouped */}
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-2">Permissions</label>
+            <label className="block text-xs font-medium text-text-secondary mb-2">{t('Permissions')}</label>
             <div className="grid grid-cols-2 gap-4">
               {Object.entries(permGroups).map(([groupKey, group]) => {
                 const allChecked = group.permissions.every(p => selectedPerms.has(p.key));
@@ -251,7 +251,7 @@ export function RolesSettings() {
                         onChange={() => toggleGroup(groupKey)}
                         className="accent-accent"
                       />
-                      <span className="text-xs font-semibold text-text-primary">{group.label}</span>
+                      <span className="text-xs font-semibold text-text-primary">{t(group.label)}</span>
                     </label>
                     <div className="space-y-1 ml-5">
                       {group.permissions.map(p => (
@@ -262,7 +262,7 @@ export function RolesSettings() {
                             onChange={() => togglePerm(p.key)}
                             className="accent-accent"
                           />
-                          <span className="text-xs text-text-secondary">{p.label}</span>
+                          <span className="text-xs text-text-secondary">{t(p.label)}</span>
                         </label>
                       ))}
                     </div>
@@ -279,37 +279,29 @@ export function RolesSettings() {
                 onClick={() => setResetConfirm(true)}
                 disabled={saving}
                 className="px-3 py-1.5 text-xs border border-yellow-500/40 text-yellow-400 rounded hover:bg-yellow-500/10 font-medium disabled:opacity-50 mr-auto"
-              >
-                Reset to Default
-              </button>
+              >{t('Reset to Default')}</button>
             )}
             {editing?.isBuiltin && resetConfirm && (
               <div className="flex items-center gap-2 mr-auto bg-yellow-500/10 border border-yellow-500/30 rounded px-3 py-1.5">
-                <span className="text-xs text-yellow-400">Reset "{editing.name}" to default permissions?</span>
+                <span className="text-xs text-yellow-400">{t('Reset "{name}" to default permissions?', { name: editing.name })}</span>
                 <button
                   onClick={handleReset}
                   disabled={saving}
                   className="px-2 py-0.5 text-xs bg-yellow-500 hover:bg-yellow-600 text-black rounded font-medium disabled:opacity-50"
-                >
-                  Confirm
-                </button>
+                >{t('Confirm')}</button>
                 <button
                   onClick={() => setResetConfirm(false)}
                   className="px-2 py-0.5 text-xs border border-yellow-500/40 text-yellow-400 rounded hover:bg-yellow-500/10"
-                >
-                  Cancel
-                </button>
+                >{t('Cancel')}</button>
               </div>
             )}
-            <button onClick={close} className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">
-              Cancel
-            </button>
+            <button onClick={close} className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">{t('Cancel')}</button>
             <button
               onClick={handleSave}
               disabled={saving}
               className="px-3 py-1.5 text-xs bg-accent hover:bg-accent-hover text-white rounded font-medium disabled:opacity-50"
             >
-              {saving ? 'Saving…' : creating ? 'Create Role' : 'Save Changes'}
+              {saving ? t('Saving…') : creating ? t('Create Role') : t('Save Changes')}
             </button>
           </div>
           </div>
@@ -320,24 +312,20 @@ export function RolesSettings() {
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-surface border border-border rounded-lg p-5 max-w-sm w-full shadow-xl space-y-4">
-            <h3 className="text-sm font-semibold text-text-primary">Delete Role</h3>
+            <h3 className="text-sm font-semibold text-text-primary">{t('Delete Role')}</h3>
             <p className="text-xs text-text-secondary">
-              Delete role "<span className="text-text-primary font-medium">{deleteConfirm.name}</span>"? Users assigned to this role will need to be reassigned.
+              {t('Delete role "{name}"? Users assigned to this role will need to be reassigned.', { name: deleteConfirm.name })}
             </p>
             {error && <div className="text-xs text-red-400 bg-red-400/10 rounded px-3 py-2">{error}</div>}
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => { setDeleteConfirm(null); setError(''); }}
                 className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
               <button
                 onClick={() => handleDelete(deleteConfirm)}
                 className="px-3 py-1.5 text-xs bg-red-500 hover:bg-red-600 text-white rounded font-medium"
-              >
-                Delete
-              </button>
+              >{t('Delete')}</button>
             </div>
           </div>
         </div>

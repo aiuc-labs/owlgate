@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { showToast } from '../../../hooks/useToast';
+import { useT } from '../../../i18n';
 
 const API = '/api/v1/notifications';
 
@@ -282,6 +283,7 @@ const GROUP_ICONS: Record<string, string> = {
 };
 
 function EventPicker({ events, onChange }: { events: string[]; onChange: (v: string[]) => void }) {
+  const t = useT();
   const { features } = useAuth();
   const pickerGroups = features.moonlight
     ? EVENT_GROUPS
@@ -397,7 +399,7 @@ function EventPicker({ events, onChange }: { events: string[]; onChange: (v: str
             }
             if (e.key === 'Escape') { setOpen(false); setSearch(''); }
           }}
-          placeholder={events.length === 0 ? 'Search events…' : ''}
+          placeholder={events.length === 0 ? t('Search events…') : ''}
           className="flex-1 min-w-[80px] text-xs bg-transparent text-text-primary placeholder:text-text-secondary/40 focus:outline-none"
         />
 
@@ -425,14 +427,14 @@ function EventPicker({ events, onChange }: { events: string[]; onChange: (v: str
           <div className="max-h-[280px] overflow-y-auto overscroll-contain">
             {filteredGroups.length === 0 ? (
               <div className="px-3 py-6 text-center text-xs text-text-secondary">
-                No events matching "<span className="font-medium text-text-primary">{search}</span>"
+                {t('No events matching "{query}"', { query: search })}
                 <br />
                 <button
                   type="button"
                   onClick={addCustom}
                   className="mt-2 text-accent hover:underline"
                 >
-                  Add "{search.trim()}" as custom event
+                  {t('Add "{query}" as custom event', { query: search.trim() })}
                 </button>
               </div>
             ) : (
@@ -441,7 +443,7 @@ function EventPicker({ events, onChange }: { events: string[]; onChange: (v: str
                   {/* Group header */}
                   <div className="sticky top-0 z-10 flex items-center gap-1.5 px-3 py-1.5 bg-surface-alt/90 backdrop-blur-sm border-b border-border/60">
                     <span className="text-xs">{GROUP_ICONS[group.label] ?? '📋'}</span>
-                    <span className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">{group.label}</span>
+                    <span className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">{t(group.label)}</span>
                     <span className="text-[10px] text-text-secondary/40 ml-auto">{group.events.filter((ev) => events.includes(ev.value)).length}/{group.events.length}</span>
                   </div>
                   {/* Event items — compact 2-col grid for small items, full-width for long names */}
@@ -473,7 +475,7 @@ function EventPicker({ events, onChange }: { events: string[]; onChange: (v: str
                           </span>
                           {/* Label */}
                           <span className={`flex-1 ${checked ? 'text-accent font-medium' : 'text-text-primary'}`}>
-                            {ev.label}
+                            {t(ev.label)}
                           </span>
                           {/* Monospace event key */}
                           <code className={`text-[10px] font-mono shrink-0 ${checked ? 'text-accent/60' : 'text-text-secondary/40'}`}>
@@ -493,13 +495,9 @@ function EventPicker({ events, onChange }: { events: string[]; onChange: (v: str
             <span>{selectedCount} selected</span>
             <div className="flex items-center gap-3">
               {selectedCount > 0 && (
-                <button type="button" onClick={() => onChange([])} className="text-red-400 hover:text-red-500 transition-colors">
-                  Clear all
-                </button>
+                <button type="button" onClick={() => onChange([])} className="text-red-400 hover:text-red-500 transition-colors">{t('Clear all')}</button>
               )}
-              <button type="button" onClick={() => { setOpen(false); setSearch(''); }} className="text-text-secondary hover:text-text-primary transition-colors">
-                Done
-              </button>
+              <button type="button" onClick={() => { setOpen(false); setSearch(''); }} className="text-text-secondary hover:text-text-primary transition-colors">{t('Done')}</button>
             </div>
           </div>
         </div>,
@@ -520,6 +518,7 @@ function RuleEditor({
   onSave: (r: Rule) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(initial?.name ?? '');
   const [events, setEvents] = useState<string[]>(initial?.events ?? []);
   const [condLogic, setCondLogic] = useState<'AND' | 'OR'>(initial?.conditionLogic ?? 'AND');
@@ -555,9 +554,9 @@ function RuleEditor({
   }
 
   async function save() {
-    if (!name.trim()) { setErr('Rule name is required'); return; }
-    if (events.length === 0) { setErr('Select at least one event'); return; }
-    if (actions.length === 0) { setErr('Add at least one action'); return; }
+    if (!name.trim()) { setErr(t('Rule name is required')); return; }
+    if (events.length === 0) { setErr(t('Select at least one event')); return; }
+    if (actions.length === 0) { setErr(t('Add at least one action')); return; }
 
     setSaving(true); setErr('');
     const body = {
@@ -581,7 +580,7 @@ function RuleEditor({
     if (ok) {
       onSave(data.rule as Rule);
     } else {
-      setErr(data.error ?? 'Save failed');
+      setErr(data.error ?? t('Save failed'));
     }
   }
 
@@ -595,7 +594,7 @@ function RuleEditor({
         {/* Header */}
         <div className="h-12 flex items-center justify-between px-5 border-b border-border shrink-0">
           <span className="text-sm font-semibold text-text-primary">
-            {initial ? 'Edit Rule' : 'New Rule'}
+            {initial ? t('Edit Rule') : t('New Rule')}
           </span>
           <button onClick={onClose} className="p-1.5 rounded hover:bg-surface-hover text-text-secondary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -609,11 +608,11 @@ function RuleEditor({
 
           {/* Rule name */}
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-text-secondary">Rule name</label>
+            <label className="block text-xs font-medium text-text-secondary">{t('Rule name')}</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Alert on failed login"
+              placeholder={t('e.g. Alert on failed login')}
               className="w-full px-3 py-2 text-sm rounded border border-border bg-surface text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-accent"
             />
           </div>
@@ -622,10 +621,10 @@ function RuleEditor({
           <section className="space-y-3">
             <div className="flex items-center gap-2">
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-accent text-white text-[10px] font-bold shrink-0">1</span>
-              <span className="text-sm font-semibold text-text-primary">When</span>
+              <span className="text-sm font-semibold text-text-primary">{t('When')}</span>
             </div>
             <div className="pl-7 space-y-1">
-              <label className="block text-xs text-text-secondary mb-1">Trigger on these events:</label>
+              <label className="block text-xs text-text-secondary mb-1">{t('Trigger on these events:')}</label>
               <EventPicker events={events} onChange={setEvents} />
             </div>
           </section>
@@ -634,23 +633,23 @@ function RuleEditor({
           <section className="space-y-3">
             <div className="flex items-center gap-2">
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-accent text-white text-[10px] font-bold shrink-0">2</span>
-              <span className="text-sm font-semibold text-text-primary">Check If</span>
-              <span className="text-xs text-text-secondary">(optional — leave empty to always trigger)</span>
+              <span className="text-sm font-semibold text-text-primary">{t('Check If')}</span>
+              <span className="text-xs text-text-secondary">{t('(optional — leave empty to always trigger)')}</span>
             </div>
 
             {conditions.length > 0 && (
               <div className="pl-7 space-y-2">
                 <div className="flex items-center gap-2 text-xs text-text-secondary">
-                  <span>Match</span>
+                  <span>{t('Match')}</span>
                   <select
                     value={condLogic}
                     onChange={(e) => setCondLogic(e.target.value as 'AND' | 'OR')}
                     className="px-2 py-1 rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent text-xs"
                   >
-                    <option value="AND">ALL (AND)</option>
-                    <option value="OR">ANY (OR)</option>
+                    <option value="AND">{t('ALL (AND)')}</option>
+                    <option value="OR">{t('ANY (OR)')}</option>
                   </select>
-                  <span>of these conditions:</span>
+                  <span>{t('of these conditions:')}</span>
                 </div>
 
                 {conditions.map((c, i) => (
@@ -660,28 +659,28 @@ function RuleEditor({
                       onChange={(e) => updateCondition(i, { field: e.target.value as Condition['field'] })}
                       className="px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent"
                     >
-                      {CONDITION_FIELDS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+                      {CONDITION_FIELDS.map((f) => <option key={f.value} value={f.value}>{t(f.label)}</option>)}
                     </select>
                     <select
                       value={c.operator}
                       onChange={(e) => updateCondition(i, { operator: e.target.value })}
                       className="px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent"
                     >
-                      {OPERATORS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      {OPERATORS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
                     </select>
                     <input
                       value={c.value}
                       onChange={(e) => updateCondition(i, { value: e.target.value })}
-                      placeholder="value"
+                      placeholder={t('value')}
                       className="flex-1 min-w-[80px] px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent"
                     />
                     {c.operator === 'between' && (
                       <>
-                        <span className="text-xs text-text-secondary">and</span>
+                        <span className="text-xs text-text-secondary">{t('and')}</span>
                         <input
                           value={c.value2 ?? ''}
                           onChange={(e) => updateCondition(i, { value2: e.target.value })}
-                          placeholder="end"
+                          placeholder={t('end')}
                           className="w-24 px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent"
                         />
                       </>
@@ -701,9 +700,7 @@ function RuleEditor({
                 onClick={addCondition}
                 className="flex items-center gap-1.5 text-xs text-accent hover:text-accent-hover"
               >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add condition
-              </button>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>{t('Add condition')}</button>
             </div>
           </section>
 
@@ -711,21 +708,17 @@ function RuleEditor({
           <section className="space-y-3">
             <div className="flex items-center gap-2">
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-accent text-white text-[10px] font-bold shrink-0">3</span>
-              <span className="text-sm font-semibold text-text-primary">Do This</span>
+              <span className="text-sm font-semibold text-text-primary">{t('Do This')}</span>
             </div>
 
             <div className="pl-7 space-y-3">
               {/* Cadence */}
               <div className="flex items-center gap-3">
-                <span className="text-xs text-text-secondary">Cadence:</span>
+                <span className="text-xs text-text-secondary">{t('Cadence:')}</span>
                 <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                  <input type="radio" checked={cadence.type === 'always'} onChange={() => setCadence({ type: 'always' })} className="accent-accent" />
-                  Always
-                </label>
+                  <input type="radio" checked={cadence.type === 'always'} onChange={() => setCadence({ type: 'always' })} className="accent-accent" />{t('Always')}</label>
                 <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                  <input type="radio" checked={cadence.type === 'throttle'} onChange={() => setCadence({ type: 'throttle', minutes: 60 })} className="accent-accent" />
-                  Throttle
-                </label>
+                  <input type="radio" checked={cadence.type === 'throttle'} onChange={() => setCadence({ type: 'throttle', minutes: 60 })} className="accent-accent" />{t('Throttle')}</label>
                 {cadence.type === 'throttle' && (
                   <div className="flex items-center gap-1.5 text-xs">
                     <input
@@ -735,7 +728,7 @@ function RuleEditor({
                       onChange={(e) => setCadence({ type: 'throttle', minutes: parseInt(e.target.value, 10) || 60 })}
                       className="w-16 px-2 py-1 rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent text-xs"
                     />
-                    <span className="text-text-secondary">minutes between alerts</span>
+                    <span className="text-text-secondary">{t('minutes between alerts')}</span>
                   </div>
                 )}
               </div>
@@ -757,9 +750,7 @@ function RuleEditor({
                 onClick={addAction}
                 className="flex items-center gap-1.5 text-xs text-accent hover:text-accent-hover"
               >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add action
-              </button>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>{t('Add action')}</button>
             </div>
           </section>
         </div>
@@ -768,15 +759,13 @@ function RuleEditor({
         <div className="shrink-0 border-t border-border px-5 py-3 flex items-center justify-between">
           <div>{err && <p className="text-xs text-red-500">{err}</p>}</div>
           <div className="flex items-center gap-2">
-            <button onClick={onClose} className="px-3 py-1.5 text-sm border border-border rounded hover:bg-surface-hover text-text-primary">
-              Cancel
-            </button>
+            <button onClick={onClose} className="px-3 py-1.5 text-sm border border-border rounded hover:bg-surface-hover text-text-primary">{t('Cancel')}</button>
             <button
               onClick={save}
               disabled={saving}
               className="px-4 py-1.5 text-sm bg-accent hover:bg-accent-hover text-white rounded disabled:opacity-50 transition-colors"
             >
-              {saving ? 'Saving…' : 'Save Rule'}
+              {saving ? t('Saving…') : t('Save Rule')}
             </button>
           </div>
         </div>
@@ -795,6 +784,7 @@ function ActionCard({
   users: RecipientUser[];
   roles: RecipientRole[];
 }) {
+  const t = useT();
   const VARS = '{{severity}} {{app_name}} {{event}} {{user}} {{ip}} {{timestamp}} {{rule}} {{target}} {{details}}';
 
   return (
@@ -809,20 +799,20 @@ function ActionCard({
       </div>
 
       <div className="flex items-center gap-2">
-        <label className="text-xs text-text-secondary shrink-0">Channel:</label>
+        <label className="text-xs text-text-secondary shrink-0">{t('Channel:')}</label>
         <select
           value={action.channel}
           onChange={(e) => onChange({ channel: e.target.value as ChannelType })}
           className="flex-1 px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent"
         >
-          {CHANNEL_OPTIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          {CHANNEL_OPTIONS.map((c) => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
         </select>
       </div>
 
       {action.channel === 'smtp' && (
         <>
           <PillSelect
-            label="Send to users"
+            label={t('Send to users')}
             options={users.map((u) => ({
               id: u.id,
               label: u.username,
@@ -840,34 +830,33 @@ function ActionCard({
                 <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
               <span>
-                The following selected user{(action.to_users ?? []).filter((id) => users.find((u) => u.id === id && !u.hasEmail)).length > 1 ? 's have' : ' has'} no email address and will be skipped:{' '}
+                The following selected user{(action.to_users ?? []).filter((id) => users.find((u) => u.id === id && !u.hasEmail)).length > 1 ? t('s have') : t(' has')} no email address and will be skipped:{' '}
                 <strong>
                   {(action.to_users ?? [])
                     .filter((id) => users.find((u) => u.id === id && !u.hasEmail))
                     .map((id) => users.find((u) => u.id === id)?.username)
                     .join(', ')}
-                </strong>
-                . Set their email in <em>Settings → Users</em>.
+                </strong>{t('. Set their email in')} <em>{t('Settings → Users')}</em>.
               </span>
             </div>
           )}
           <PillSelect
-            label="Send to roles"
+            label={t('Send to roles')}
             options={roles.map((r) => ({ id: r.id, label: r.name }))}
             selected={action.to_roles ?? []}
             onChange={(ids) => onChange({ to_roles: ids })}
           />
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-text-secondary">Additional addresses</label>
+            <label className="block text-xs font-medium text-text-secondary">{t('Additional addresses')}</label>
             <input value={action.to ?? ''} onChange={(e) => onChange({ to: e.target.value })}
-              placeholder="e.g. ops@example.com, alerts@example.com"
+              placeholder={t('e.g. ops@example.com, alerts@example.com')}
               className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
-            <p className="text-[11px] text-text-secondary/60">Comma-separated. Users without an email address are skipped automatically.</p>
+            <p className="text-[11px] text-text-secondary/60">{t('Comma-separated. Users without an email address are skipped automatically.')}</p>
           </div>
           <input value={action.subject ?? ''} onChange={(e) => onChange({ subject: e.target.value })}
-            placeholder="Subject (leave empty for default)" className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
+            placeholder={t('Subject (leave empty for default)')} className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
           <textarea rows={3} value={action.body ?? ''} onChange={(e) => onChange({ body: e.target.value })}
-            placeholder={`Body template (leave empty for default)\n${VARS}`}
+            placeholder={`${t('Body template (leave empty for default)')}\n${VARS}`}
             className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent resize-none font-mono" />
         </>
       )}
@@ -875,9 +864,9 @@ function ActionCard({
       {action.channel === 'telegram' && (
         <>
           <input value={action.chat_id ?? ''} onChange={(e) => onChange({ chat_id: e.target.value })}
-            placeholder="Chat ID (leave empty for default)" className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
+            placeholder={t('Chat ID (leave empty for default)')} className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
           <textarea rows={3} value={action.template ?? ''} onChange={(e) => onChange({ template: e.target.value })}
-            placeholder={`Message template (leave empty for default)\n${VARS}`}
+            placeholder={`${t('Message template (leave empty for default)')}\n${VARS}`}
             className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent resize-none font-mono text-xs" />
         </>
       )}
@@ -886,10 +875,10 @@ function ActionCard({
         <>
           {action.channel === 'webhook' && (
             <input value={action.url ?? ''} onChange={(e) => onChange({ url: e.target.value })}
-              placeholder="Override URL (leave empty for default)" className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
+              placeholder={t('Override URL (leave empty for default)')} className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
           )}
           <textarea rows={3} value={action.template ?? ''} onChange={(e) => onChange({ template: e.target.value })}
-            placeholder={`Message template (leave empty for default)\n${VARS}`}
+            placeholder={`${t('Message template (leave empty for default)')}\n${VARS}`}
             className="w-full px-2 py-1 text-xs rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent resize-none font-mono text-xs" />
         </>
       )}
@@ -903,6 +892,7 @@ interface RecipientUser { id: string; username: string; displayName: string | nu
 interface RecipientRole { id: string; name: string; }
 
 function useRecipients() {
+  const t = useT();
   const [users, setUsers] = useState<RecipientUser[]>([]);
   const [roles, setRoles] = useState<RecipientRole[]>([]);
   useEffect(() => {
@@ -926,6 +916,7 @@ function PillSelect({
   onChange: (ids: string[]) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   function toggle(id: string) {
     onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   }
@@ -951,11 +942,11 @@ function PillSelect({
               }`}
             >
               {active && <span>✓</span>}
-              {o.label}
+              {t(o.label)}
             </button>
           );
         })}
-        {options.length === 0 && <span className="text-xs text-text-secondary/50">None available</span>}
+        {options.length === 0 && <span className="text-xs text-text-secondary/50">{t('None available')}</span>}
       </div>
     </div>
   );
@@ -974,6 +965,7 @@ function formatRelativeTime(iso: string | null): string {
 }
 
 export function NotifRulesTab() {
+  const t = useT();
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Rule | 'new' | null>(null);
@@ -991,9 +983,9 @@ export function NotifRulesTab() {
     const { ok, data } = await apiFetch(`/rules/${rule.id}/toggle`, { method: 'PATCH' });
     if (ok) {
       const enabled = (data as { enabled: boolean }).enabled;
-      showToast(`"${rule.name}" ${enabled ? 'enabled' : 'disabled'}`);
+      showToast(t('"{name}" {state}', { name: rule.name, state: enabled ? t('enabled') : t('disabled') }));
     } else {
-      showToast('Failed to toggle rule', 'error');
+      showToast(t('Failed to toggle rule'), 'error');
     }
     await load();
   }
@@ -1008,22 +1000,18 @@ export function NotifRulesTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-text-secondary">{rules.length} rule{rules.length !== 1 ? 's' : ''} configured</p>
+        <p className="text-sm text-text-secondary">{t('{count} rule(s) configured', { count: rules.length })}</p>
         <button
           onClick={() => setEditing('new')}
           className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-accent hover:bg-accent-hover text-white rounded transition-colors"
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          New Rule
-        </button>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>{t('New Rule')}</button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-text-secondary">Loading…</p>
+        <p className="text-sm text-text-secondary">{t('Loading…')}</p>
       ) : rules.length === 0 ? (
-        <div className="text-center py-12 text-text-secondary text-sm">
-          No rules yet. Create one to get started.
-        </div>
+        <div className="text-center py-12 text-text-secondary text-sm">{t('No rules yet. Create one to get started.')}</div>
       ) : (
         <div className="space-y-2">
           {rules.map((rule) => (
@@ -1064,7 +1052,7 @@ export function NotifRulesTab() {
                 <button
                   onClick={() => setEditing(rule)}
                   className="p-1.5 rounded hover:bg-surface-hover text-text-secondary transition-colors"
-                  title="Edit"
+                  title={t('Edit')}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -1074,7 +1062,7 @@ export function NotifRulesTab() {
                 <button
                   onClick={() => setDeleting(rule)}
                   className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-red-500 transition-colors"
-                  title="Delete"
+                  title={t('Delete')}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4h6v2" />
@@ -1109,19 +1097,15 @@ export function NotifRulesTab() {
                 </svg>
               </div>
               <div>
-                <h3 className="text-base font-semibold text-text-primary">Delete rule?</h3>
+                <h3 className="text-base font-semibold text-text-primary">{t('Delete rule?')}</h3>
                 <p className="text-sm text-text-secondary mt-1">
                   "<span className="font-medium text-text-primary">{deleting.name}</span>" will be permanently deleted.
                 </p>
               </div>
             </div>
             <div className="flex gap-2 pt-1">
-              <button onClick={deleteRule} className="flex-1 py-2 px-4 bg-red-500 hover:bg-red-600 text-white text-sm rounded transition-colors">
-                Delete
-              </button>
-              <button onClick={() => setDeleting(null)} className="px-4 py-2 border border-border rounded text-sm text-text-primary hover:bg-surface-hover transition-colors">
-                Cancel
-              </button>
+              <button onClick={deleteRule} className="flex-1 py-2 px-4 bg-red-500 hover:bg-red-600 text-white text-sm rounded transition-colors">{t('Delete')}</button>
+              <button onClick={() => setDeleting(null)} className="px-4 py-2 border border-border rounded text-sm text-text-primary hover:bg-surface-hover transition-colors">{t('Cancel')}</button>
             </div>
           </div>
         </div>

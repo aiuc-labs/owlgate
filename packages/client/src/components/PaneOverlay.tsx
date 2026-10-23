@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { PaneNode, PaneRect } from '../types/panes';
 import type { Tab } from '../pages/MainLayout';
 import { getLeafIds, computeSplitDividers, DIVIDER_SIZE } from '../utils/panes';
+import { useT } from '../i18n';
 
 interface PaneOverlayProps {
   paneRoot: PaneNode;
@@ -69,6 +70,7 @@ export function PaneOverlay({
   containerW: _containerW,
   containerH: _containerH,
 }: PaneOverlayProps) {
+  const t = useT();
   const dividerDragRef = useRef<{
     splitId: string;
     dir: 'h' | 'v';
@@ -154,7 +156,7 @@ export function PaneOverlay({
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <path d="M3 9h18M9 21V9" />
               </svg>
-              <p className="text-sm">Select a connection from the sidebar</p>
+              <p className="text-sm">{t('Select a connection from the sidebar')}</p>
             </div>
           </div>
         );
@@ -204,7 +206,7 @@ export function PaneOverlay({
                 top: rect.y + 4,
               }}
               onClick={(e) => { e.stopPropagation(); onClosePane(paneId); }}
-              title="Close pane"
+              title={t('Close pane')}
             >
               <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                 <path d="M18 6L6 18M6 6l12 12" />

@@ -4,6 +4,7 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate as formatDateTz } from '../../utils/formatDate';
 import { neutralizeCsvFormula } from '../../lib/csv';
 import { DateTimePicker } from '../DateTimePicker';
+import { useT } from '../../i18n';
 
 interface AuditEntry {
   id: string;
@@ -55,14 +56,15 @@ const CATEGORY_CLASSES: Record<string, string> = {
 };
 
 function DiffView({ before, after }: { before: Record<string, unknown>; after: Record<string, unknown> }) {
+  const t = useT();
   const allKeys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
   const changedKeys = allKeys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
-  if (changedKeys.length === 0) return <span className="text-text-secondary text-xs">No changes detected.</span>;
+  if (changedKeys.length === 0) return <span className="text-text-secondary text-xs">{t('No changes detected.')}</span>;
 
   return (
     <div className="grid grid-cols-2 gap-2 text-xs font-mono mt-1">
       <div className="bg-red-500/10 rounded p-2">
-        <div className="text-red-400 font-sans font-medium mb-1 not-italic">Before</div>
+        <div className="text-red-400 font-sans font-medium mb-1 not-italic">{t('Before')}</div>
         {changedKeys.map((k) => (
           <div key={k} className="text-red-300">
             <span className="text-text-secondary">{k}: </span>{JSON.stringify(before[k])}
@@ -70,7 +72,7 @@ function DiffView({ before, after }: { before: Record<string, unknown>; after: R
         ))}
       </div>
       <div className="bg-green-500/10 rounded p-2">
-        <div className="text-green-400 font-sans font-medium mb-1 not-italic">After</div>
+        <div className="text-green-400 font-sans font-medium mb-1 not-italic">{t('After')}</div>
         {changedKeys.map((k) => (
           <div key={k} className="text-green-300">
             <span className="text-text-secondary">{k}: </span>{JSON.stringify(after[k])}
@@ -92,10 +94,11 @@ interface ShareEntry { shareType: string; targetId: string; targetName?: string;
  * after with a different capability lands in "Modified", not silently as a no-op — the key
  * alone (shareType+targetId) stays the same, so it's neither added nor removed. */
 function ShareDiffView({ before, after }: { before: ShareEntry[]; after: ShareEntry[] }) {
+  const t = useT();
   const key = (s: ShareEntry) => `${s.shareType}:${s.targetId}`;
-  const who = (s: ShareEntry) => `${s.shareType === 'role' ? 'Role' : 'User'}: ${s.targetName ?? s.targetId}`;
+  const who = (s: ShareEntry) => `${s.shareType === 'role' ? t('Role') : t('User')}: ${s.targetName ?? s.targetId}`;
   // Matches the wording FolderShareModal already uses for these two capabilities.
-  const capLabel = (c?: string) => (c === 'edit' ? 'Editor' : c === 'view' ? 'Viewer' : c);
+  const capLabel = (c?: string) => (c === 'edit' ? t('Editor') : c === 'view' ? t('Viewer') : c);
   const label = (s: ShareEntry) => (s.capability ? `${who(s)} (${capLabel(s.capability)})` : who(s));
   const beforeByKey = new Map(before.map((s) => [key(s), s]));
   const afterByKey = new Map(after.map((s) => [key(s), s]));
@@ -107,7 +110,7 @@ function ShareDiffView({ before, after }: { before: ShareEntry[]; after: ShareEn
   });
 
   if (removed.length === 0 && added.length === 0 && modified.length === 0) {
-    return <span className="text-text-secondary text-xs">No changes detected.</span>;
+    return <span className="text-text-secondary text-xs">{t('No changes detected.')}</span>;
   }
 
   // When the save was a pure capability change, removed/added are both empty and would
@@ -119,22 +122,22 @@ function ShareDiffView({ before, after }: { before: ShareEntry[]; after: ShareEn
       {showAddedRemoved && (
         <>
           <div className="bg-red-500/10 rounded p-2">
-            <div className="text-red-400 font-sans font-medium mb-1 not-italic">Removed</div>
+            <div className="text-red-400 font-sans font-medium mb-1 not-italic">{t('Removed')}</div>
             {removed.length === 0
-              ? <span className="text-text-secondary italic">None</span>
+              ? <span className="text-text-secondary italic">{t('None')}</span>
               : removed.map((s) => <div key={key(s)} className="text-red-300">{label(s)}</div>)}
           </div>
           <div className="bg-green-500/10 rounded p-2">
-            <div className="text-green-400 font-sans font-medium mb-1 not-italic">Added</div>
+            <div className="text-green-400 font-sans font-medium mb-1 not-italic">{t('Added')}</div>
             {added.length === 0
-              ? <span className="text-text-secondary italic">None</span>
+              ? <span className="text-text-secondary italic">{t('None')}</span>
               : added.map((s) => <div key={key(s)} className="text-green-300">{label(s)}</div>)}
           </div>
         </>
       )}
       {modified.length > 0 && (
         <div className="bg-yellow-500/10 rounded p-2 col-span-2">
-          <div className="text-yellow-400 font-sans font-medium mb-1 not-italic">Modified</div>
+          <div className="text-yellow-400 font-sans font-medium mb-1 not-italic">{t('Modified')}</div>
           {modified.map(({ entry, from }) => (
             <div key={key(entry)} className="text-yellow-300">{who(entry)} ({capLabel(from)} &rarr; {capLabel(entry.capability)})</div>
           ))}
@@ -167,6 +170,7 @@ function EventTypeMultiSelect({ eventTypes, selected, onChange }: {
   selected: string[];
   onChange: (v: string[]) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -207,9 +211,7 @@ function EventTypeMultiSelect({ eventTypes, selected, onChange }: {
               type="button"
               onClick={() => onChange([])}
               className="w-full px-3 py-1.5 text-left text-xs text-accent hover:bg-surface-hover"
-            >
-              Clear all
-            </button>
+            >{t('Clear all')}</button>
           )}
           {eventTypes.map((et) => (
             <label
@@ -226,7 +228,7 @@ function EventTypeMultiSelect({ eventTypes, selected, onChange }: {
             </label>
           ))}
           {eventTypes.length === 0 && (
-            <span className="block px-3 py-2 text-xs text-text-secondary">No event types</span>
+            <span className="block px-3 py-2 text-xs text-text-secondary">{t('No event types')}</span>
           )}
         </div>
       )}
@@ -235,6 +237,7 @@ function EventTypeMultiSelect({ eventTypes, selected, onChange }: {
 }
 
 export function AuditTrail() {
+  const t = useT();
   const { user } = useAuth();
   const timezone = useTimezone();
   const canViewAny = user?.permissions?.includes('audit.view_any') ?? false;
@@ -365,16 +368,12 @@ export function AuditTrail() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-text-primary">Audit Trail</h2>
+        <h2 className="text-base font-semibold text-text-primary">{t('Audit Trail')}</h2>
         <div className="flex gap-2">
           <button onClick={() => exportData('csv')}
-            className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">
-            Export CSV
-          </button>
+            className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">{t('Export CSV')}</button>
           <button onClick={() => exportData('json')}
-            className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">
-            Export JSON
-          </button>
+            className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">{t('Export JSON')}</button>
         </div>
       </div>
 
@@ -384,7 +383,7 @@ export function AuditTrail() {
           type="text"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Search..."
+          placeholder={t('Search...')}
           className="flex-1 min-w-[160px] px-3 py-1.5 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
         />
         {/* Event type multi-select */}
@@ -402,7 +401,7 @@ export function AuditTrail() {
             onChange={(e) => { setUserFilter(e.target.value); setPage(1); }}
             className="px-2 py-1.5 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
           >
-            <option value="">All users</option>
+            <option value="">{t('All users')}</option>
             {auditUsers.map((u) => (
               <option key={u.id} value={u.id ?? ''}>{u.username ?? u.id}</option>
             ))}
@@ -412,35 +411,31 @@ export function AuditTrail() {
         <DateTimePicker
           value={fromDate}
           onChange={(v) => { setFromDate(v); setPage(1); }}
-          placeholder="From date"
+          placeholder={t('From date')}
           className="px-2 py-1.5 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm w-[170px]"
         />
         <DateTimePicker
           value={toDate}
           onChange={(v) => { setToDate(v); setPage(1); }}
-          placeholder="To date"
+          placeholder={t('To date')}
           align="right"
           className="px-2 py-1.5 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm w-[170px]"
         />
         <button onClick={resetFilters}
-          className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">
-          Reset
-        </button>
+          className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover">{t('Reset')}</button>
       </div>
 
       {/* Top pagination */}
       <div className="flex items-center justify-between text-sm">
         <span className="text-text-secondary text-xs">
-          {pagination.total} entries total
+          {t('{count} entries total', { count: pagination.total })}
         </span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => handlePageChange(pagination.page - 1)}
             disabled={pagination.page <= 1}
             className="px-3 py-1 border border-border rounded text-text-secondary hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs"
-          >
-            Previous
-          </button>
+          >{t('Previous')}</button>
           <span className="text-text-secondary text-xs">
             Page {pagination.page} of {pagination.totalPages}
           </span>
@@ -448,9 +443,7 @@ export function AuditTrail() {
             onClick={() => handlePageChange(pagination.page + 1)}
             disabled={pagination.page >= pagination.totalPages}
             className="px-3 py-1 border border-border rounded text-text-secondary hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs"
-          >
-            Next
-          </button>
+          >{t('Next')}</button>
         </div>
       </div>
 
@@ -459,22 +452,22 @@ export function AuditTrail() {
         <table className="w-full text-sm">
           <thead className="bg-surface-alt border-b border-border">
             <tr>
-              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">Timestamp</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">User</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">Event Type</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">Target</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">IP Address</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">{t('Timestamp')}</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">{t('User')}</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">{t('Event Type')}</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">{t('Target')}</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-text-secondary">{t('IP Address')}</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-text-secondary text-sm">Loading...</td>
+                <td colSpan={5} className="px-3 py-6 text-center text-text-secondary text-sm">{t('Loading...')}</td>
               </tr>
             )}
             {!loading && entries.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-text-secondary text-sm">No entries found.</td>
+                <td colSpan={5} className="px-3 py-6 text-center text-text-secondary text-sm">{t('No entries found.')}</td>
               </tr>
             )}
             {!loading && entries.map((entry) => {
@@ -488,7 +481,7 @@ export function AuditTrail() {
                     className="border-b border-border cursor-pointer hover:bg-surface-hover transition-colors last:border-b-0"
                   >
                     <td className="px-3 py-2 text-text-secondary text-xs whitespace-nowrap">{formatDateTz(entry.timestamp, timezone)}</td>
-                    <td className="px-3 py-2 text-text-primary text-xs">{entry.displayName ?? entry.username ?? <span className="text-text-secondary italic">System</span>}</td>
+                    <td className="px-3 py-2 text-text-primary text-xs">{entry.displayName ?? entry.username ?? <span className="text-text-secondary italic">{t('System')}</span>}</td>
                     <td className="px-3 py-2">
                       <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${CATEGORY_CLASSES[cat] ?? CATEGORY_CLASSES.other}`}>
                         {entry.eventType}
@@ -514,16 +507,14 @@ export function AuditTrail() {
       {/* Pagination */}
       <div className="flex items-center justify-between text-sm">
         <span className="text-text-secondary text-xs">
-          {pagination.total} entries total
+          {t('{count} entries total', { count: pagination.total })}
         </span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => handlePageChange(pagination.page - 1)}
             disabled={pagination.page <= 1}
             className="px-3 py-1 border border-border rounded text-text-secondary hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs"
-          >
-            Previous
-          </button>
+          >{t('Previous')}</button>
           <span className="text-text-secondary text-xs">
             Page {pagination.page} of {pagination.totalPages}
           </span>
@@ -531,9 +522,7 @@ export function AuditTrail() {
             onClick={() => handlePageChange(pagination.page + 1)}
             disabled={pagination.page >= pagination.totalPages}
             className="px-3 py-1 border border-border rounded text-text-secondary hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs"
-          >
-            Next
-          </button>
+          >{t('Next')}</button>
         </div>
       </div>
     </div>

@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CredentialSummary } from '../lib/credentials';
+import { useT } from '../i18n';
+import {  } from '../i18n';
 
 function AccessBadge({ shared }: { shared: boolean }) {
+  const t = useT();
   return (
     <span
       className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${
         shared ? 'bg-accent/15 text-accent' : 'bg-surface-hover text-text-secondary'
       }`}
     >
-      {shared ? 'Shared' : 'Personal'}
+      {shared ? t('Shared') : t('Personal')}
     </span>
   );
 }
@@ -30,6 +33,7 @@ interface CredentialPickerProps {
  * colored badges or columns.
  */
 export function CredentialPicker({ pickableCreds, selectedCred, value, onChange }: CredentialPickerProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -95,12 +99,12 @@ export function CredentialPicker({ pickableCreds, selectedCred, value, onChange 
             {selectedCred.username && (
               <span className="shrink-0 text-text-secondary font-mono text-xs truncate max-w-[35%]">{selectedCred.username}</span>
             )}
-            {notAllowed && <span className="shrink-0 text-[10px] text-red-400">not allowed here</span>}
+            {notAllowed && <span className="shrink-0 text-[10px] text-red-400">{t('not allowed here')}</span>}
           </>
         ) : unavailable ? (
-          <span className="flex-1 text-red-400">(unavailable credential)</span>
+          <span className="flex-1 text-red-400">{t('(unavailable credential)')}</span>
         ) : (
-          <span className="flex-1 text-text-secondary">Enter manually</span>
+          <span className="flex-1 text-text-secondary">{t('Enter manually')}</span>
         )}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-text-secondary/60 shrink-0">
           <polyline points={open ? '18 15 12 9 6 15' : '6 9 12 15 18 9'} />
@@ -119,7 +123,7 @@ export function CredentialPicker({ pickableCreds, selectedCred, value, onChange 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
-              placeholder="Search credentials…"
+              placeholder={t('Search credentials…')}
               className="w-full px-2 py-1 bg-surface-alt border border-border rounded text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
             />
           </div>
@@ -130,22 +134,20 @@ export function CredentialPicker({ pickableCreds, selectedCred, value, onChange 
             className={`w-full flex items-center px-3 py-2 text-xs text-left border-b border-border/60 transition-colors shrink-0 ${
               !value ? 'bg-accent/5 text-accent font-medium' : 'text-text-primary hover:bg-surface-hover'
             }`}
-          >
-            Enter manually
-          </button>
+          >{t('Enter manually')}</button>
 
           {rows.length > 0 && (
             <div className="grid grid-cols-[76px_1fr_minmax(0,120px)] gap-2 px-3 py-1.5 text-[10px] font-semibold text-text-secondary/60 uppercase tracking-wider border-b border-border/60 shrink-0">
-              <span>Access</span>
-              <span>Name</span>
-              <span>Username</span>
+              <span>{t('Access')}</span>
+              <span>{t('Name')}</span>
+              <span>{t('Username')}</span>
             </div>
           )}
 
           <div className="max-h-[240px] overflow-y-auto overscroll-contain py-1">
             {rows.length === 0 ? (
               <p className="px-3 py-4 text-xs text-text-secondary text-center">
-                {q ? `No credentials matching "${search}"` : 'No saved credentials for this connection type.'}
+                {q ? `No credentials matching "${search}"` : t('No saved credentials for this connection type.')}
               </p>
             ) : (
               rows.map((c) => (

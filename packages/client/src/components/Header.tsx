@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useSettings } from '../hooks/useSettings';
 import { useVersionCheck } from '../hooks/useVersionCheck';
+import { useT } from '../i18n';
 
 const AVATAR_COLORS = [
   'bg-blue-500', 'bg-purple-500', 'bg-green-500', 'bg-yellow-500',
@@ -42,6 +43,7 @@ export function Header({
   onSidebarButtonHoverEnd,
   onOpenSettings,
 }: HeaderProps) {
+  const t = useT();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { settings } = useSettings();
@@ -72,11 +74,11 @@ export function Header({
     if (settings['version.toast_feedback'] === 'false') { wasManualCheck.current = false; return; }
     wasManualCheck.current = false;
     if (fetchError) {
-      showToast(`Update check failed: ${fetchError}`, 'error');
+      showToast(t('Update check failed: {error}', { error: fetchError }), 'error');
     } else if (updateAvailable && latest) {
-      showToast(`v${latest} is available!`, 'warn');
+      showToast(t('v{version} is available!', { version: latest }), 'warn');
     } else if (latest) {
-      showToast('You\'re on the latest version', 'success');
+      showToast(t("You're on the latest version"), 'success');
     }
   }, [checking, fetchError, updateAvailable, latest, settings, showToast]);
 
@@ -113,7 +115,7 @@ export function Header({
               ? 'text-accent bg-surface-hover'
               : 'text-text-secondary'
           }`}
-          title={`Sidebar: ${sidebarMode} — click to cycle (Ctrl+\`)`}
+          title={t('Sidebar: {mode} — click to cycle (Ctrl+`)', { mode: sidebarMode })}
         >
           {sidebarMode === 'open' && (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -143,7 +145,7 @@ export function Header({
           onClick={handleVersionClick}
           disabled={checking}
           className="flex items-center gap-1 text-xs text-text-secondary opacity-60 font-mono hover:opacity-100 transition-opacity disabled:cursor-wait"
-          title="Check for updates"
+          title={t('Check for updates')}
         >
           {checking && (
             <svg className="animate-spin" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -157,7 +159,7 @@ export function Header({
         <div className="relative group">
           <button
             className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"
-            title="GitHub"
+            title={t('GitHub')}
             tabIndex={0}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -176,9 +178,7 @@ export function Header({
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                 <polyline points="9 22 9 12 15 12 15 22" />
-              </svg>
-              View Project
-            </a>
+              </svg>{t('View Project')}</a>
             <a
               href="https://github.com/kotoxie/Gatwy/issues/new/choose"
               target="_blank"
@@ -189,9 +189,7 @@ export function Header({
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              Report an Issue
-            </a>
+              </svg>{t('Report an Issue')}</a>
           </div>
         </div>
         {/* Website link */}
@@ -200,7 +198,7 @@ export function Header({
           target="_blank"
           rel="noreferrer"
           className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"
-          title="Gatwy website"
+          title={t('Gatwy website')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="10" />
@@ -213,7 +211,7 @@ export function Header({
           target="_blank"
           rel="noreferrer"
           className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"
-          title="Gatwy documentation"
+          title={t('Gatwy documentation')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
@@ -226,7 +224,7 @@ export function Header({
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent text-white text-xs font-medium hover:bg-accent-hover transition-colors"
-            title={`New version available: v${latest}`}
+            title={t('New version available: v{version}', { version: latest ?? '' })}
           >
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M12 5v14M5 12l7-7 7 7" />
@@ -237,16 +235,14 @@ export function Header({
           <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-600 text-white text-xs font-medium">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <polyline points="20 6 9 17 4 12" />
-            </svg>
-            Up to date
-          </span>
+            </svg>{t('Up to date')}</span>
         ) : null}
       </div>
       <div className="flex items-center gap-2">
         <button
           onClick={toggleTheme}
           className="p-1.5 rounded hover:bg-surface-hover text-text-secondary"
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          title={t('Switch to {mode} mode', { mode: theme === 'dark' ? t('light') : t('dark') })}
         >
           {theme === 'dark' ? (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -264,7 +260,7 @@ export function Header({
         <button
           onClick={() => onOpenSettings()}
           className="p-1.5 rounded hover:bg-surface-hover text-text-secondary"
-          title="Settings"
+          title={t('Settings')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="3" />
@@ -276,7 +272,7 @@ export function Header({
         <button
           onClick={() => onOpenSettings('profile')}
           className={`w-7 h-7 rounded-full ${avatarColor} flex items-center justify-center text-white text-xs font-bold shrink-0 hover:opacity-80 transition-opacity`}
-          title={`${displayName} — Profile`}
+          title={t('{name} — Profile', { name: displayName })}
         >
           {initials}
         </button>
@@ -286,9 +282,7 @@ export function Header({
           <button
             onClick={logout}
             className="px-2 py-1 text-text-secondary hover:text-text-primary hover:bg-surface-hover rounded text-sm"
-          >
-            Sign Out
-          </button>
+          >{t('Sign Out')}</button>
         </div>
       </div>
     </header>

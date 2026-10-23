@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import type { TabBarItem } from '../pages/MainLayout';
+import { useT } from '../i18n';
 
 interface TabBarProps {
   tabs: TabBarItem[];
@@ -65,6 +66,7 @@ export function TabBar({
   onReorder,
   onMergeInto,
 }: TabBarProps) {
+  const t = useT();
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -278,13 +280,11 @@ export function TabBar({
           <button
             onClick={onCloseAll}
             className="flex items-center gap-1.5 px-3 h-full text-xs text-text-secondary hover:text-red-400 hover:bg-surface-hover border-l border-border shrink-0 transition-colors"
-            title="Close all sessions"
+            title={t('Close all sessions')}
           >
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-            Close All
-          </button>
+            </svg>{t('Close All')}</button>
         )}
       </div>
 
@@ -311,9 +311,7 @@ export function TabBar({
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="3" width="18" height="18" rx="1" />
               <line x1="12" y1="3" x2="12" y2="21" />
-            </svg>
-            Split Right
-          </button>
+            </svg>{t('Split Right')}</button>
           <button
             className={clsx(
               'w-full px-4 py-1.5 text-left flex items-center gap-2',
@@ -331,9 +329,7 @@ export function TabBar({
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="3" width="18" height="18" rx="1" />
               <line x1="3" y1="12" x2="21" y2="12" />
-            </svg>
-            Split Down
-          </button>
+            </svg>{t('Split Down')}</button>
           <div className="my-1 h-px bg-border mx-1" />
           <button
             className="w-full px-4 py-1.5 text-left hover:bg-surface-hover text-red-400 flex items-center gap-2"
@@ -341,9 +337,7 @@ export function TabBar({
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-            Close Tab
-          </button>
+            </svg>{t('Close Tab')}</button>
         </div>
       )}
     </>

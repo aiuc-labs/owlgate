@@ -4,15 +4,17 @@ import { SetupPage } from './pages/SetupPage';
 import { LoginPage } from './pages/LoginPage';
 import { MainLayout } from './pages/MainLayout';
 import { ProxyDetectionToast } from './components/ProxyDetectionToast';
+import { useT } from './i18n';
 
 export function App() {
+  const t = useT();
   const { user, loading, needsSetup } = useAuth();
   const { search } = useLocation();
 
   if (loading || needsSetup === null) {
     return (
       <div className="flex items-center justify-center h-screen bg-surface">
-        <div className="text-text-secondary text-lg">Loading...</div>
+        <div className="text-text-secondary text-lg">{t('Loading...')}</div>
       </div>
     );
   }

@@ -4,6 +4,7 @@ import { QueryEditor } from './QueryEditor';
 import { ResultsGrid } from './ResultsGrid';
 import { QueryHistory } from './QueryHistory';
 import { DisconnectOverlay } from '../DisconnectOverlay';
+import { useT } from '../../i18n';
 
 interface DbSessionProps {
   connectionId: string;
@@ -32,6 +33,7 @@ const RESULTS_HEIGHT_DEFAULT = 260;
 const RESULTS_HEIGHT_MIN = 80;
 
 export function DbSession({ connectionId, connectionName, isActive, onStatusChange, onClose }: DbSessionProps) {
+  const t = useT();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [protocol, setProtocol] = useState<'postgres' | 'mysql'>('postgres');
   const [defaultDatabase, setDefaultDatabase] = useState('');
@@ -84,7 +86,7 @@ export function DbSession({ connectionId, connectionName, isActive, onStatusChan
       })
       .catch(err => {
         if (cancelled) return;
-        showDisconnect(err instanceof Error ? err.message : 'Connection failed');
+        showDisconnect(err instanceof Error ? err.message : t('Connection failed'));
       });
 
     return () => {
@@ -280,11 +282,9 @@ export function DbSession({ connectionId, connectionName, isActive, onStatusChan
       {!showHistory && (
         <button
           onClick={() => setShowHistory(true)}
-          title="Query history"
+          title={t('Query history')}
           className="absolute bottom-4 right-4 z-10 px-2 py-1 text-xs rounded bg-surface border border-border shadow text-text-secondary hover:text-text-primary hover:bg-surface-hover"
-        >
-          History
-        </button>
+        >{t('History')}</button>
       )}
     </div>
   );

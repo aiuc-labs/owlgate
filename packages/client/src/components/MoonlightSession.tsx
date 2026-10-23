@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DisconnectOverlay } from './DisconnectOverlay';
 import { MoonlightPairModal } from './MoonlightPairModal';
+import { useT } from '../i18n';
 
 type SessionStatus = 'connecting' | 'pairing' | 'streaming' | 'disconnected';
 
@@ -59,6 +60,7 @@ export function MoonlightSession({
   onStatusChange,
   onClose,
 }: MoonlightSessionProps) {
+  const t = useT();
   const sessionIdRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -137,7 +139,7 @@ export function MoonlightSession({
       }
     }
 
-    if (!paired) throw new Error('Pairing did not complete');
+    if (!paired) throw new Error(t('Pairing did not complete'));
     setShowPairModal(false);
     setPin(null);
   }, [connectionId]);
@@ -184,8 +186,8 @@ export function MoonlightSession({
           signal: abort.signal,
         });
         const st = await statusRes.json() as StatusResponse;
-        if (!statusRes.ok) throw new Error(st.error || 'Failed to query Moonlight status');
-        if (!st.available) throw new Error(st.error || 'Moonlight runtime is not available');
+        if (!statusRes.ok) throw new Error(st.error || t('Failed to query Moonlight status'));
+        if (!st.available) throw new Error(st.error || t('Moonlight runtime is not available'));
         if (st.runtimeWarning) console.warn('[Moonlight]', st.runtimeWarning);
 
         setHostLabel(st.host || connectionName);
@@ -203,7 +205,7 @@ export function MoonlightSession({
         }
       } catch (err) {
         if (cancelled || abort.signal.aborted) return;
-        const msg = err instanceof Error ? err.message : 'Connection failed';
+        const msg = err instanceof Error ? err.message : t('Connection failed');
         setErrorMsg(msg);
         setShowPairModal((open) => open || msg.toLowerCase().includes('pair'));
         setAndNotify('disconnected');
@@ -239,14 +241,14 @@ export function MoonlightSession({
     <div className="absolute inset-0 bg-black overflow-hidden">
       {streamUrl && status === 'streaming' ? (
         <iframe
-          title={`Moonlight ${connectionName}`}
+          title={t('Moonlight {name}', { name: connectionName })}
           src={streamUrl}
           className="absolute inset-0 w-full h-full border-0"
           allow="fullscreen; autoplay; clipboard-read; clipboard-write; gamepad"
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-text-secondary">
-          {status === 'pairing' ? 'Waiting for Sunshine PIN confirmation…' : 'Preparing Moonlight stream…'}
+          {status === 'pairing' ? t('Waiting for Sunshine PIN confirmation…') : t('Preparing Moonlight stream…')}
         </div>
       )}
 

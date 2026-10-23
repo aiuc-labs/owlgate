@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 interface MoonlightPairModalProps {
   pin: string | null;
   hostLabel: string;
@@ -7,13 +8,13 @@ interface MoonlightPairModalProps {
 }
 
 export function MoonlightPairModal({ pin, hostLabel, error, onCancel, onRetry }: MoonlightPairModalProps) {
+  const t = useT();
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className="w-full max-w-md bg-surface border border-border rounded-xl shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-border/60">
-          <h2 className="text-base font-semibold text-text-primary">Enter this PIN in Sunshine</h2>
-          <p className="text-xs text-text-secondary mt-1">
-            Pairing with <span className="text-text-primary font-medium">{hostLabel}</span>
+          <h2 className="text-base font-semibold text-text-primary">{t('Enter this PIN in Sunshine')}</h2>
+          <p className="text-xs text-text-secondary mt-1">{t('Pairing with')} <span className="text-text-primary font-medium">{hostLabel}</span>
           </p>
         </div>
 
@@ -26,10 +27,10 @@ export function MoonlightPairModal({ pin, hostLabel, error, onCancel, onRetry }:
                 {pin ?? '····'}
               </div>
               <ol className="text-xs text-text-secondary space-y-1.5 list-decimal list-inside self-stretch">
-                <li>Open the Sunshine web UI on the host (usually port 47990).</li>
-                <li>Go to <span className="text-text-primary">PIN</span> / client pairing.</li>
-                <li>Enter the 4-digit PIN above and confirm.</li>
-                <li>This dialog closes automatically when pairing succeeds.</li>
+                <li>{t('Open the Sunshine web UI on the host (usually port 47990).')}</li>
+                <li>{t('Go to')} <span className="text-text-primary">{t('PIN')}</span> {t('/ client pairing.')}</li>
+                <li>{t('Enter the 4-digit PIN above and confirm.')}</li>
+                <li>{t('This dialog closes automatically when pairing succeeds.')}</li>
               </ol>
             </>
           )}
@@ -40,17 +41,13 @@ export function MoonlightPairModal({ pin, hostLabel, error, onCancel, onRetry }:
             type="button"
             onClick={onCancel}
             className="px-3 py-1.5 text-xs rounded-md border border-border text-text-secondary hover:bg-surface-alt"
-          >
-            Cancel
-          </button>
+          >{t('Cancel')}</button>
           {error && (
             <button
               type="button"
               onClick={onRetry}
               className="px-3 py-1.5 text-xs rounded-md bg-accent text-white hover:opacity-90"
-            >
-              Retry
-            </button>
+            >{t('Retry')}</button>
           )}
         </div>
       </div>

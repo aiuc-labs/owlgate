@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback, type RefObject } from 'react';
+import { useT } from '../i18n';
 
 type RFBInstance = import('@novnc/novnc').default;
 
@@ -134,6 +135,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 // block or prompt for, and Firefox doesn't support at all).
 
 function ClipboardArea({ rfbRef, disabled }: { rfbRef: RefObject<RFBInstance | null>; disabled?: boolean }) {
+  const t = useT();
   const [text, setText] = useState('');
   const [feedback, setFeedback] = useState('');
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -168,7 +170,7 @@ function ClipboardArea({ rfbRef, disabled }: { rfbRef: RefObject<RFBInstance | n
     }
 
     setText('');
-    setFeedback('Sent!');
+    setFeedback(t('Sent!'));
     if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
     feedbackTimer.current = setTimeout(() => setFeedback(''), 1500);
   }, [rfbRef, text]);
@@ -187,7 +189,7 @@ function ClipboardArea({ rfbRef, disabled }: { rfbRef: RefObject<RFBInstance | n
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Paste text here (Ctrl+V), then Send"
+        placeholder={t('Paste text here (Ctrl+V), then Send')}
         rows={3}
         className="w-full text-xs bg-surface border border-border rounded-md px-2 py-1.5 text-text-primary placeholder:text-text-secondary resize-none focus:outline-none focus:border-accent"
       />
@@ -197,9 +199,9 @@ function ClipboardArea({ rfbRef, disabled }: { rfbRef: RefObject<RFBInstance | n
         className="flex items-center justify-center gap-1.5 text-xs bg-accent hover:bg-accent-hover text-white px-2 py-1.5 rounded-md transition-colors disabled:opacity-40 disabled:pointer-events-none"
       >
         <IconSend />
-        <span>{feedback || 'Send to remote'}</span>
+        <span>{feedback || t('Send to remote')}</span>
       </button>
-      <span className="text-[10px] text-text-secondary">or Ctrl+Enter</span>
+      <span className="text-[10px] text-text-secondary">{t('or Ctrl+Enter')}</span>
     </div>
   );
 }
@@ -207,6 +209,7 @@ function ClipboardArea({ rfbRef, disabled }: { rfbRef: RefObject<RFBInstance | n
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function VncControlPanel({ rfbRef, status, sessionRef, onDisconnect, touchMode, onTouchModeChange, showTouch = false }: VncControlPanelProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -313,7 +316,7 @@ export function VncControlPanel({ rfbRef, status, sessionRef, onDisconnect, touc
       {/* Tab handle — always visible, matches RDP style */}
       <button
         onClick={() => setOpen((o) => !o)}
-        title={open ? 'Close controls' : 'Session controls'}
+        title={open ? t('Close controls') : t('Session controls')}
         className="flex flex-col items-center justify-center gap-2 w-7 h-full bg-black/50 hover:bg-black/70 text-gray-400 hover:text-white transition-colors border-l border-white/10"
       >
         <IconSliders />
@@ -327,25 +330,25 @@ export function VncControlPanel({ rfbRef, status, sessionRef, onDisconnect, touc
       >
         {open && (
           <>
-            <Section title="Display">
-              <Toggle label="Scale to fit" checked={scaleViewport} onChange={setScale} disabled={!connected} />
-              <Toggle label="Clip viewport" checked={clipViewport} onChange={setClip} disabled={!connected} />
-              <Toggle label="Match server resolution" checked={resizeSession} onChange={setResize} disabled={!connected} />
+            <Section title={t('Display')}>
+              <Toggle label={t('Scale to fit')} checked={scaleViewport} onChange={setScale} disabled={!connected} />
+              <Toggle label={t('Clip viewport')} checked={clipViewport} onChange={setClip} disabled={!connected} />
+              <Toggle label={t('Match server resolution')} checked={resizeSession} onChange={setResize} disabled={!connected} />
             </Section>
 
             <div className="border-t border-border" />
 
-            <Section title="Quality">
-              <SliderRow label="Video quality" value={qualityLevel} min={0} max={9} onChange={setQuality} disabled={!connected} />
-              <SliderRow label="Compression" value={compressionLevel} min={0} max={9} onChange={setCompression} disabled={!connected} />
+            <Section title={t('Quality')}>
+              <SliderRow label={t('Video quality')} value={qualityLevel} min={0} max={9} onChange={setQuality} disabled={!connected} />
+              <SliderRow label={t('Compression')} value={compressionLevel} min={0} max={9} onChange={setCompression} disabled={!connected} />
             </Section>
 
             <div className="border-t border-border" />
 
-            <Section title="Input">
+            <Section title={t('Input')}>
               {showTouch && (
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs text-text-primary">Touch</span>
+                <span className="text-xs text-text-primary">{t('Touch')}</span>
                 <div className="flex rounded-md border border-border overflow-hidden">
                   <button
                     type="button"
@@ -355,9 +358,7 @@ export function VncControlPanel({ rfbRef, status, sessionRef, onDisconnect, touc
                         ? 'bg-accent text-white'
                         : 'text-text-secondary hover:bg-surface-hover'
                     }`}
-                  >
-                    Touchscreen
-                  </button>
+                  >{t('Touchscreen')}</button>
                   <button
                     type="button"
                     onClick={() => onTouchModeChange('touchpad')}
@@ -366,43 +367,41 @@ export function VncControlPanel({ rfbRef, status, sessionRef, onDisconnect, touc
                         ? 'bg-accent text-white'
                         : 'text-text-secondary hover:bg-surface-hover'
                     }`}
-                  >
-                    Touchpad
-                  </button>
+                  >{t('Touchpad')}</button>
                 </div>
                 <p className="text-[11px] text-text-secondary leading-tight">
                   {touchMode === 'touchpad'
                     ? 'Move like a laptop trackpad. Tap to click. Hold then drag, or tap then drag, to move windows. Aim with one finger, then tap a second finger for right-click (cursor stays put). Two-finger drag scrolls.'
-                    : 'Tap the picture where you want to click, like a real touchscreen.'}
+                    : t('Tap the picture where you want to click, like a real touchscreen.')}
                 </p>
               </div>
               )}
-              <Toggle label="View only" checked={viewOnly} onChange={setViewOnlyMode} disabled={!connected} />
+              <Toggle label={t('View only')} checked={viewOnly} onChange={setViewOnlyMode} disabled={!connected} />
               <button
                 onClick={handleCtrlAltDel}
                 disabled={!connected}
                 className="flex items-center gap-2 text-xs text-text-primary px-2 py-1.5 rounded-md hover:bg-surface-hover transition-colors disabled:opacity-40 disabled:pointer-events-none"
               >
                 <span className="font-mono text-[11px] text-text-secondary">⌨</span>
-                <span>Ctrl+Alt+Del</span>
+                <span>{t('Ctrl+Alt+Del')}</span>
               </button>
             </Section>
 
             <div className="border-t border-border" />
 
-            <Section title="Clipboard">
+            <Section title={t('Clipboard')}>
               <ClipboardArea rfbRef={rfbRef} disabled={!connected} />
             </Section>
 
             <div className="border-t border-border" />
 
-            <Section title="Window">
+            <Section title={t('Window')}>
               <button
                 onClick={handleFullscreen}
                 className="flex items-center gap-2 text-xs text-text-primary px-2 py-1.5 rounded-md hover:bg-surface-hover transition-colors"
               >
                 {isFullscreen ? <IconExitFullscreen /> : <IconFullscreen />}
-                <span>{isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}</span>
+                <span>{isFullscreen ? t('Exit fullscreen') : t('Fullscreen')}</span>
               </button>
             </Section>
 
@@ -412,7 +411,7 @@ export function VncControlPanel({ rfbRef, status, sessionRef, onDisconnect, touc
                 className="flex items-center gap-2 text-xs text-red-400 px-2 py-1.5 rounded-md hover:bg-red-500/10 transition-colors w-full"
               >
                 <IconPower />
-                <span>Disconnect</span>
+                <span>{t('Disconnect')}</span>
               </button>
             </div>
           </>

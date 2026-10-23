@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useImperativeHandle, forwardRef } from 'react';
+import { useT } from '../i18n';
 
 export interface RdpFileTransferHandle {
   handleNativeDrop: (e: DragEvent) => Promise<void>;
@@ -72,12 +73,13 @@ const INFO_TEXT = `
 
 **Downloading files from the remote desktop:**
 1. Copy files inside the remote desktop (Ctrl+C).
-2. The files appear in the "Remote files available" list below.
-3. Click "Download All" — your browser may ask permission to download multiple files.
+2. The files appear in the t('Remote files available') list below.
+3. Click t('Download All') — your browser may ask permission to download multiple files.
 `.trim();
 
 export const RdpFileTransfer = forwardRef<RdpFileTransferHandle, RdpFileTransferProps>(
 function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTransferProps, ref) {
+  const t = useT();
   const [transfers, setTransfers] = useState<TransferItem[]>([]);
   const [availableFiles, setAvailableFiles] = useState<FileInfo[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -98,7 +100,7 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
         const files = await provider.handleDrop(e);
         if (files.length > 0 && queueUploadRef.current) queueUploadRef.current(files as DroppedFileEntry[]);
       } catch {
-        setUploadHint('Drop upload failed. Try using Browse Files.');
+        setUploadHint(t('Drop upload failed. Try using Browse Files.'));
       }
     },
   }), [provider]);
@@ -234,7 +236,7 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
           return next;
         });
 
-        setUploadHint('Files queued. Paste in the remote desktop (Ctrl+V) to start upload.');
+        setUploadHint(t('Files queued. Paste in the remote desktop (Ctrl+V) to start upload.'));
         handle.completion.finally(() => {
           // Merge ALL pending batches into one so the next Ctrl+V sends everything at once
           const pending = uploadQueue.current.splice(0);
@@ -247,7 +249,7 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
         });
       } catch {
         uploadBusy.current = false;
-        setUploadHint('Upload failed to queue. Try again.');
+        setUploadHint(t('Upload failed to queue. Try again.'));
       }
     };
 
@@ -292,7 +294,7 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
       const files = await provider.showFilePicker({ multiple: true });
       if (files.length > 0) queueUpload(files);
     } catch {
-      setUploadHint('File picker was cancelled or blocked by the browser.');
+      setUploadHint(t('File picker was cancelled or blocked by the browser.'));
     }
   }, [provider, queueUpload]);
 
@@ -305,7 +307,7 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
       const files = await provider.handleDrop(e.nativeEvent);
       if (files.length > 0) queueUpload(files as DroppedFileEntry[]);
     } catch {
-      setUploadHint('Drop upload failed. Try using Browse Files.');
+      setUploadHint(t('Drop upload failed. Try using Browse Files.'));
     }
   }, [provider, queueUpload]);
 
@@ -334,11 +336,11 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
     <div className="absolute right-2 top-2 z-50 w-80 max-h-[32rem] overflow-y-auto bg-gray-900 border border-gray-700 rounded-lg shadow-xl text-sm">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
-        <span className="font-medium text-white">File Transfer</span>
+        <span className="font-medium text-white">{t('File Transfer')}</span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowInfo(v => !v)}
-            title="How to use file transfer"
+            title={t('How to use file transfer')}
             className={`w-5 h-5 rounded-full border text-[11px] font-bold flex items-center justify-center transition-colors ${
               showInfo ? 'border-blue-400 text-blue-400' : 'border-gray-500 text-gray-400 hover:border-gray-300 hover:text-gray-200'
             }`}
@@ -374,13 +376,11 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
           isDragOver ? 'border-blue-400 bg-blue-900/20 text-blue-300' : 'border-gray-600 text-gray-400'
         }`}
       >
-        <p>Drop files here or</p>
+        <p>{t('Drop files here or')}</p>
         <button
           onClick={handleUpload}
           className="mt-1 px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs"
-        >
-          Browse Files
-        </button>
+        >{t('Browse Files')}</button>
       </div>
       {uploadHint && (
         <p className="mx-3 mt-2 text-[11px] text-yellow-300">{uploadHint}</p>
@@ -390,17 +390,13 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
       {availableFiles.length > 0 && (
         <div className="mx-3 mt-2">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs text-gray-400">Remote files available</span>
+            <span className="text-xs text-gray-400">{t('Remote files available')}</span>
             <div className="relative group">
               <button
                 onClick={handleDownloadAll}
                 className="text-xs px-2 py-0.5 bg-green-600 hover:bg-green-500 text-white rounded"
-              >
-                Download All
-              </button>
-              <div className="hidden group-hover:block absolute right-0 bottom-full mb-1.5 w-56 bg-gray-800 border border-gray-600 rounded p-2 text-[11px] text-gray-300 leading-snug shadow-lg z-10 pointer-events-none">
-                Your browser may ask for permission to download multiple files — click <span className="text-white font-medium">Allow</span> when prompted in the address bar.
-              </div>
+              >{t('Download All')}</button>
+              <div className="hidden group-hover:block absolute right-0 bottom-full mb-1.5 w-56 bg-gray-800 border border-gray-600 rounded p-2 text-[11px] text-gray-300 leading-snug shadow-lg z-10 pointer-events-none">{t('Your browser may ask for permission to download multiple files — click')} <span className="text-white font-medium">{t('Allow')}</span> {t('when prompted in the address bar.')}</div>
             </div>
           </div>
           {availableFiles.map((f, i) => (
@@ -416,24 +412,22 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
       {activeTransfers.length > 0 && (
         <div className="mx-3 mt-2">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs text-gray-400">Active transfers</span>
-            <button onClick={clearQueue} className="text-xs text-gray-500 hover:text-red-400 transition-colors">
-              Clear all
-            </button>
+            <span className="text-xs text-gray-400">{t('Active transfers')}</span>
+            <button onClick={clearQueue} className="text-xs text-gray-500 hover:text-red-400 transition-colors">{t('Clear all')}</button>
           </div>
-          {activeTransfers.map(t => (
-            <div key={t.transferId} className="mt-1">
+          {activeTransfers.map(item => (
+            <div key={item.transferId} className="mt-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="truncate flex-1 text-gray-300">
-                  {t.direction === 'upload' ? '↑' : '↓'} {t.fileName}
-                  {t.status === 'pending' && <span className="ml-1 text-gray-500 italic">(queued)</span>}
+                  {item.direction === 'upload' ? '↑' : '↓'} {item.fileName}
+                  {item.status === 'pending' && <span className="ml-1 text-gray-500 italic">{t('(queued)')}</span>}
                 </span>
                 <div className="flex items-center gap-1 ml-1 shrink-0">
-                  <span className="text-gray-500">{t.percentage}%</span>
+                  <span className="text-gray-500">{item.percentage}%</span>
                   <button
-                    onClick={() => clearTransfer(t.transferId)}
+                    onClick={() => clearTransfer(item.transferId)}
                     className="text-gray-600 hover:text-red-400 text-[10px] leading-none"
-                    title="Remove from list"
+                    title={t('Remove from list')}
                   >
                     ✕
                   </button>
@@ -442,9 +436,9 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
               <div className="w-full h-1 bg-gray-700 rounded mt-0.5">
                 <div
                   className={`h-full rounded transition-all ${
-                    t.status === 'pending' ? 'bg-gray-600' : t.direction === 'upload' ? 'bg-blue-500' : 'bg-green-500'
+                    item.status === 'pending' ? 'bg-gray-600' : item.direction === 'upload' ? 'bg-blue-500' : 'bg-green-500'
                   }`}
-                  style={{ width: `${t.percentage}%` }}
+                  style={{ width: `${item.percentage}%` }}
                 />
               </div>
             </div>
@@ -456,19 +450,17 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
       {completedTransfers.length > 0 && (
         <div className="mx-3 mt-2 mb-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-gray-400">History</span>
-            <button onClick={clearCompleted} className="text-xs text-gray-500 hover:text-gray-300">
-              Clear
-            </button>
+            <span className="text-xs text-gray-400">{t('History')}</span>
+            <button onClick={clearCompleted} className="text-xs text-gray-500 hover:text-gray-300">{t('Clear')}</button>
           </div>
-          {completedTransfers.slice(-10).map(t => (
-            <div key={t.transferId} className="flex items-center text-xs py-0.5">
-              <span className={t.status === 'error' ? 'text-red-400' : 'text-green-400'}>
-                {t.status === 'error' ? '✗' : '✓'}
+          {completedTransfers.slice(-10).map(item => (
+            <div key={item.transferId} className="flex items-center text-xs py-0.5">
+              <span className={item.status === 'error' ? 'text-red-400' : 'text-green-400'}>
+                {item.status === 'error' ? '✗' : '✓'}
               </span>
-              <span className="truncate flex-1 ml-1 text-gray-300">{t.fileName}</span>
-              {t.status === 'error' && (
-                <span className="text-red-400 ml-1 text-[10px]">{t.errorMessage}</span>
+              <span className="truncate flex-1 ml-1 text-gray-300">{item.fileName}</span>
+              {item.status === 'error' && (
+                <span className="text-red-400 ml-1 text-[10px]">{item.errorMessage}</span>
               )}
             </div>
           ))}
@@ -477,7 +469,7 @@ function RdpFileTransfer({ provider, visible, connectionId, onClose }: RdpFileTr
 
       {/* Empty state */}
       {transfers.length === 0 && availableFiles.length === 0 && (
-        <p className="text-xs text-gray-500 text-center py-3">No transfers yet</p>
+        <p className="text-xs text-gray-500 text-center py-3">{t('No transfers yet')}</p>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { BASE_PATH, homePath } from '../lib/basePath';
+import { useT } from '../i18n';
 
 interface ProvidersConfig {
   local: boolean;
@@ -11,6 +12,7 @@ interface ProvidersConfig {
 }
 
 export function LoginPage() {
+  const t = useT();
   const { login, completeMfaLogin } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -111,7 +113,7 @@ export function LoginPage() {
         setError(data.error ?? 'SSO initialization failed');
       }
     } catch {
-      setError('SSO initialization failed');
+      setError(t('SSO initialization failed'));
     }
   }
 
@@ -123,7 +125,7 @@ export function LoginPage() {
     try {
       await completeMfaLogin(mfaToken, code, trustDevice);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Invalid code');
+      setError(err instanceof Error ? err.message : t('Invalid code'));
       setMfaCode('');
     } finally {
       setSubmitting(false);
@@ -152,7 +154,7 @@ export function LoginPage() {
       const optionsData = await optionsRes.json() as { options?: unknown; challengeId?: string; error?: string };
       
       if (!optionsRes.ok || !optionsData.options || !optionsData.challengeId) {
-        throw new Error(optionsData.error || 'Failed to get passkey options');
+        throw new Error(optionsData.error || t('Failed to get passkey options'));
       }
 
       // Trigger browser's passkey prompt
@@ -182,12 +184,12 @@ export function LoginPage() {
       if (err instanceof Error) {
         // Handle user cancellation gracefully
         if (err.name === 'NotAllowedError') {
-          setError('Passkey authentication was cancelled');
+          setError(t('Passkey authentication was cancelled'));
         } else {
           setError(err.message);
         }
       } else {
-        setError('Passkey authentication failed');
+        setError(t('Passkey authentication failed'));
       }
     } finally {
       setPasskeyLoading(false);
@@ -197,7 +199,7 @@ export function LoginPage() {
   async function handleDirectPasskeyLogin() {
     if (passkeyLoading) return;
     if (!username.trim()) {
-      setError('Username is required for passkey sign in');
+      setError(t('Username is required for passkey sign in'));
       return;
     }
 
@@ -215,7 +217,7 @@ export function LoginPage() {
       const optionsData = await optionsRes.json() as { options?: unknown; challengeId?: string; error?: string };
 
       if (!optionsRes.ok || !optionsData.options || !optionsData.challengeId) {
-        throw new Error(optionsData.error || 'Failed to start passkey sign in');
+        throw new Error(optionsData.error || t('Failed to start passkey sign in'));
       }
 
       const authResponse = await startAuthentication({ optionsJSON: optionsData.options as Parameters<typeof startAuthentication>[0]['optionsJSON'] });
@@ -239,12 +241,12 @@ export function LoginPage() {
     } catch (err: unknown) {
       if (err instanceof Error) {
         if (err.name === 'NotAllowedError') {
-          setError('Passkey authentication was cancelled');
+          setError(t('Passkey authentication was cancelled'));
         } else {
           setError(err.message);
         }
       } else {
-        setError('Passkey sign in failed');
+        setError(t('Passkey sign in failed'));
       }
     } finally {
       setPasskeyLoading(false);
@@ -274,16 +276,14 @@ export function LoginPage() {
             ) : (
               <h1 className="text-3xl font-bold text-text-primary">{appName}</h1>
             )}
-            <p className="text-text-secondary mt-2">Two-factor authentication</p>
+            <p className="text-text-secondary mt-2">{t('Two-factor authentication')}</p>
           </div>
 
           {mfaMethod === 'passkey' ? (
             <div className="space-y-4">
               <div className="text-center py-6">
                 <div className="text-5xl mb-4">🔐</div>
-                <p className="text-text-secondary text-sm">
-                  Use your passkey to complete sign in.
-                </p>
+                <p className="text-text-secondary text-sm">{t('Use your passkey to complete sign in.')}</p>
               </div>
               <button
                 type="button"
@@ -296,17 +296,13 @@ export function LoginPage() {
                     <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    Waiting for passkey...
-                  </>
+                    </svg>{t('Waiting for passkey...')}</>
                 ) : (
                   <>
                     <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M15 7a3 3 0 11-6 0 3 3 0 016 0zM7 21v-2a4 4 0 014-4h2" />
                       <path d="M16 16l2.5 2.5M21 18.5a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
-                    </svg>
-                    Continue with Passkey
-                  </>
+                    </svg>{t('Continue with Passkey')}</>
                 )}
               </button>
               <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -316,23 +312,19 @@ export function LoginPage() {
                   onChange={(e) => setTrustDevice(e.target.checked)}
                   className="w-4 h-4 accent-accent rounded"
                 />
-                <span className="text-sm text-text-secondary">Don't ask for MFA on this device for 30 days</span>
+                <span className="text-sm text-text-secondary">{t("Don't ask for MFA on this device for 30 days")}</span>
               </label>
               {error && <p className="text-red-500 text-sm">{error}</p>}
               <button
                 type="button"
                 onClick={() => { setMfaRequired(false); setMfaCode(''); setMfaToken(''); setError(''); }}
                 className="w-full py-2 px-4 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-              >
-                Back to login
-              </button>
+              >{t('Back to login')}</button>
             </div>
           ) : (
             <form onSubmit={handleMfaSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1">
-                  Authenticator code
-                </label>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Authenticator code')}</label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -347,7 +339,7 @@ export function LoginPage() {
                   className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent text-center text-xl tracking-widest disabled:opacity-60"
                 />
                 <p className="text-xs text-text-secondary mt-1">
-                  {submitting ? 'Verifying…' : 'Enter the 6-digit code — it submits automatically.'}
+                  {submitting ? t('Verifying…') : t('Enter the 6-digit code — it submits automatically.')}
                 </p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -357,7 +349,7 @@ export function LoginPage() {
                   onChange={(e) => setTrustDevice(e.target.checked)}
                   className="w-4 h-4 accent-accent rounded"
                 />
-                <span className="text-sm text-text-secondary">Don't ask for MFA on this device for 30 days</span>
+                <span className="text-sm text-text-secondary">{t("Don't ask for MFA on this device for 30 days")}</span>
               </label>
               {error && <p className="text-red-500 text-sm">{error}</p>}
               <button
@@ -365,15 +357,13 @@ export function LoginPage() {
                 disabled={submitting || mfaCode.length < 6}
                 className="w-full py-2 px-4 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
               >
-                {submitting ? 'Verifying...' : 'Verify'}
+                {submitting ? t('Verifying...') : t('Verify')}
               </button>
               <button
                 type="button"
                 onClick={() => { setMfaRequired(false); setMfaCode(''); setMfaToken(''); setError(''); }}
                 className="w-full py-2 px-4 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-              >
-                Back to login
-              </button>
+              >{t('Back to login')}</button>
             </form>
           )}
         </div>
@@ -387,10 +377,10 @@ export function LoginPage() {
         <div className="fixed top-0 left-0 right-0 z-50 bg-red-700 text-white px-4 py-3 flex items-start gap-3 shadow-lg">
           <span className="text-xl shrink-0 mt-0.5">⚠</span>
           <div className="flex-1 text-sm">
-            <span className="font-bold">Security Warning: </span>
+            <span className="font-bold">{t('Security Warning:')} </span>
             GATWY_ENCRYPTION_KEY is not set. Encryption key is stored alongside encrypted data.
             Set this environment variable for production use.{' '}
-            <a href="https://github.com/kotoxie/gatwy#encryption" target="_blank" rel="noreferrer" className="underline opacity-80 hover:opacity-100">Learn more</a>
+            <a href="https://github.com/kotoxie/gatwy#encryption" target="_blank" rel="noreferrer" className="underline opacity-80 hover:opacity-100">{t('Learn more')}</a>
           </div>
           <button onClick={() => setKeyWarnDismissed(true)} className="shrink-0 text-white/70 hover:text-white text-2xl leading-none mt-[-2px]">×</button>
         </div>
@@ -402,7 +392,7 @@ export function LoginPage() {
           ) : (
             <h1 className="text-3xl font-bold text-text-primary">{appName}</h1>
           )}
-          <p className="text-text-secondary mt-2">Sign in to continue</p>
+          <p className="text-text-secondary mt-2">{t('Sign in to continue')}</p>
         </div>
 
         {(ssoError || error) && (
@@ -417,20 +407,16 @@ export function LoginPage() {
                   type="button"
                   onClick={() => setLoginMethod('local')}
                   className={`flex-1 py-1.5 text-sm rounded transition-colors ${loginMethod === 'local' ? 'bg-accent text-white' : 'text-text-secondary hover:text-text-primary'}`}
-                >
-                  Local
-                </button>
+                >{t('Local')}</button>
                 <button
                   type="button"
                   onClick={() => setLoginMethod('ldap')}
                   className={`flex-1 py-1.5 text-sm rounded transition-colors ${loginMethod === 'ldap' ? 'bg-accent text-white' : 'text-text-secondary hover:text-text-primary'}`}
-                >
-                  LDAP Directory
-                </button>
+                >{t('LDAP Directory')}</button>
               </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1">Username</label>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('Username')}</label>
               <input
                 type="text"
                 value={username}
@@ -441,7 +427,7 @@ export function LoginPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1">Password</label>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('Password')}</label>
               <input
                 type="password"
                 value={password}
@@ -455,7 +441,7 @@ export function LoginPage() {
               disabled={submitting}
               className="w-full py-2 px-4 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
             >
-              {submitting ? 'Signing in...' : 'Sign In'}
+              {submitting ? t('Signing in...') : t('Sign In')}
             </button>
             <button
               type="button"
@@ -463,7 +449,7 @@ export function LoginPage() {
               disabled={submitting || passkeyLoading}
               className="w-full py-2 px-4 border border-border rounded text-text-primary hover:bg-surface-hover disabled:opacity-50 font-medium"
             >
-              {passkeyLoading ? 'Waiting for passkey...' : 'Sign in with Passkey'}
+              {passkeyLoading ? t('Waiting for passkey...') : t('Sign in with Passkey')}
             </button>
           </form>
         )}
@@ -474,7 +460,7 @@ export function LoginPage() {
             {showPasswordForm && (
               <div className="relative flex items-center my-4">
                 <div className="grow border-t border-border" />
-                <span className="shrink mx-4 text-xs text-text-secondary">or</span>
+                <span className="shrink mx-4 text-xs text-text-secondary">{t('or')}</span>
                 <div className="grow border-t border-border" />
               </div>
             )}

@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate } from '../../utils/formatDate';
 import { showToast } from '../../hooks/useToast';
+import { useT } from '../../i18n';
 
 const AVATAR_COLORS = [
   'bg-blue-500', 'bg-purple-500', 'bg-green-500', 'bg-yellow-500',
@@ -50,6 +51,7 @@ interface UserRow {
 }
 
 export function UsersSettings() {
+  const t = useT();
   const { user: currentUser } = useAuth();
   const timezone = useTimezone();
   const [users, setUsers] = useState<UserRow[]>([]);
@@ -107,13 +109,13 @@ export function UsersSettings() {
         setUsers((prev) => prev.map((u) => u.id === editUser.id
           ? { ...u, displayName: editDisplayName.trim(), email: editEmail.trim() || null, role: editRole }
           : u));
-        showToast('Saved.', 'success');
+        showToast(t('Saved.'), 'success');
         setTimeout(closeEdit, 900);
       } else {
-        showToast(d.error || 'Failed to save.', 'error');
+        showToast(d.error || t('Failed to save.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -137,10 +139,10 @@ export function UsersSettings() {
         const d = await res.json();
         setUsers(d.users);
       } else {
-        setError('Failed to load users.');
+        setError(t('Failed to load users.'));
       }
     } catch {
-      setError('Network error.');
+      setError(t('Network error.'));
     } finally {
       setLoading(false);
     }
@@ -166,10 +168,10 @@ export function UsersSettings() {
     });
     if (res.ok) {
       setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, role: newRole } : u));
-      showToast('Role updated.', 'success');
+      showToast(t('Role updated.'), 'success');
     } else {
       const d = await res.json();
-      showToast(d.error || 'Failed.', 'error');
+      showToast(d.error || t('Failed.'), 'error');
     }
   }
 
@@ -180,10 +182,10 @@ export function UsersSettings() {
     });
     if (res.ok) {
       setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, lockedUntil: null, failedLoginCount: 0 } : u));
-      showToast('User unlocked.', 'success');
+      showToast(t('User unlocked.'), 'success');
     } else {
       const d = await res.json();
-      showToast(d.error || 'Failed.', 'error');
+      showToast(d.error || t('Failed.'), 'error');
     }
   }
 
@@ -201,11 +203,11 @@ export function UsersSettings() {
         setDeleteTarget(null);
       } else {
         const d = await res.json();
-        showToast(d.error || 'Failed.', 'error');
+        showToast(d.error || t('Failed.'), 'error');
         setDeleteTarget(null);
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -224,13 +226,13 @@ export function UsersSettings() {
       });
       const d = await res.json();
       if (res.ok) {
-        showToast('Password reset.', 'success');
+        showToast(t('Password reset.'), 'success');
         setTimeout(() => { setResetPasswordUserId(null); setResetPasswordValue(''); }, 1500);
       } else {
-        showToast(d.error || 'Failed.', 'error');
+        showToast(d.error || t('Failed.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setResettingPassword(false);
     }
@@ -238,7 +240,7 @@ export function UsersSettings() {
 
   async function handleResetPasskeys(userId: string) {
     if (!passkeyResetReason || passkeyResetReason.trim().length < 5) {
-      showToast('Reason must be at least 5 characters.', 'error');
+      showToast(t('Reason must be at least 5 characters.'), 'error');
       return;
     }
     setResettingPasskeys(true);
@@ -251,14 +253,14 @@ export function UsersSettings() {
       });
       const d = await res.json() as { success?: boolean; passkeysDisabled?: number; error?: string };
       if (res.ok) {
-        showToast(`${d.passkeysDisabled || 0} passkey(s) disabled.`, 'success');
+        showToast(t('{count} passkey(s) disabled.', { count: d.passkeysDisabled || 0 }), 'success');
         setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, passkeyCount: 0, mfaMethod: null, mfaEnabled: false } : u));
         setTimeout(() => { setPasskeyResetUserId(null); setPasskeyResetReason(''); }, 1500);
       } else {
-        showToast(d.error || 'Failed.', 'error');
+        showToast(d.error || t('Failed.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setResettingPasskeys(false);
     }
@@ -283,7 +285,7 @@ export function UsersSettings() {
       if (res.ok) {
         const d = await res.json();
         setUsers((prev) => [...prev, d]);
-        showToast('User created.', 'success');
+        showToast(t('User created.'), 'success');
         setCreateUsername('');
         setCreateDisplayName('');
         setCreateEmail('');
@@ -292,16 +294,16 @@ export function UsersSettings() {
         setShowCreate(false);
       } else {
         const d = await res.json();
-        showToast(d.error || 'Failed to create user.', 'error');
+        showToast(d.error || t('Failed to create user.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setCreating(false);
     }
   }
 
-  if (loading) return <p className="text-text-secondary text-sm">Loading users...</p>;
+  if (loading) return <p className="text-text-secondary text-sm">{t('Loading users...')}</p>;
   if (error) return <p className="text-red-500 text-sm">{error}</p>;
 
   function isLocked(u: UserRow) {
@@ -311,13 +313,11 @@ export function UsersSettings() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-text-primary">Users</h2>
+        <h2 className="text-base font-semibold text-text-primary">{t('Users')}</h2>
         <button
           onClick={() => setShowCreate(true)}
           className="px-3 py-1.5 bg-accent text-white rounded hover:bg-accent-hover text-sm font-medium"
-        >
-          + Create User
-        </button>
+        >{t('+ Create User')}</button>
       </div>
 
       {/* Create User Modal */}
@@ -326,7 +326,7 @@ export function UsersSettings() {
           onClick={(e) => { if (e.target === e.currentTarget) setShowCreate(false); }}>
           <div className="bg-surface-alt border border-border rounded-lg shadow-xl w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-text-primary">New User</h3>
+              <h3 className="text-base font-semibold text-text-primary">{t('New User')}</h3>
               <button onClick={() => setShowCreate(false)} className="p-1 rounded hover:bg-surface-hover text-text-secondary hover:text-text-primary">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -336,27 +336,27 @@ export function UsersSettings() {
 
             <form onSubmit={handleCreateUser} className="space-y-3">
               <div>
-                <label className="block text-xs text-text-secondary mb-1">Username</label>
+                <label className="block text-xs text-text-secondary mb-1">{t('Username')}</label>
                 <input type="text" required autoFocus value={createUsername} onChange={(e) => setCreateUsername(e.target.value)}
                   className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm" />
               </div>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">Display Name</label>
+                <label className="block text-xs text-text-secondary mb-1">{t('Display Name')}</label>
                 <input type="text" required value={createDisplayName} onChange={(e) => setCreateDisplayName(e.target.value)}
                   className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm" />
               </div>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">Email</label>
+                <label className="block text-xs text-text-secondary mb-1">{t('Email')}</label>
                 <input type="email" value={createEmail} onChange={(e) => setCreateEmail(e.target.value)}
                   className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm" />
               </div>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">Password</label>
+                <label className="block text-xs text-text-secondary mb-1">{t('Password')}</label>
                 <input type="password" required value={createPassword} onChange={(e) => setCreatePassword(e.target.value)}
                   className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm" />
               </div>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">Role</label>
+                <label className="block text-xs text-text-secondary mb-1">{t('Role')}</label>
                 <select value={createRole} onChange={(e) => setCreateRole(e.target.value)}
                   className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm">
                   {availableRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -366,12 +366,10 @@ export function UsersSettings() {
               <div className="flex gap-2 pt-1">
                 <button type="submit" disabled={creating}
                   className="flex-1 py-2 px-4 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium text-sm">
-                  {creating ? 'Creating…' : 'Create User'}
+                  {creating ? t('Creating…') : t('Create User')}
                 </button>
                 <button type="button" onClick={() => setShowCreate(false)}
-                  className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">
-                  Cancel
-                </button>
+                  className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">{t('Cancel')}</button>
               </div>
             </form>
           </div>
@@ -382,13 +380,13 @@ export function UsersSettings() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left">
-              <th className="pb-2 pr-4 text-text-secondary font-medium">User</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Email</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Role</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Status</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">MFA</th>
-              <th className="pb-2 pr-4 text-text-secondary font-medium">Last Login</th>
-              <th className="pb-2 text-text-secondary font-medium">Actions</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('User')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Email')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Role')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Status')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('MFA')}</th>
+              <th className="pb-2 pr-4 text-text-secondary font-medium">{t('Last Login')}</th>
+              <th className="pb-2 text-text-secondary font-medium">{t('Actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -421,9 +419,9 @@ export function UsersSettings() {
                   </td>
                   <td className="py-3 pr-4">
                     {locked ? (
-                      <span className="px-2 py-0.5 rounded text-xs bg-red-500/15 text-red-400 font-medium">Locked</span>
+                      <span className="px-2 py-0.5 rounded text-xs bg-red-500/15 text-red-400 font-medium">{t('Locked')}</span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded text-xs bg-green-500/15 text-green-400 font-medium">Active</span>
+                      <span className="px-2 py-0.5 rounded text-xs bg-green-500/15 text-green-400 font-medium">{t('Active')}</span>
                     )}
                   </td>
                   <td className="py-3 pr-4">
@@ -442,9 +440,7 @@ export function UsersSettings() {
                         <button
                           onClick={() => handleUnlock(u.id)}
                           className="px-2 py-1 text-xs bg-surface-hover border border-border rounded hover:bg-surface text-text-primary"
-                        >
-                          Unlock
-                        </button>
+                        >{t('Unlock')}</button>
                       )}
                       {resetPasswordUserId === u.id ? (
                         <div className="flex items-center gap-1">
@@ -452,7 +448,7 @@ export function UsersSettings() {
                             type="password"
                             value={resetPasswordValue}
                             onChange={(e) => setResetPasswordValue(e.target.value)}
-                            placeholder="New password"
+                            placeholder={t('New password')}
                             className="px-2 py-1 text-xs bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-1 focus:ring-accent w-28"
                             autoFocus
                           />
@@ -474,29 +470,23 @@ export function UsersSettings() {
                         <button
                           onClick={() => { setResetPasswordUserId(u.id); setResetPasswordValue(''); }}
                           className="px-2 py-1 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover"
-                        >
-                          Reset Password
-                        </button>
+                        >{t('Reset Password')}</button>
                       )}
                       <button
                         onClick={() => openEdit(u)}
                         className="px-2 py-1 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover flex items-center gap-1"
-                        title="Edit user"
+                        title={t('Edit user')}
                       >
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                        </svg>
-                        Edit
-                      </button>
+                        </svg>{t('Edit')}</button>
                       {u.passkeyCount > 0 && passkeyResetUserId !== u.id && (
                         <button
                           onClick={() => { setPasskeyResetUserId(u.id); setPasskeyResetReason(''); }}
                           className="px-2 py-1 text-xs border border-yellow-500/30 rounded text-yellow-400 hover:bg-yellow-500/10"
-                          title="Reset passkeys"
-                        >
-                          Reset Passkeys
-                        </button>
+                          title={t('Reset passkeys')}
+                        >{t('Reset Passkeys')}</button>
                       )}
                       {passkeyResetUserId === u.id && (
                         <div className="flex items-center gap-1 flex-wrap">
@@ -504,7 +494,7 @@ export function UsersSettings() {
                             type="text"
                             value={passkeyResetReason}
                             onChange={(e) => setPasskeyResetReason(e.target.value)}
-                            placeholder="Reason (min 5 chars)"
+                            placeholder={t('Reason (min 5 chars)')}
                             className="px-2 py-1 text-xs bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-1 focus:ring-accent w-36"
                             autoFocus
                           />
@@ -527,9 +517,7 @@ export function UsersSettings() {
                         onClick={() => setDeleteTarget({ id: u.id, username: u.username })}
                         disabled={isSelf}
                         className="px-2 py-1 text-xs border border-red-500/30 rounded text-red-400 hover:bg-red-500/10 disabled:opacity-30 disabled:cursor-not-allowed"
-                      >
-                        Delete
-                      </button>
+                      >{t('Delete')}</button>
                     </div>
                   </td>
                 </tr>
@@ -537,7 +525,7 @@ export function UsersSettings() {
             })}
           </tbody>
         </table>
-        {users.length === 0 && <p className="text-text-secondary text-sm py-4 text-center">No users found.</p>}
+        {users.length === 0 && <p className="text-text-secondary text-sm py-4 text-center">{t('No users found.')}</p>}
       </div>
 
       {/* Delete Confirmation Modal */}
@@ -555,11 +543,8 @@ export function UsersSettings() {
                 </svg>
               </div>
               <div>
-                <h3 className="text-base font-semibold text-text-primary">Delete user?</h3>
-                <p className="text-sm text-text-secondary mt-1">
-                  Are you sure you want to delete <strong className="text-text-primary">{deleteTarget.username}</strong>?
-                  This action <strong className="text-red-400">cannot be undone</strong> and will remove all data associated with this user.
-                </p>
+                <h3 className="text-base font-semibold text-text-primary">{t('Delete user?')}</h3>
+                <p className="text-sm text-text-secondary mt-1">{t('Are you sure you want to delete')} <strong className="text-text-primary">{deleteTarget.username}</strong>{t('? This action')} <strong className="text-red-400">{t('cannot be undone')}</strong> {t('and will remove all data associated with this user.')}</p>
               </div>
             </div>
             <div className="flex gap-2 pt-1">
@@ -568,14 +553,12 @@ export function UsersSettings() {
                 disabled={deleting}
                 className="flex-1 py-2 px-4 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50 font-medium text-sm"
               >
-                {deleting ? 'Deleting…' : 'Yes, delete user'}
+                {deleting ? t('Deleting…') : t('Yes, delete user')}
               </button>
               <button
                 onClick={() => setDeleteTarget(null)}
                 className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
             </div>
           </div>
         </div>
@@ -596,7 +579,7 @@ export function UsersSettings() {
 
             <form onSubmit={handleEditSave} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1">Display Name</label>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Display Name')}</label>
                 <input
                   type="text"
                   required
@@ -607,7 +590,7 @@ export function UsersSettings() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1">Email</label>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Email')}</label>
                 <input
                   type="email"
                   value={editEmail}
@@ -616,7 +599,7 @@ export function UsersSettings() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1">Role</label>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Role')}</label>
                 <select
                   value={editRole}
                   onChange={(e) => setEditRole(e.target.value)}
@@ -626,7 +609,7 @@ export function UsersSettings() {
                   {availableRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
                 {editUser.id === currentUser?.id && (
-                  <p className="text-xs text-text-secondary mt-1">You cannot change your own role.</p>
+                  <p className="text-xs text-text-secondary mt-1">{t('You cannot change your own role.')}</p>
                 )}
               </div>
 
@@ -636,15 +619,13 @@ export function UsersSettings() {
                   disabled={saving}
                   className="flex-1 py-2 px-4 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium text-sm"
                 >
-                  {saving ? 'Saving…' : 'Save Changes'}
+                  {saving ? t('Saving…') : t('Save Changes')}
                 </button>
                 <button
                   type="button"
                   onClick={closeEdit}
                   className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-                >
-                  Cancel
-                </button>
+                >{t('Cancel')}</button>
               </div>
             </form>
           </div>

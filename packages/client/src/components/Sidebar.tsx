@@ -8,6 +8,7 @@ import { FolderShareModal } from './FolderShareModal';
 import { type Protocol } from '../types/protocol.js';
 import { pointerScaleToPercent } from '../lib/vncPointerMap';
 import { showToast, ToastHost } from '../hooks/useToast';
+import { useT } from '../i18n';
 
 interface ConnectionGroup {
   id: string;
@@ -246,6 +247,7 @@ const PROTOCOL_SUBMENU: Array<{ protocol: Protocol; label: string; icon: React.R
 ];
 
 function ProtocolSubmenuItems({ groupId: _groupId, onSelect, moonlightAvailable }: { groupId: string | null; onSelect: (p: Protocol) => void; moonlightAvailable: boolean }) {
+  const t = useT();
   return (
     <>
       {PROTOCOL_SUBMENU.filter(({ protocol }) => protocol !== 'moonlight' || moonlightAvailable).map(({ protocol, label, icon }) => (
@@ -263,6 +265,7 @@ function ProtocolSubmenuItems({ groupId: _groupId, onSelect, moonlightAvailable 
 }
 
 export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
+  const t = useT();
   const { settings } = useSettings();
   const { features, user } = useAuth();
   const moonlightAvailable = features.moonlight;
@@ -466,7 +469,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
     setDeleteFolderConfirm(null);
     if (!res.ok) {
       const data = await res.json().catch(() => null) as { error?: string } | null;
-      showToast(data?.error || 'Could not delete this connection.', 'error');
+      showToast(data?.error || t('Could not delete this connection.'), 'error');
       return;
     }
     fetchConnections();
@@ -500,7 +503,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
     setDeleteFolderConfirm(null);
     if (!res.ok) {
       const data = await res.json().catch(() => null) as { error?: string } | null;
-      showToast(data?.error || 'Could not delete this folder.', 'error');
+      showToast(data?.error || t('Could not delete this folder.'), 'error');
       return;
     }
     fetchConnections();
@@ -692,10 +695,10 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
         }
         setImportResult({ connectionsCreated: data.connectionsCreated ?? 0, groupsCreated: data.groupsCreated ?? 0, credentialsLinked: data.credentialsLinked ?? 0 });
       } else {
-        setImportResult({ error: data.error || 'Import failed. You may not have permission to import connections.' });
+        setImportResult({ error: data.error || t('Import failed. You may not have permission to import connections.') });
       }
     } catch {
-      setImportResult({ error: 'Failed to read or parse the file. Make sure it is a valid Gatwy export file.' });
+      setImportResult({ error: t('Failed to read or parse the file. Make sure it is a valid Gatwy export file.') });
     }
     // Reset so same file can be imported again
     e.target.value = '';
@@ -916,12 +919,12 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             status === 'down' ? 'bg-red-500' :
             'bg-border'
           }`}
-          title={status === 'up' ? 'Reachable' : status === 'down' ? 'Unreachable' : healthMonitorEnabled ? 'Checking...' : ''}
+          title={status === 'up' ? t('Reachable') : status === 'down' ? t('Unreachable') : healthMonitorEnabled ? t('Checking...') : ''}
         />
         <ProtocolBadge protocol={conn.protocol} />
         <span className="truncate flex-1 text-text-primary">{conn.name}</span>
         {conn.isSharedOut && (
-          <span title="Shared with others">
+          <span title={t('Shared with others')}>
             <SharedBadge />
           </span>
         )}
@@ -937,14 +940,14 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
           <div className={isMobile ? 'flex items-center gap-0.5 shrink-0' : 'hidden group-hover/conn:flex items-center gap-0.5 shrink-0'}>
             <button
               onClick={(e) => { e.stopPropagation(); setEditingConnection(conn); setShowModal(true); }}
-              title="Edit"
+              title={t('Edit')}
               className="p-1 rounded text-text-secondary hover:text-text-primary hover:bg-surface"
             >
               <EditIcon />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); requestDeleteConnection(conn); }}
-              title="Delete"
+              title={t('Delete')}
               className="p-1 rounded text-text-secondary hover:text-red-400 hover:bg-surface"
             >
               <TrashIcon />
@@ -1022,13 +1025,13 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             if (e.key === 'Enter') { e.preventDefault(); void commitInlineNewFolder(); }
             if (e.key === 'Escape') cancelInlineNewFolder();
           }}
-          placeholder="Folder name…"
+          placeholder={t('Folder name…')}
           className="flex-1 min-w-0 px-1 py-0 text-sm bg-transparent text-text-primary focus:outline-hidden"
         />
         <button
           onMouseDown={e => { e.preventDefault(); void commitInlineNewFolder(); }}
           className="p-0.5 rounded text-green-500 hover:bg-surface-hover"
-          title="Create (Enter)"
+          title={t('Create (Enter)')}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <polyline points="20 6 9 17 4 12" />
@@ -1037,7 +1040,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
         <button
           onMouseDown={e => { e.preventDefault(); cancelInlineNewFolder(); }}
           className="p-0.5 rounded text-text-secondary hover:bg-surface-hover hover:text-red-400"
-          title="Cancel (Esc)"
+          title={t('Cancel (Esc)')}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -1127,7 +1130,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
           </svg>
           <FolderIcon className={isOwnTree && group.isSharedOut ? 'text-accent' : undefined} />
           {isOwnTree && group.isSharedOut && (
-            <span title="Shared with others">
+            <span title={t('Shared with others')}>
               <SharedBadge />
             </span>
           )}
@@ -1151,7 +1154,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
           {canWrite && !locked && (
             <button
               onClick={(e) => { e.stopPropagation(); requestDeleteGroup(group); }}
-              title="Delete folder"
+              title={t('Delete folder')}
               className={isMobile ? 'flex p-1 rounded text-text-secondary hover:text-red-400 hover:bg-surface' : 'hidden group-hover/folder:flex p-1 rounded text-text-secondary hover:text-red-400 hover:bg-surface'}
             >
               <TrashIcon size={11} />
@@ -1185,7 +1188,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             {group.children.map(g => renderGroup(g, depth + 1, isOwnTree))}
             {inlineNewGroup?.parentId === group.id && renderInlineNewFolder()}
             {group.connections.length === 0 && group.children.length === 0 && !inlineNewGroup && (
-              <p className="text-xs text-text-secondary px-3 py-1 italic">Empty folder</p>
+              <p className="text-xs text-text-secondary px-3 py-1 italic">{t('Empty folder')}</p>
             )}
           </div>
         )}
@@ -1214,23 +1217,21 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
           <button
             onClick={() => { setEditingConnection(null); setNewConnGroupId(null); setShowModal(true); }}
             className="w-full py-1.5 px-3 text-sm bg-accent text-white rounded hover:bg-accent-hover font-medium"
-          >
-            + New Connection
-          </button>
+          >{t('+ New Connection')}</button>
 
           {/* New Folder + Export + Import + Search — icon-only row */}
           <div className="flex gap-1">
             <button
               onClick={() => startInlineNewFolder(null)}
               className="flex-1 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover flex items-center justify-center"
-              title="New Folder"
+              title={t('New Folder')}
             >
               <FolderPlusIcon size={13} />
             </button>
             <button
               onClick={() => setShowExportConfirm(true)}
               className="flex-1 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover flex items-center justify-center"
-              title="Export connections"
+              title={t('Export connections')}
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1240,7 +1241,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             </button>
             <label
               className="flex-1 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover flex items-center justify-center cursor-pointer"
-              title="Import connections"
+              title={t('Import connections')}
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1256,7 +1257,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                   ? 'bg-accent/15 border-accent/40 text-accent'
                   : 'border-border text-text-secondary hover:bg-surface-hover'
               }`}
-              title={showSearch ? 'Close search' : 'Search connections'}
+              title={showSearch ? t('Close search') : t('Search connections')}
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -1280,7 +1281,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                   onKeyDown={e => {
                     if (e.key === 'Escape') { setSearchQuery(''); setShowSearch(false); }
                   }}
-                  placeholder="Find connection..."
+                  placeholder={t('Find connection...')}
                   className="w-full pl-7 pr-6 py-1 text-xs bg-surface border border-border rounded text-text-primary placeholder:text-text-secondary focus:outline-hidden focus:border-accent"
                 />
                 {searchQuery && (
@@ -1301,7 +1302,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 <div className="relative" ref={tagDropdownRef}>
                   <button
                     type="button"
-                    title="Filter by tag"
+                    title={t('Filter by tag')}
                     onClick={() => setShowTagDropdown(v => !v)}
                     className={`flex items-center gap-1 px-2 py-1 rounded border text-xs transition-colors ${
                       selectedTags.size > 0
@@ -1318,7 +1319,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
 
                   {showTagDropdown && (
                     <div className="absolute right-0 top-full mt-1 z-50 bg-surface-alt border border-border rounded shadow-lg py-1 min-w-[140px] max-h-60 overflow-y-auto">
-                      <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary select-none">Filter by tag</div>
+                      <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary select-none">{t('Filter by tag')}</div>
                       {allTags.map((tag) => {
                         const active = selectedTags.has(tag);
                         return (
@@ -1346,9 +1347,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                             type="button"
                             onClick={() => { setSelectedTags(new Set()); setShowTagDropdown(false); }}
                             className="w-full px-3 py-1.5 text-xs text-left text-red-400 hover:bg-surface-hover"
-                          >
-                            Clear all
-                          </button>
+                          >{t('Clear all')}</button>
                         </>
                       )}
                     </div>
@@ -1387,9 +1386,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                   <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
                   <polyline points="16 6 12 2 8 6" />
                   <line x1="12" y1="2" x2="12" y2="15" />
-                </svg>
-                Shared
-              </div>
+                </svg>{t('Shared')}</div>
               {filteredSharedGroups.map(g => renderGroup(g, 0, false))}
               {filteredShared.map((conn) => (
                 <div
@@ -1404,7 +1401,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                       healthMap[conn.id] === 'down' ? 'bg-red-500' :
                       'bg-border'
                     }`}
-                    title={healthMap[conn.id] === 'up' ? 'Reachable' : healthMap[conn.id] === 'down' ? 'Unreachable' : healthMonitorEnabled ? 'Checking...' : ''}
+                    title={healthMap[conn.id] === 'up' ? t('Reachable') : healthMap[conn.id] === 'down' ? t('Unreachable') : healthMonitorEnabled ? t('Checking...') : ''}
                   />
                   <ProtocolBadge protocol={conn.protocol} />
                   <span className="truncate flex-1 text-text-primary">{conn.name}</span>
@@ -1414,21 +1411,16 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
           )}
 
           {(draggingConnId || draggingGroupId) && draggingSourceMode !== 'editor' && (
-            <p className="text-xs text-text-secondary text-center py-2 opacity-60">
-              Drop here to remove from folder
-            </p>
+            <p className="text-xs text-text-secondary text-center py-2 opacity-60">{t('Drop here to remove from folder')}</p>
           )}
 
           {groups.length === 0 && ungrouped.length === 0 && sharedConnections.length === 0 && sharedGroups.length === 0 && (
-            <p className="text-xs text-text-secondary text-center px-4 mt-8 leading-relaxed">
-              No connections yet.<br />
-              Click "+ New Connection" to get started.
+            <p className="text-xs text-text-secondary text-center px-4 mt-8 leading-relaxed">{t('No connections yet.')}<br />
+              {t('Click "+ New Connection" to get started.')}
             </p>
           )}
           {isFiltering && filteredGroups.length === 0 && filteredUngrouped.length === 0 && filteredShared.length === 0 && filteredSharedGroups.length === 0 && (
-            <p className="text-xs text-text-secondary text-center px-4 mt-8 leading-relaxed">
-              No connections match the current filter.
-            </p>
+            <p className="text-xs text-text-secondary text-center px-4 mt-8 leading-relaxed">{t('No connections match the current filter.')}</p>
           )}
         </div>
       </aside>
@@ -1482,14 +1474,12 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 </svg>
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-text-primary mb-1">Exporting connections</h3>
-                <p className="text-xs text-text-secondary leading-relaxed">
-                  This export only includes your <span className="font-medium text-text-primary">connection tree</span> (names, hosts, ports, usernames).
-                  Passwords and private keys are <span className="font-medium text-text-primary">not included</span>.
+                <h3 className="text-sm font-semibold text-text-primary mb-1">{t('Exporting connections')}</h3>
+                <p className="text-xs text-text-secondary leading-relaxed">{t('This export only includes your')} <span className="font-medium text-text-primary">{t('connection tree')}</span> {t('(names, hosts, ports, usernames). Passwords and private keys are')} <span className="font-medium text-text-primary">{t('not included')}</span>.
                 </p>
                 <p className="text-xs text-text-secondary leading-relaxed mt-2">
                   If you need a full server backup including configuration, recordings and credentials, go to{' '}
-                  <span className="font-medium text-accent">Settings → Backup &amp; Restore</span>.
+                  <span className="font-medium text-accent">{t('Settings → Backup & Restore')}</span>.
                 </p>
               </div>
             </div>
@@ -1498,16 +1488,12 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 type="button"
                 onClick={() => setShowExportConfirm(false)}
                 className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
               <button
                 type="button"
                 onClick={() => { setShowExportConfirm(false); handleExport(); }}
                 className="px-3 py-1.5 text-xs bg-accent hover:bg-accent-hover text-white rounded font-medium"
-              >
-                Export connections
-              </button>
+              >{t('Export connections')}</button>
             </div>
           </div>
         </div>
@@ -1534,14 +1520,13 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
               <div>
                 {'error' in importResult ? (
                   <>
-                    <h3 className="text-sm font-semibold text-text-primary mb-1">Import failed</h3>
+                    <h3 className="text-sm font-semibold text-text-primary mb-1">{t('Import failed')}</h3>
                     <p className="text-xs text-text-secondary leading-relaxed">{importResult.error}</p>
                   </>
                 ) : (
                   <>
-                    <h3 className="text-sm font-semibold text-text-primary mb-1">Import successful</h3>
-                    <p className="text-xs text-text-secondary leading-relaxed">
-                      Imported <span className="font-medium text-text-primary">{importResult.connectionsCreated} connection{importResult.connectionsCreated !== 1 ? 's' : ''}</span>
+                    <h3 className="text-sm font-semibold text-text-primary mb-1">{t('Import successful')}</h3>
+                    <p className="text-xs text-text-secondary leading-relaxed">{t('Imported')} <span className="font-medium text-text-primary">{t('{count} connection(s)', { count: importResult.connectionsCreated })}</span>
                       {importResult.groupsCreated > 0 && <> in <span className="font-medium text-text-primary">{importResult.groupsCreated} folder{importResult.groupsCreated !== 1 ? 's' : ''}</span></>}.
                       {importResult.credentialsLinked > 0 && <> {importResult.credentialsLinked} relinked to a saved credential.</>}
                     </p>
@@ -1554,9 +1539,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 type="button"
                 onClick={() => setImportResult(null)}
                 className="px-3 py-1.5 text-xs bg-accent hover:bg-accent-hover text-white rounded font-medium"
-              >
-                OK
-              </button>
+              >{t('OK')}</button>
             </div>
           </div>
         </div>
@@ -1572,23 +1555,15 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text-primary mb-1">
-                  Delete "{deleteFolderConfirm.kind === 'connection' ? deleteFolderConfirm.conn.name : deleteFolderConfirm.group.name}"?
+                  {t('Delete "{name}"?', { name: deleteFolderConfirm.kind === 'connection' ? deleteFolderConfirm.conn.name : deleteFolderConfirm.group.name })}
                 </h3>
                 {deleteFolderConfirm.kind === 'group' && deleteFolderConfirm.group.isSharedOut && (
-                  <p className="text-xs font-medium text-amber-500 leading-relaxed mb-1.5">
-                    This folder is shared with others — deleting it will remove their access too.
-                  </p>
+                  <p className="text-xs font-medium text-amber-500 leading-relaxed mb-1.5">{t('This folder is shared with others — deleting it will remove their access too.')}</p>
                 )}
                 {deleteFolderConfirm.kind === 'group' && deleteFolderConfirm.connCount > 0 ? (
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    This folder contains <span className="font-semibold text-red-400">{deleteFolderConfirm.connCount} connection{deleteFolderConfirm.connCount !== 1 ? 's' : ''}</span>.
-                    Deleting this folder will permanently remove all connections inside it.
-                    This action cannot be undone.
-                  </p>
+                  <p className="text-xs text-text-secondary leading-relaxed">{t('This folder contains')} <span className="font-semibold text-red-400">{t('{count} connection(s)', { count: deleteFolderConfirm.connCount })}</span>{t('. Deleting this folder will permanently remove all connections inside it. This action cannot be undone.')}</p>
                 ) : (
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    This action cannot be undone.
-                  </p>
+                  <p className="text-xs text-text-secondary leading-relaxed">{t('This action cannot be undone.')}</p>
                 )}
               </div>
             </div>
@@ -1597,9 +1572,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 type="button"
                 onClick={() => setDeleteFolderConfirm(null)}
                 className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
               <button
                 type="button"
                 onClick={confirmPendingDelete}
@@ -1627,9 +1600,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
-            Connect
-          </button>
+            </svg>{t('Connect')}</button>
           {contextMenu.conn.protocol === 'ssh' && (
             <button
               className="w-full px-4 py-1.5 text-left hover:bg-surface-hover text-text-primary flex items-center gap-2"
@@ -1639,9 +1610,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
                 <line x1="12" y1="11" x2="12" y2="17" />
                 <polyline points="9 14 12 17 15 14" />
-              </svg>
-              Open SFTP
-            </button>
+              </svg>{t('Open SFTP')}</button>
           )}
           <button
             className="w-full px-4 py-1.5 text-left hover:bg-surface-hover text-text-primary flex items-center gap-2"
@@ -1650,9 +1619,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-            Duplicate Configuration
-          </button>
+            </svg>{t('Duplicate Configuration')}</button>
           {contextMenu.mode !== 'viewer' && (
             <>
               <div className="border-t border-border my-1" />
@@ -1663,9 +1630,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                </svg>
-                Edit
-              </button>
+                </svg>{t('Edit')}</button>
               <button
                 className="w-full px-4 py-1.5 text-left hover:bg-surface-hover text-red-400 flex items-center gap-2"
                 onClick={() => { requestDeleteConnection(contextMenu.conn); setContextMenu(null); }}
@@ -1675,9 +1640,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                   <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
                   <path d="M10 11v6M14 11v6" />
                   <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                </svg>
-                Delete
-              </button>
+                </svg>{t('Delete')}</button>
             </>
           )}
         </div>
@@ -1697,7 +1660,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             onMouseEnter={() => setShowNewConnSubmenu(true)}
           >
             <button className="w-full px-3 py-1.5 text-left hover:bg-surface-hover text-text-primary flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2"><PlugIcon />New Connection</span>
+              <span className="flex items-center gap-2"><PlugIcon />{t('New Connection')}</span>
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
             </button>
             {showNewConnSubmenu && (
@@ -1716,9 +1679,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             className="w-full px-3 py-1.5 text-left hover:bg-surface-hover text-text-primary flex items-center gap-2"
             onClick={() => { startInlineNewFolder(null); setBgContextMenu(null); }}
           >
-            <FolderIcon />
-            New Folder
-          </button>
+            <FolderIcon />{t('New Folder')}</button>
         </div>
       )}
 
@@ -1769,7 +1730,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 onMouseEnter={() => setShowNewConnSubmenu(true)}
               >
                 <button className="w-full px-3 py-1.5 text-left hover:bg-surface-hover text-text-primary flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2"><PlugIcon />New Connection</span>
+                  <span className="flex items-center gap-2"><PlugIcon />{t('New Connection')}</span>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
                 {showNewConnSubmenu && (
@@ -1788,9 +1749,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 className="w-full px-3 py-1.5 text-left hover:bg-surface-hover text-text-primary flex items-center gap-2"
                 onClick={() => { startInlineNewFolder(folderContextMenu.group.id); setFolderContextMenu(null); }}
               >
-                <SubfolderIcon />
-                New Subfolder
-              </button>
+                <SubfolderIcon />{t('New Subfolder')}</button>
             </>
           )}
           {folderContextMenu.mode !== 'viewer' && !folderContextMenu.locked && (
@@ -1805,9 +1764,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                   setFolderContextMenu(null);
                 }}
               >
-                <PenIcon />
-                Rename
-              </button>
+                <PenIcon />{t('Rename')}</button>
             </>
           )}
           {/* Sharing management: never offered to an editor collaborator, regardless
@@ -1822,18 +1779,14 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
                 <polyline points="16 6 12 2 8 6" />
                 <line x1="12" y1="2" x2="12" y2="15" />
-              </svg>
-              Share Folder
-            </button>
+              </svg>{t('Share Folder')}</button>
           )}
           {folderContextMenu.mode !== 'viewer' && !folderContextMenu.locked && (
             <button
               className="w-full px-3 py-1.5 text-left hover:bg-surface-hover text-red-400 flex items-center gap-2"
               onClick={() => { requestDeleteGroup(folderContextMenu.group); setFolderContextMenu(null); }}
             >
-              <TrashIcon size={13} />
-              Delete Folder
-            </button>
+              <TrashIcon size={13} />{t('Delete Folder')}</button>
           )}
         </div>
       )}

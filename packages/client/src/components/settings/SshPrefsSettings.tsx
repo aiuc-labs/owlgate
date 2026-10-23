@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { showToast } from '../../hooks/useToast';
 import { SSH_THEMES, THEME_NAMES, DEFAULT_THEME, type SshThemeName } from '../../lib/sshThemes';
+import { useT } from '../../i18n';
+import {  } from '../../i18n';
 
 const FONT_FAMILIES = [
   { key: 'monospace',       label: 'Monospace',       css: 'monospace' },
@@ -52,6 +54,7 @@ function Select<T extends string>({
   options: { value: T; label: string }[];
   className?: string;
 }) {
+  const t = useT();
   return (
     <select
       value={value}
@@ -60,7 +63,7 @@ function Select<T extends string>({
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
-          {o.label}
+          {t(o.label)}
         </option>
       ))}
     </select>
@@ -80,7 +83,8 @@ function SshPreview({
   cursorBlink: boolean;
   theme: SshThemeName;
 }) {
-  const t = SSH_THEMES[theme];
+  const t = useT();
+  const sshTheme = SSH_THEMES[theme];
   const [blink, setBlink] = useState(true);
 
   useEffect(() => {
@@ -96,7 +100,7 @@ function SshPreview({
           display: 'inline-block',
           width: '0.6em',
           height: '1.2em',
-          background: blink ? t.cursor : 'transparent',
+          background: blink ? sshTheme.cursor : 'transparent',
           verticalAlign: 'text-bottom',
         }}
       />
@@ -106,7 +110,7 @@ function SshPreview({
           display: 'inline-block',
           width: '0.6em',
           height: '2px',
-          background: blink ? t.cursor : 'transparent',
+          background: blink ? sshTheme.cursor : 'transparent',
           verticalAlign: 'baseline',
           marginBottom: '-1px',
         }}
@@ -117,7 +121,7 @@ function SshPreview({
           display: 'inline-block',
           width: '2px',
           height: '1.2em',
-          background: blink ? t.cursor : 'transparent',
+          background: blink ? sshTheme.cursor : 'transparent',
           verticalAlign: 'text-bottom',
         }}
       />
@@ -126,42 +130,42 @@ function SshPreview({
   return (
     <div className="rounded overflow-hidden flex-1 min-h-0 flex flex-col">
       <div
-        style={{ background: t.bg, borderBottom: `1px solid ${t.brightBlack}`, padding: '4px 16px', fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: t.brightBlack }}
+        style={{ background: sshTheme.bg, borderBottom: `1px solid ${sshTheme.brightBlack}`, padding: '4px 16px', fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: sshTheme.brightBlack }}
       >
         {fontFamily} · {fontSize}px
       </div>
       <div
-        style={{ background: t.bg, fontFamily, fontSize: `${fontSize}px`, lineHeight: 1.5, padding: '14px 16px', flex: 1 }}
+        style={{ background: sshTheme.bg, fontFamily, fontSize: `${fontSize}px`, lineHeight: 1.5, padding: '14px 16px', flex: 1 }}
       >
         <div>
-          <span style={{ color: t.green }}>user@server</span>
-          <span style={{ color: t.fg }}>:</span>
-          <span style={{ color: t.blue }}>~</span>
-          <span style={{ color: t.fg }}>$ </span>
-          <span style={{ color: t.fg }}>ls -la /var/log</span>
+          <span style={{ color: sshTheme.green }}>user@server</span>
+          <span style={{ color: sshTheme.fg }}>:</span>
+          <span style={{ color: sshTheme.blue }}>~</span>
+          <span style={{ color: sshTheme.fg }}>$ </span>
+          <span style={{ color: sshTheme.fg }}>ls -la /var/log</span>
         </div>
         <div>
-          <span style={{ color: t.brightBlack }}># 0O1lI -&gt; =&gt; != {'{}'} [] ()</span>
+          <span style={{ color: sshTheme.brightBlack }}># 0O1lI -&gt; =&gt; != {'{}'} [] ()</span>
         </div>
         <div>
-          <span style={{ color: t.blue }}>drwxr-xr-x</span>
-          <span style={{ color: t.fg }}> 2 root root </span>
-          <span style={{ color: t.yellow }}>4096</span>
-          <span style={{ color: t.fg }}> Mar 22 10:41 </span>
-          <span style={{ color: t.cyan }}>syslog</span>
+          <span style={{ color: sshTheme.blue }}>drwxr-xr-x</span>
+          <span style={{ color: sshTheme.fg }}> 2 root root</span>
+          <span style={{ color: sshTheme.yellow }}>4096</span>
+          <span style={{ color: sshTheme.fg }}> Mar 22 10:41</span>
+          <span style={{ color: sshTheme.cyan }}>syslog</span>
         </div>
         <div>
-          <span style={{ color: t.blue }}>-rw-r--r--</span>
-          <span style={{ color: t.fg }}> 1 root root </span>
-          <span style={{ color: t.yellow }}>18234</span>
-          <span style={{ color: t.fg }}> Mar 22 09:15 </span>
-          <span style={{ color: t.fg }}>kern.log</span>
+          <span style={{ color: sshTheme.blue }}>-rw-r--r--</span>
+          <span style={{ color: sshTheme.fg }}> 1 root root</span>
+          <span style={{ color: sshTheme.yellow }}>18234</span>
+          <span style={{ color: sshTheme.fg }}> Mar 22 09:15</span>
+          <span style={{ color: sshTheme.fg }}>kern.log</span>
         </div>
         <div>
-          <span style={{ color: t.green }}>user@server</span>
-          <span style={{ color: t.fg }}>:</span>
-          <span style={{ color: t.blue }}>~</span>
-          <span style={{ color: t.fg }}>$ </span>
+          <span style={{ color: sshTheme.green }}>user@server</span>
+          <span style={{ color: sshTheme.fg }}>:</span>
+          <span style={{ color: sshTheme.blue }}>~</span>
+          <span style={{ color: sshTheme.fg }}>$ </span>
           {cursorEl}
         </div>
       </div>
@@ -179,6 +183,7 @@ interface SshPrefs {
 }
 
 export function SshPrefsSettings() {
+  const t = useT();
   const [fontFamilyKey, setFontFamilyKey] = useState<FontFamilyKey>('fira-code');
   const [fontSize, setFontSize] = useState('14');
   const [cursorStyle, setCursorStyle] = useState<'block' | 'bar' | 'underline'>('block');
@@ -219,13 +224,13 @@ export function SshPrefsSettings() {
         }),
       });
       if (res.ok) {
-        showToast('Saved. New SSH sessions will use these settings.', 'success');
+        showToast(t('Saved. New SSH sessions will use these settings.'), 'success');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || 'Failed to save.', 'error');
+        showToast(d.error || t('Failed to save.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -237,10 +242,10 @@ export function SshPrefsSettings() {
         {/* Left: controls */}
         <div className="flex flex-col gap-5 w-72 shrink-0 overflow-y-auto pr-2">
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">Font</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">{t('Font')}</h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1">Font Family</label>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Font Family')}</label>
                 <select
                   value={fontFamilyKey}
                   onChange={(e) => setFontFamilyKey(e.target.value as FontFamilyKey)}
@@ -252,7 +257,7 @@ export function SshPrefsSettings() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1">Font Size</label>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Font Size')}</label>
                 <Select
                   value={fontSize}
                   onChange={setFontSize}
@@ -264,10 +269,10 @@ export function SshPrefsSettings() {
           </section>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">Cursor</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">{t('Cursor')}</h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1">Cursor Style</label>
+                <label className="block text-sm font-medium text-text-secondary mb-1">{t('Cursor Style')}</label>
                 <Select
                   value={cursorStyle}
                   onChange={setCursorStyle}
@@ -280,14 +285,14 @@ export function SshPrefsSettings() {
                 />
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-text-secondary">Cursor Blinking</span>
+                <span className="text-sm font-medium text-text-secondary">{t('Cursor Blinking')}</span>
                 <Toggle value={cursorBlink} onChange={setCursorBlink} />
               </div>
             </div>
           </section>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">Theme</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">{t('Theme')}</h3>
             <Select
               value={theme}
               onChange={setTheme}
@@ -297,9 +302,9 @@ export function SshPrefsSettings() {
           </section>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">Advanced</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">{t('Advanced')}</h3>
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1">Scrollback Lines</label>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('Scrollback Lines')}</label>
               <input
                 type="number"
                 min="100"
@@ -317,7 +322,7 @@ export function SshPrefsSettings() {
               disabled={saving}
               className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium w-full"
             >
-              {saving ? 'Saving...' : 'Save'}
+              {saving ? t('Saving...') : t('Save')}
             </button>
             <button
               type="button"
@@ -342,25 +347,21 @@ export function SshPrefsSettings() {
                     setTheme((d.theme as SshThemeName) ?? DEFAULT_THEME);
                     setScrollback(String(d.scrollback ?? '5000'));
                   }
-                  showToast('Reset to global defaults.', 'success');
+                  showToast(t('Reset to global defaults.'), 'success');
                 } catch {
-                  showToast('Network error.', 'error');
+                  showToast(t('Network error.'), 'error');
                 } finally {
                   setSaving(false);
                 }
               }}
               className="px-4 py-2 bg-surface-hover border border-border text-text-secondary rounded hover:text-text-primary disabled:opacity-50 text-sm w-full mt-2"
-            >
-              Reset to Defaults
-            </button>
+            >{t('Reset to Defaults')}</button>
           </div>
         </div>
 
         {/* Right: live preview */}
         <div className="flex-1 flex flex-col min-h-0">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3 shrink-0">
-            Preview
-          </h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3 shrink-0">{t('Preview')}</h3>
           <SshPreview
             fontFamily={fontKeyToCss(fontFamilyKey)}
             fontSize={fontSize}

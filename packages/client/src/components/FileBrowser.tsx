@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { BASE_PATH } from '../lib/basePath';
+import { BASE_PATH } from '../lib/basePath';import { useT } from '../i18n';
+
 interface FileEntry {
   filename: string;
   fileAttributes: number;
@@ -101,6 +102,7 @@ export function FileBrowser({
   pathSep = '/',
   fileSessionId,
 }: FileBrowserProps) {
+  const t = useT();
   const [path, setPath] = useState('');
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -185,7 +187,7 @@ export function FileBrowser({
       setPath(dirPath);
       onStatusChange?.('connected');
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Error';
+      const msg = e instanceof Error ? e.message : t('Error');
       setError(msg);
       // Only treat the initial connection failure as a full disconnect.
       // Errors navigating subfolders (permission denied, etc.) show an inline
@@ -242,7 +244,7 @@ export function FileBrowser({
         ...(fileSessionId ? { headers: { 'X-File-Session-Id': fileSessionId } } : {}),
       });
       if (!res.ok) {
-        let msg = 'Download failed';
+        let msg = t('Download failed');
         try { const d = await res.json() as { error?: string }; msg = d.error || msg; } catch { /* ignore */ }
         setError(msg); return;
       }
@@ -263,7 +265,7 @@ export function FileBrowser({
       const a = document.createElement('a');
       a.href = url; a.download = name; a.click();
       URL.revokeObjectURL(url);
-    } catch { setError('Download failed'); }
+    } catch { setError(t('Download failed')); }
     finally { setDownloadProgress(null); }
   }
 
@@ -282,10 +284,10 @@ export function FileBrowser({
         try { const d = await res.json() as { error?: string }; msg = d.error || msg; } catch { /* non-JSON */ }
         // Refresh list first (to show partial progress), then show error after refresh completes
         await listDir(path);
-        setError(`Delete "${name}": ${msg}`);
+        setError(t('Delete "{name}": {message}', { name, message: msg }));
       }
     } catch (e) {
-      setError(`Delete "${name}": ${e instanceof Error ? e.message : 'failed'}`);
+      setError(t('Delete "{name}": {message}', { name, message: e instanceof Error ? e.message : t('failed') }));
     }
   }
 
@@ -299,7 +301,7 @@ export function FileBrowser({
       body: JSON.stringify({ path: dirPath }),
     });
     if (res.ok) { setNewFolderMode(false); setNewFolderName(''); listDir(path); }
-    else { const d = await res.json(); setError(d.error || 'Failed'); }
+    else { const d = await res.json(); setError(d.error || t('Failed')); }
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -320,15 +322,15 @@ export function FileBrowser({
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) { resolve(); }
           else {
-            try { const d = JSON.parse(xhr.responseText) as { error?: string }; reject(new Error(d.error || 'Upload failed')); }
-            catch { reject(new Error('Upload failed')); }
+            try { const d = JSON.parse(xhr.responseText) as { error?: string }; reject(new Error(d.error || t('Upload failed'))); }
+            catch { reject(new Error(t('Upload failed'))); }
           }
         };
-        xhr.onerror = () => reject(new Error('Upload failed'));
+        xhr.onerror = () => reject(new Error(t('Upload failed')));
         xhr.send(file);
       });
       listDir(path);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Upload failed'); }
+    } catch (err) { setError(err instanceof Error ? err.message : t('Upload failed')); }
     setUploadProgress(null);
     e.target.value = '';
   }
@@ -362,7 +364,7 @@ export function FileBrowser({
     }
     setSelectedFiles(new Set());
     await listDir(path);
-    if (errors.length) setError(`Delete failed: ${errors.join(', ')}`);
+    if (errors.length) setError(t('Delete failed: {errors}', { errors: errors.join(', ') }));
   }
 
   function toggleSelect(name: string) {
@@ -391,12 +393,12 @@ export function FileBrowser({
       });
       if (!res.ok) {
         const d = await res.json();
-        setError(d.error || 'Rename failed');
+        setError(d.error || t('Rename failed'));
       } else {
         listDir(path);
       }
     } catch {
-      setError('Rename failed');
+      setError(t('Rename failed'));
     }
     setRenamingFile(null);
     setRenameValue('');
@@ -425,11 +427,11 @@ export function FileBrowser({
           });
           if (!res.ok) {
             const d = await res.json();
-            setError(d.error || 'Copy failed');
+            setError(d.error || t('Copy failed'));
             return;
           }
         } catch {
-          setError('Copy failed');
+          setError(t('Copy failed'));
           return;
         }
       } else {
@@ -442,11 +444,11 @@ export function FileBrowser({
           });
           if (!res.ok) {
             const d = await res.json();
-            setError(d.error || 'Move failed');
+            setError(d.error || t('Move failed'));
             return;
           }
         } catch {
-          setError('Move failed');
+          setError(t('Move failed'));
           return;
         }
       }
@@ -471,13 +473,13 @@ export function FileBrowser({
         setInfoFile({ filename, stats });
         setChmodMode(stats.mode != null ? '0' + (stats.mode & 0o7777).toString(8) : '');
       } else {
-        let msg = 'Failed to get file info';
+        let msg = t('Failed to get file info');
         try { const d = await res.json(); msg = d.error || msg; } catch { /* non-JSON response */ }
         setError(msg);
         setInfoFile(null);
       }
     } catch {
-      setError('Failed to get file info');
+      setError(t('Failed to get file info'));
       setInfoFile(null);
     }
     setInfoLoading(false);
@@ -486,7 +488,7 @@ export function FileBrowser({
   async function applyChmod() {
     if (!infoFile) return;
     const mode = parseInt(chmodMode, 8);
-    if (isNaN(mode)) { setError('Invalid permission mode'); return; }
+    if (isNaN(mode)) { setError(t('Invalid permission mode')); return; }
     const filePath = joinPath(path, infoFile.filename);
     try {
       const res = await fetch(`${apiBase}/${connectionId}/chmod`, {
@@ -502,7 +504,7 @@ export function FileBrowser({
         setError(d.error || 'chmod failed');
       }
     } catch {
-      setError('chmod failed');
+      setError(t('chmod failed'));
     }
   }
 
@@ -568,9 +570,7 @@ export function FileBrowser({
           <button
             onClick={() => listDir(pathSep === '/' ? '/' : '')}
             className="text-text-secondary hover:text-text-primary transition-colors shrink-0 px-1"
-          >
-            Root
-          </button>
+          >{t('Root')}</button>
           {pathParts.map((part, i) => (
             <span key={i} className="flex items-center gap-1 shrink-0">
               <span className="text-border">/</span>
@@ -591,22 +591,18 @@ export function FileBrowser({
 
         <div className="flex items-center gap-0.5 shrink-0">
           {path && (
-            <button onClick={navigateUp} title="Go up"
+            <button onClick={navigateUp} title={t('Go up')}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <polyline points="18 15 12 9 6 15" />
-              </svg>
-              Up
-            </button>
+              </svg>{t('Up')}</button>
           )}
-          <button onClick={() => listDir(path)} title="Refresh"
+          <button onClick={() => listDir(path)} title={t('Refresh')}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <polyline points="23 4 23 10 17 10" />
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
-            Refresh
-          </button>
+            </svg>{t('Refresh')}</button>
           <div className="w-px h-4 bg-border/40 mx-1" />
           <button onClick={() => setNewFolderMode(true)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors">
@@ -614,17 +610,13 @@ export function FileBrowser({
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
               <line x1="12" y1="11" x2="12" y2="17" />
               <line x1="9" y1="14" x2="15" y2="14" />
-            </svg>
-            New Folder
-          </button>
+            </svg>{t('New Folder')}</button>
           <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs bg-accent text-white hover:bg-accent-hover transition-colors cursor-pointer">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <polyline points="16 16 12 12 8 16" />
               <line x1="12" y1="12" x2="12" y2="21" />
               <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
-            </svg>
-            Upload
-            <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
+            </svg>{t('Upload')}<input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
           </label>
         </div>
       </div>
@@ -640,12 +632,12 @@ export function FileBrowser({
               if (e.key === 'Enter') createFolder();
               if (e.key === 'Escape') { setNewFolderMode(false); setNewFolderName(''); }
             }}
-            placeholder="Folder name..."
+            placeholder={t('Folder name...')}
             className="flex-1 px-2 py-1 text-sm bg-surface border border-border rounded-md text-text-primary placeholder-text-secondary/50 focus:outline-hidden focus:ring-1 focus:ring-accent"
           />
-          <button onClick={createFolder} className="px-3 py-1 text-xs bg-accent text-white rounded-md hover:bg-accent-hover transition-colors">Create</button>
+          <button onClick={createFolder} className="px-3 py-1 text-xs bg-accent text-white rounded-md hover:bg-accent-hover transition-colors">{t('Create')}</button>
           <button onClick={() => { setNewFolderMode(false); setNewFolderName(''); }}
-            className="px-3 py-1 text-xs border border-border rounded-md text-text-secondary hover:bg-surface-hover transition-colors">Cancel</button>
+            className="px-3 py-1 text-xs border border-border rounded-md text-text-secondary hover:bg-surface-hover transition-colors">{t('Cancel')}</button>
         </div>
       )}
 
@@ -670,8 +662,7 @@ export function FileBrowser({
               <svg className="animate-spin shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M21 12a9 9 0 1 1-6.219-8.56" />
               </svg>
-              <span className="truncate min-w-0">
-                Downloading <span className="font-medium">{downloadProgress.name}</span>
+              <span className="truncate min-w-0">{t('Downloading')} <span className="font-medium">{downloadProgress.name}</span>
                 {' — '}
                 {downloadProgress.total !== null
                   ? `${formatSize(downloadProgress.loaded)} / ${formatSize(downloadProgress.total)}`
@@ -696,8 +687,7 @@ export function FileBrowser({
               <svg className="animate-spin shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M21 12a9 9 0 1 1-6.219-8.56" />
               </svg>
-              <span className="truncate min-w-0">
-                Uploading <span className="font-medium">{uploadProgress.name}</span>
+              <span className="truncate min-w-0">{t('Uploading')} <span className="font-medium">{uploadProgress.name}</span>
                 {' — '}
                 {formatSize(uploadProgress.loaded)} / {formatSize(uploadProgress.total)}
               </span>
@@ -713,7 +703,7 @@ export function FileBrowser({
                 </div>
               </div>
             </div>
-          ) : ('Connecting...')}
+          ) : (t('Connecting...'))}
         </div>
       )}
 
@@ -723,9 +713,9 @@ export function FileBrowser({
             {selectedFiles.size} selected
           </span>
           <button onClick={toggleSelectAll} className="text-xs text-accent hover:text-accent-hover transition-colors">
-            {allSelected ? 'Deselect all' : 'Select all'}
+            {allSelected ? t('Deselect all') : t('Select all')}
           </button>
-          <button onClick={() => setSelectedFiles(new Set())} className="text-xs text-text-secondary hover:text-text-primary transition-colors">Clear</button>
+          <button onClick={() => setSelectedFiles(new Set())} className="text-xs text-text-secondary hover:text-text-primary transition-colors">{t('Clear')}</button>
           <div className="flex-1" />
           {selectedFileCount > 0 && (
             <button onClick={downloadSelected}
@@ -743,17 +733,13 @@ export function FileBrowser({
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-            Copy
-          </button>
+            </svg>{t('Copy')}</button>
           <button onClick={() => cutToClipboard([...selectedFiles])}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" />
               <line x1="20" y1="4" x2="8.12" y2="15.88" /><line x1="14.47" y1="14.48" x2="20" y2="20" /><line x1="8.12" y1="8.12" x2="12" y2="12" />
-            </svg>
-            Cut
-          </button>
+            </svg>{t('Cut')}</button>
           <button onClick={() => setDeleteConfirm({ type: 'multi', count: selectedFiles.size })}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-colors">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -772,17 +758,13 @@ export function FileBrowser({
           <div className="flex items-center justify-center h-24 text-text-secondary text-sm gap-2">
             <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-            </svg>
-            Loading...
-          </div>
+            </svg>{t('Loading...')}</div>
         )}
         {!loading && files.length === 0 && status === 'connected' && (
           <div className="flex flex-col items-center justify-center h-24 gap-2 text-text-secondary text-sm">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            Empty folder
-          </div>
+            </svg>{t('Empty folder')}</div>
         )}
         {!loading && sortedFiles.length > 0 && (
           <div className="px-2 py-1.5">
@@ -797,7 +779,7 @@ export function FileBrowser({
                       : 'border-border/60 text-transparent hover:border-accent/70'
                 }`}
                 onClick={toggleSelectAll}
-                title={allSelected ? 'Deselect all' : 'Select all'}
+                title={allSelected ? t('Deselect all') : t('Select all')}
               >
                 {(allSelected || someSelected) && <CheckIcon />}
               </div>
@@ -926,9 +908,7 @@ export function FileBrowser({
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-              Open
-            </button>
+              </svg>{t('Open')}</button>
           ) : (
             <button
               onClick={() => { downloadFile(contextMenu.file.filename); setContextMenu(null); }}
@@ -938,9 +918,7 @@ export function FileBrowser({
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              Download
-            </button>
+              </svg>{t('Download')}</button>
           )}
           <div className="my-1 border-t border-border/40" />
           <button
@@ -949,9 +927,7 @@ export function FileBrowser({
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-            </svg>
-            Rename
-          </button>
+            </svg>{t('Rename')}</button>
           <button
             onClick={() => { copyToClipboard([contextMenu.file.filename]); setContextMenu(null); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-text-primary hover:bg-surface-hover transition-colors"
@@ -959,9 +935,7 @@ export function FileBrowser({
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-            Copy
-          </button>
+            </svg>{t('Copy')}</button>
           <button
             onClick={() => { cutToClipboard([contextMenu.file.filename]); setContextMenu(null); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-text-primary hover:bg-surface-hover transition-colors"
@@ -969,9 +943,7 @@ export function FileBrowser({
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" />
               <line x1="20" y1="4" x2="8.12" y2="15.88" /><line x1="14.47" y1="14.48" x2="20" y2="20" /><line x1="8.12" y1="8.12" x2="12" y2="12" />
-            </svg>
-            Cut
-          </button>
+            </svg>{t('Cut')}</button>
           {clipboard && (
             <button
               onClick={() => { pasteFromClipboard(); setContextMenu(null); }}
@@ -980,9 +952,7 @@ export function FileBrowser({
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                 <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
-              </svg>
-              Paste
-            </button>
+              </svg>{t('Paste')}</button>
           )}
           <div className="my-1 border-t border-border/40" />
           <button
@@ -991,9 +961,7 @@ export function FileBrowser({
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-            Info
-          </button>
+            </svg>{t('Info')}</button>
           <div className="my-1 border-t border-border/40" />
           <button
             onClick={() => { setDeleteConfirm({ type: 'single', name: contextMenu.file.filename }); setContextMenu(null); }}
@@ -1004,9 +972,7 @@ export function FileBrowser({
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
               <path d="M10 11v6M14 11v6" />
               <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-            </svg>
-            Delete
-          </button>
+            </svg>{t('Delete')} </button>
         </div>
       )}
 
@@ -1014,25 +980,21 @@ export function FileBrowser({
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-surface border border-border rounded-lg p-5 max-w-sm w-full shadow-xl space-y-4">
-            <h3 className="text-sm font-semibold text-text-primary">Confirm Delete</h3>
+            <h3 className="text-sm font-semibold text-text-primary">{t('Confirm Delete')}</h3>
             <p className="text-xs text-text-secondary">
               {deleteConfirm.type === 'single'
-                ? <>Delete "<span className="text-text-primary font-medium">{deleteConfirm.name}</span>"?</>
-                : <>Delete <span className="text-text-primary font-medium">{deleteConfirm.count}</span> item(s)?</>}
+                ? t('Delete "{name}"?', { name: deleteConfirm.name })
+                : t('Delete {count} item(s)?', { count: deleteConfirm.count })}
             </p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => setDeleteConfirm(null)}
                 className="px-3 py-1.5 text-xs border border-border rounded text-text-secondary hover:bg-surface-hover"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
               <button
                 onClick={() => deleteConfirm.type === 'single' ? deleteFile(deleteConfirm.name) : deleteSelected()}
                 className="px-3 py-1.5 text-xs bg-red-500 hover:bg-red-600 text-white rounded font-medium"
-              >
-                Delete
-              </button>
+              >{t('Delete')} </button>
             </div>
           </div>
         </div>
@@ -1054,21 +1016,19 @@ export function FileBrowser({
               <div className="flex items-center justify-center py-6 text-text-secondary text-sm gap-2">
                 <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                </svg>
-                Loading...
-              </div>
+                </svg>{t('Loading...')}</div>
             ) : infoFile.stats ? (
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between py-1 border-b border-border/40">
-                  <span className="text-text-secondary">Name</span>
+                  <span className="text-text-secondary">{t('Name')}</span>
                   <span className="text-text-primary font-medium truncate ml-4">{infoFile.filename}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border/40">
-                  <span className="text-text-secondary">Size</span>
+                  <span className="text-text-secondary">{t('Size')}</span>
                   <span className="text-text-primary">{formatSize(infoFile.stats.size ?? 0)}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border/40">
-                  <span className="text-text-secondary">Modified</span>
+                  <span className="text-text-secondary">{t('Modified')}</span>
                   <span className="text-text-primary">
                     {infoFile.stats.mtime
                       ? new Date(typeof infoFile.stats.mtime === 'number' && infoFile.stats.mtime < 1e12 ? infoFile.stats.mtime * 1000 : infoFile.stats.mtime).toLocaleString()
@@ -1076,17 +1036,17 @@ export function FileBrowser({
                   </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border/40">
-                  <span className="text-text-secondary">Directory</span>
+                  <span className="text-text-secondary">{t('Directory')}</span>
                   <span className="text-text-primary">{infoFile.stats.isDirectory ? 'Yes' : 'No'}</span>
                 </div>
                 {apiBase.includes('sftp') && infoFile.stats.mode != null && (
                   <>
                     <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-text-secondary">Permissions</span>
+                      <span className="text-text-secondary">{t('Permissions')}</span>
                       <span className="text-text-primary font-mono">{formatPermissions(infoFile.stats.mode)}</span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-text-secondary">Owner</span>
+                      <span className="text-text-secondary">{t('Owner')}</span>
                       <span className="text-text-primary">UID {infoFile.stats.uid ?? '?'} / GID {infoFile.stats.gid ?? '?'}</span>
                     </div>
                     <div className="flex items-center gap-2 pt-2">
@@ -1101,9 +1061,7 @@ export function FileBrowser({
                       <button
                         onClick={applyChmod}
                         className="px-2.5 py-1 text-xs bg-accent text-white rounded hover:bg-accent-hover transition-colors"
-                      >
-                        Apply
-                      </button>
+                      >{t('Apply')}</button>
                     </div>
                   </>
                 )}
@@ -1121,15 +1079,13 @@ export function FileBrowser({
             <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
           </svg>
           <span>
-            {clipboard.paths.length} item{clipboard.paths.length !== 1 ? 's' : ''} {clipboard.operation === 'copy' ? 'copied' : 'cut'} — Paste here or press Escape to cancel
+            {t('{count} item(s) {action} — Paste here or press Escape to cancel', { count: clipboard.paths.length, action: clipboard.operation === 'copy' ? t('copied') : t('cut') })}
           </span>
           <div className="flex-1" />
           <button
             onClick={() => pasteFromClipboard()}
             className="px-2.5 py-1 text-xs bg-accent text-white rounded hover:bg-accent-hover transition-colors"
-          >
-            Paste
-          </button>
+          >{t('Paste')}</button>
           <button
             onClick={() => setClipboard(null)}
             className="text-text-secondary hover:text-text-primary transition-colors"

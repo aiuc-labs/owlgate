@@ -1,8 +1,10 @@
 import { useState, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useSettings, invalidateSettings } from '../hooks/useSettings';
+import { useT } from '../i18n';
 
 export function ProxyDetectionToast() {
+  const t = useT();
   const { user, proxyIp, clearProxyIp } = useAuth();
   const { settings, refresh } = useSettings();
   const [confirming, setConfirming] = useState(false);
@@ -46,22 +48,20 @@ export function ProxyDetectionToast() {
               </svg>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-text-primary mb-1">Proxy detected</p>
+              <p className="text-sm font-medium text-text-primary mb-1">{t('Proxy detected')}</p>
               <p className="text-xs text-text-secondary">
                 Your connection is being forwarded through{' '}
                 <span className="font-mono text-text-primary">{proxyIp}</span>
                 {' '}which is not in the trusted proxies list.
               </p>
               {isAdmin && (
-                <p className="text-xs text-text-secondary mt-1">
-                  Add it to trusted proxies so client IPs are resolved correctly.
-                </p>
+                <p className="text-xs text-text-secondary mt-1">{t('Add it to trusted proxies so client IPs are resolved correctly.')}</p>
               )}
             </div>
             <button
               onClick={clearProxyIp}
               className="shrink-0 text-text-secondary hover:text-text-primary"
-              title="Dismiss"
+              title={t('Dismiss')}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -73,15 +73,11 @@ export function ProxyDetectionToast() {
               <button
                 onClick={() => setConfirming(true)}
                 className="px-3 py-1.5 bg-accent text-white rounded text-xs font-medium hover:bg-accent-hover"
-              >
-                Add to trusted proxies
-              </button>
+              >{t('Add to trusted proxies')}</button>
               <button
                 onClick={clearProxyIp}
                 className="px-3 py-1.5 border border-border rounded text-xs text-text-secondary hover:bg-surface-hover"
-              >
-                Dismiss
-              </button>
+              >{t('Dismiss')}</button>
             </div>
           )}
         </div>
@@ -93,13 +89,9 @@ export function ProxyDetectionToast() {
           <div className="bg-surface-alt border border-border rounded-xl shadow-2xl p-6 max-w-sm w-full mx-4">
             <div className="text-center">
               <div className="text-3xl mb-3">🛡️</div>
-              <h2 className="text-lg font-semibold text-text-primary mb-2">Add trusted proxy?</h2>
-              <p className="text-sm text-text-secondary mb-1">
-                This will add <span className="font-mono font-medium text-text-primary">{proxyIp}</span> to your trusted proxies list.
-              </p>
-              <p className="text-xs text-text-secondary mb-4">
-                Trusted proxies are allowed to set the X-Forwarded-For header so Gatwy can identify real client IP addresses.
-              </p>
+              <h2 className="text-lg font-semibold text-text-primary mb-2">{t('Add trusted proxy?')}</h2>
+              <p className="text-sm text-text-secondary mb-1">{t('This will add')} <span className="font-mono font-medium text-text-primary">{proxyIp}</span> {t('to your trusted proxies list.')}</p>
+              <p className="text-xs text-text-secondary mb-4">{t('Trusted proxies are allowed to set the X-Forwarded-For header so Gatwy can identify real client IP addresses.')}</p>
             </div>
             <div className="flex gap-2">
               <button
@@ -107,15 +99,13 @@ export function ProxyDetectionToast() {
                 disabled={saving}
                 className="flex-1 px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent-hover text-sm font-medium disabled:opacity-50"
               >
-                {saving ? 'Adding...' : 'Confirm'}
+                {saving ? t('Adding...') : t('Confirm')}
               </button>
               <button
                 onClick={() => setConfirming(false)}
                 disabled={saving}
                 className="flex-1 px-4 py-2 border border-border rounded-lg text-text-secondary hover:bg-surface-hover text-sm"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
             </div>
           </div>
         </div>

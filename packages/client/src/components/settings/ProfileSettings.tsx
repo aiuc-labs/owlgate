@@ -4,6 +4,7 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate } from '../../utils/formatDate';
 import { showToast } from '../../hooks/useToast';
 import { startRegistration } from '@simplewebauthn/browser';
+import { t, useT } from '../../i18n';
 
 const AVATAR_COLORS = [
   'bg-blue-500',
@@ -37,7 +38,7 @@ function autoInitials(displayName: string): string {
 function relativeTime(dateStr: string): string {
   const date = new Date(dateStr.replace(' ', 'T') + 'Z');
   const diff = Date.now() - date.getTime();
-  if (diff < 60_000) return 'Just now';
+  if (diff < 60_000) return t('Just now');
   if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
   return `${Math.floor(diff / 86_400_000)}d ago`;
@@ -97,6 +98,7 @@ interface LoginSession {
 }
 
 export function ProfileSettings() {
+  const t = useT();
   const { user } = useAuth();
   const timezone = useTimezone();
   const [profile, setProfile] = useState<ProfileData | null>(null);
@@ -213,13 +215,13 @@ export function ProfileSettings() {
         body: JSON.stringify({ displayName, email: email || null, avatarText: avatarText || null }),
       });
       if (res.ok) {
-        showToast('Profile updated successfully.', 'success');
+        showToast(t('Profile updated successfully.'), 'success');
       } else {
         const d = await res.json();
-        showToast(d.error || 'Failed to update profile.', 'error');
+        showToast(d.error || t('Failed to update profile.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -228,11 +230,11 @@ export function ProfileSettings() {
   async function handlePasswordSave(e: FormEvent) {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      showToast('Passwords do not match.', 'error');
+      showToast(t('Passwords do not match.'), 'error');
       return;
     }
     if (newPassword.length < 8) {
-      showToast('New password must be at least 8 characters.', 'error');
+      showToast(t('New password must be at least 8 characters.'), 'error');
       return;
     }
     setSavingPw(true);
@@ -244,7 +246,7 @@ export function ProfileSettings() {
         body: JSON.stringify({ currentPassword, newPassword }),
       });
       if (res.ok) {
-        showToast('Password changed successfully.', 'success');
+        showToast(t('Password changed successfully.'), 'success');
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -252,10 +254,10 @@ export function ProfileSettings() {
         setTimeout(() => { setShowPwForm(false); }, 1500);
       } else {
         const d = await res.json();
-        showToast(d.error || 'Failed to change password.', 'error');
+        showToast(d.error || t('Failed to change password.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingPw(false);
     }
@@ -286,10 +288,10 @@ export function ProfileSettings() {
         setMfaVerifyCode('');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || 'Failed to start MFA setup.', 'error');
+        showToast(d.error || t('Failed to start MFA setup.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setMfaLoading(false);
     }
@@ -310,13 +312,13 @@ export function ProfileSettings() {
         setMfaMethod('totp');
         setMfaSetupData(null);
         setMfaVerifyCode('');
-        showToast('Two-factor authentication enabled.', 'success');
+        showToast(t('Two-factor authentication enabled.'), 'success');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || 'Invalid code.', 'error');
+        showToast(d.error || t('Invalid code.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setMfaLoading(false);
     }
@@ -337,13 +339,13 @@ export function ProfileSettings() {
         setMfaMethod(null);
         setShowMfaDisable(false);
         setMfaDisableCode('');
-        showToast('Two-factor authentication disabled.', 'success');
+        showToast(t('Two-factor authentication disabled.'), 'success');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || 'Invalid code.', 'error');
+        showToast(d.error || t('Invalid code.'), 'error');
       }
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setMfaLoading(false);
     }
@@ -364,7 +366,7 @@ export function ProfileSettings() {
   async function handlePasskeyRegister(e: FormEvent) {
     e.preventDefault();
     if (!newPasskeyName.trim()) {
-      showToast('Please enter a name for your passkey.', 'error');
+      showToast(t('Please enter a name for your passkey.'), 'error');
       return;
     }
     setPasskeyLoading(true);
@@ -377,7 +379,7 @@ export function ProfileSettings() {
       });
       if (!optionsRes.ok) {
         const data = await optionsRes.json() as { error?: string };
-        throw new Error(data.error || 'Failed to get registration options');
+        throw new Error(data.error || t('Failed to get registration options'));
       }
       const { options, challengeId } = await optionsRes.json() as { options: unknown; challengeId: string };
 
@@ -397,10 +399,10 @@ export function ProfileSettings() {
       });
       if (!verifyRes.ok) {
         const data = await verifyRes.json() as { error?: string };
-        throw new Error(data.error || 'Failed to register passkey');
+        throw new Error(data.error || t('Failed to register passkey'));
       }
 
-      showToast('Passkey registered successfully!', 'success');
+      showToast(t('Passkey registered successfully!'), 'success');
       setShowPasskeyRegister(false);
       setNewPasskeyName('');
       await loadPasskeys();
@@ -408,12 +410,12 @@ export function ProfileSettings() {
     } catch (err: unknown) {
       if (err instanceof Error) {
         if (err.name === 'NotAllowedError') {
-          showToast('Passkey registration was cancelled.', 'error');
+          showToast(t('Passkey registration was cancelled.'), 'error');
         } else {
           showToast(err.message, 'error');
         }
       } else {
-        showToast('Failed to register passkey.', 'error');
+        showToast(t('Failed to register passkey.'), 'error');
       }
     } finally {
       setPasskeyLoading(false);
@@ -433,13 +435,13 @@ export function ProfileSettings() {
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        throw new Error(data.error || 'Failed to rename passkey');
+        throw new Error(data.error || t('Failed to rename passkey'));
       }
       setEditingPasskeyId(null);
       setEditingPasskeyName('');
       await loadPasskeys();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to rename passkey', 'error');
+      showToast(err instanceof Error ? err.message : t('Failed to rename passkey'), 'error');
     } finally {
       setPasskeyLoading(false);
     }
@@ -455,14 +457,14 @@ export function ProfileSettings() {
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        throw new Error(data.error || 'Failed to remove passkey');
+        throw new Error(data.error || t('Failed to remove passkey'));
       }
-      showToast('Passkey removed.', 'success');
+      showToast(t('Passkey removed.'), 'success');
       setPendingPasskeyRemoval(null);
       await loadPasskeys();
       await loadMfaStatus();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to remove passkey', 'error');
+      showToast(err instanceof Error ? err.message : t('Failed to remove passkey'), 'error');
     } finally {
       setPasskeyLoading(false);
     }
@@ -472,7 +474,7 @@ export function ProfileSettings() {
     <div className="max-w-lg space-y-8">
       {/* Profile form */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-4">Profile</h2>
+        <h2 className="text-base font-semibold text-text-primary mb-4">{t('Profile')}</h2>
         <form onSubmit={handleProfileSave} className="space-y-4">
           {/* Avatar */}
           <div className="flex items-center gap-4">
@@ -480,8 +482,7 @@ export function ProfileSettings() {
               {initials}
             </div>
             <div className="flex-1">
-              <label className="block text-sm font-medium text-text-secondary mb-1">
-                Avatar initials <span className="font-normal text-text-secondary">(1-3 characters)</span>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('Avatar initials')} <span className="font-normal text-text-secondary">{t('(1-3 characters)')}</span>
               </label>
               <input
                 type="text"
@@ -491,12 +492,12 @@ export function ProfileSettings() {
                 placeholder={autoInitials(displayName || username)}
                 className="w-32 px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
               />
-              <p className="text-xs text-text-secondary mt-1">Leave empty to auto-generate from display name.</p>
+              <p className="text-xs text-text-secondary mt-1">{t('Leave empty to auto-generate from display name.')}</p>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Username</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Username')}</label>
             <input
               type="text"
               value={username}
@@ -506,7 +507,7 @@ export function ProfileSettings() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Display Name</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Display Name')}</label>
             <input
               type="text"
               value={displayName}
@@ -516,12 +517,12 @@ export function ProfileSettings() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">Email</label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Email')}</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="user@example.com"
+              placeholder={t('user@example.com')}
               className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
             />
           </div>
@@ -531,7 +532,7 @@ export function ProfileSettings() {
             disabled={saving}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {saving ? 'Saving...' : 'Save Profile'}
+            {saving ? t('Saving...') : t('Save Profile')}
           </button>
         </form>
       </section>
@@ -542,9 +543,9 @@ export function ProfileSettings() {
       <section>
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h2 className="text-base font-semibold text-text-primary">Change Password</h2>
+            <h2 className="text-base font-semibold text-text-primary">{t('Change Password')}</h2>
             {!showPwForm && (
-              <p className="text-sm text-text-secondary mt-0.5">Update your account password.</p>
+              <p className="text-sm text-text-secondary mt-0.5">{t('Update your account password.')}</p>
             )}
           </div>
           {!showPwForm && (
@@ -552,16 +553,14 @@ export function ProfileSettings() {
               type="button"
               onClick={() => { setShowPwForm(true); }}
               className="px-4 py-2 bg-surface-hover border border-border rounded text-sm text-text-primary hover:bg-surface font-medium"
-            >
-              Change Password
-            </button>
+            >{t('Change Password')}</button>
           )}
         </div>
 
         {showPwForm && (
           <form onSubmit={handlePasswordSave} className="space-y-4 mt-4">
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1">Current Password</label>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('Current Password')}</label>
               <input
                 type="password"
                 value={currentPassword}
@@ -571,7 +570,7 @@ export function ProfileSettings() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1">New Password</label>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('New Password')}</label>
               <input
                 type="password"
                 value={newPassword}
@@ -580,7 +579,7 @@ export function ProfileSettings() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1">Confirm New Password</label>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('Confirm New Password')}</label>
               <input
                 type="password"
                 value={confirmPassword}
@@ -595,15 +594,13 @@ export function ProfileSettings() {
                 disabled={savingPw}
                 className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
               >
-                {savingPw ? 'Saving...' : 'Save Password'}
+                {savingPw ? t('Saving...') : t('Save Password')}
               </button>
               <button
                 type="button"
                 onClick={() => { setShowPwForm(false); setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); }}
                 className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
             </div>
           </form>
         )}
@@ -614,14 +611,12 @@ export function ProfileSettings() {
       {/* Active Sessions */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-text-primary">Active Sessions</h2>
+          <h2 className="text-base font-semibold text-text-primary">{t('Active Sessions')}</h2>
           {sessions.filter((s) => !s.isCurrent).length > 0 && (
             <button
               onClick={handleRevokeAll}
               className="text-xs px-3 py-1.5 rounded border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors"
-            >
-              Sign out all other sessions
-            </button>
+            >{t('Sign out all other sessions')}</button>
           )}
         </div>
 
@@ -645,9 +640,7 @@ export function ProfileSettings() {
                     {session.browser} on {session.os}
                   </span>
                   {session.isCurrent && (
-                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-accent/20 text-accent font-medium">
-                      Current
-                    </span>
+                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-accent/20 text-accent font-medium">{t('Current')}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-3 mt-0.5">
@@ -662,15 +655,13 @@ export function ProfileSettings() {
                 <button
                   onClick={() => handleRevoke(session.id)}
                   className="shrink-0 text-xs px-2.5 py-1 rounded border border-border text-text-secondary hover:text-red-400 hover:border-red-400/40 transition-colors"
-                >
-                  Sign out
-                </button>
+                >{t('Sign out')}</button>
               )}
             </div>
           ))}
 
           {sessions.length === 0 && (
-            <p className="text-sm text-text-secondary italic">No active sessions found.</p>
+            <p className="text-sm text-text-secondary italic">{t('No active sessions found.')}</p>
           )}
         </div>
       </section>
@@ -679,38 +670,34 @@ export function ProfileSettings() {
 
       {/* Two-Factor Authentication */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-4">Two-Factor Authentication</h2>
+        <h2 className="text-base font-semibold text-text-primary mb-4">{t('Two-Factor Authentication')}</h2>
 
         {mfaEnabled ? (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded-full text-xs bg-green-500/15 text-green-400 font-medium">
                 {mfaMethod === 'passkey'
-                  ? 'Passkey-based two-factor authentication is enabled'
-                  : 'Two-factor authentication is enabled'}
+                  ? t('Passkey-based two-factor authentication is enabled')
+                  : t('Two-factor authentication is enabled')}
               </span>
             </div>
             {mfaMethod === 'passkey' ? (
-              <p className="text-sm text-text-secondary">
-                This account uses passkeys for MFA. Manage or remove passkeys in the section below.
-              </p>
+              <p className="text-sm text-text-secondary">{t('This account uses passkeys for MFA. Manage or remove passkeys in the section below.')}</p>
             ) : (
               <>
                 {!showMfaDisable ? (
                   <button
                     onClick={() => { setShowMfaDisable(true); }}
                     className="px-4 py-2 border border-red-500/40 text-red-400 rounded hover:bg-red-500/10 text-sm font-medium"
-                  >
-                    Disable Two-Factor Authentication
-                  </button>
+                  >{t('Disable Two-Factor Authentication')}</button>
                 ) : (
                   <form onSubmit={handleMfaDisable} className="space-y-3">
-                    <p className="text-sm text-text-secondary">Enter your account password to disable MFA:</p>
+                    <p className="text-sm text-text-secondary">{t('Enter your account password to disable MFA:')}</p>
                     <input
                       type="password"
                       value={mfaDisableCode}
                       onChange={(e) => setMfaDisableCode(e.target.value)}
-                      placeholder="Your password"
+                      placeholder={t('Your password')}
                       autoFocus
                       className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
                     />
@@ -720,15 +707,13 @@ export function ProfileSettings() {
                         disabled={mfaLoading || mfaDisableCode.length < 1}
                         className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50 text-sm font-medium"
                       >
-                        {mfaLoading ? 'Disabling...' : 'Confirm Disable'}
+                        {mfaLoading ? t('Disabling...') : t('Confirm Disable')}
                       </button>
                       <button
                         type="button"
                         onClick={() => { setShowMfaDisable(false); setMfaDisableCode(''); }}
                         className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-                      >
-                        Cancel
-                      </button>
+                      >{t('Cancel')}</button>
                     </div>
                   </form>
                 )}
@@ -737,32 +722,30 @@ export function ProfileSettings() {
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-sm text-text-secondary">
-              Add an extra layer of security using a time-based one-time password (TOTP) app like Google Authenticator or Authy.
-            </p>
+            <p className="text-sm text-text-secondary">{t('Add an extra layer of security using a time-based one-time password (TOTP) app like Google Authenticator or Authy.')}</p>
             {!mfaSetupData ? (
               <button
                 onClick={handleMfaSetup}
                 disabled={mfaLoading}
                 className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
               >
-                {mfaLoading ? 'Loading...' : 'Enable Two-Factor Authentication'}
+                {mfaLoading ? t('Loading...') : t('Enable Two-Factor Authentication')}
               </button>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <p className="text-sm font-medium text-text-primary mb-2">1. Scan this QR code with your authenticator app:</p>
-                  <img src={mfaSetupData.qrDataUrl} alt="MFA QR Code" className="rounded border border-border" style={{ width: 200, height: 200 }} />
+                  <p className="text-sm font-medium text-text-primary mb-2">{t('1. Scan this QR code with your authenticator app:')}</p>
+                  <img src={mfaSetupData.qrDataUrl} alt={t('MFA QR Code')} className="rounded border border-border" style={{ width: 200, height: 200 }} />
                 </div>
                 <div>
-                  <p className="text-sm text-text-secondary mb-1">Or enter this key manually:</p>
+                  <p className="text-sm text-text-secondary mb-1">{t('Or enter this key manually:')}</p>
                   <code className="text-xs bg-surface border border-border rounded px-2 py-1 font-mono text-text-primary break-all">
                     {mfaSetupData.secret}
                   </code>
                 </div>
                 <form onSubmit={handleMfaVerify} className="space-y-3">
                   <div>
-                    <p className="text-sm font-medium text-text-primary mb-2">2. Enter the 6-digit code to verify:</p>
+                    <p className="text-sm font-medium text-text-primary mb-2">{t('2. Enter the 6-digit code to verify:')}</p>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -780,15 +763,13 @@ export function ProfileSettings() {
                       disabled={mfaLoading || mfaVerifyCode.length < 6}
                       className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
                     >
-                      {mfaLoading ? 'Verifying...' : 'Verify & Enable'}
+                      {mfaLoading ? t('Verifying...') : t('Verify & Enable')}
                     </button>
                     <button
                       type="button"
                       onClick={() => { setMfaSetupData(null); setMfaVerifyCode(''); }}
                       className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-                    >
-                      Cancel
-                    </button>
+                    >{t('Cancel')}</button>
                   </div>
                 </form>
               </div>
@@ -803,7 +784,7 @@ export function ProfileSettings() {
 
           {/* Passkeys */}
           <section>
-            <h2 className="text-base font-semibold text-text-primary mb-4">Passkeys</h2>
+            <h2 className="text-base font-semibold text-text-primary mb-4">{t('Passkeys')}</h2>
             <p className="text-sm text-text-secondary mb-4">
               Use passkeys (like Face ID, Touch ID, or Windows Hello) for passwordless two-factor authentication.
               {passkeyMaxCount > 0 && ` You can register up to ${passkeyMaxCount} passkeys.`}
@@ -811,24 +792,20 @@ export function ProfileSettings() {
 
             {pendingPasskeyRemoval && (
               <div className="mb-4 p-3 rounded-lg border border-red-500/40 bg-red-500/5">
-                <p className="text-sm text-text-primary mb-3">
-                  Are you sure you want to remove <span className="font-medium">{pendingPasskeyRemoval.name}</span>? This cannot be undone.
-                </p>
+                <p className="text-sm text-text-primary mb-3">{t('Are you sure you want to remove')} <span className="font-medium">{pendingPasskeyRemoval.name}</span>{t('? This cannot be undone.')}</p>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handlePasskeyRemove(pendingPasskeyRemoval.id)}
                     disabled={passkeyLoading}
                     className="px-3 py-1.5 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50 text-xs font-medium"
                   >
-                    {passkeyLoading ? 'Removing...' : 'Yes, remove passkey'}
+                    {passkeyLoading ? t('Removing...') : t('Yes, remove passkey')}
                   </button>
                   <button
                     onClick={() => setPendingPasskeyRemoval(null)}
                     disabled={passkeyLoading}
                     className="px-3 py-1.5 border border-border rounded text-xs text-text-secondary hover:bg-surface-hover disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
+                  >{t('Cancel')}</button>
                 </div>
               </div>
             )}
@@ -867,24 +844,18 @@ export function ProfileSettings() {
                           onClick={() => handlePasskeyRename(pk.id)}
                           disabled={passkeyLoading}
                           className="px-2 py-1 bg-accent text-white rounded text-xs hover:bg-accent-hover disabled:opacity-50"
-                        >
-                          Save
-                        </button>
+                        >{t('Save')}</button>
                         <button
                           onClick={() => { setEditingPasskeyId(null); setEditingPasskeyName(''); }}
                           className="px-2 py-1 border border-border rounded text-xs text-text-secondary hover:bg-surface-hover"
-                        >
-                          Cancel
-                        </button>
+                        >{t('Cancel')}</button>
                       </div>
                     ) : (
                       <>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium text-text-primary">{pk.name}</span>
                           {pk.disabled && (
-                            <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400 font-medium">
-                              Disabled
-                            </span>
+                            <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400 font-medium">{t('Disabled')}</span>
                           )}
                         </div>
                         <div className="flex items-center gap-3 mt-0.5">
@@ -916,7 +887,7 @@ export function ProfileSettings() {
                       <button
                         onClick={() => { setEditingPasskeyId(pk.id); setEditingPasskeyName(pk.name); }}
                         className="p-1.5 text-text-secondary hover:text-text-primary hover:bg-surface-hover rounded"
-                        title="Rename"
+                        title={t('Rename')}
                       >
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -927,7 +898,7 @@ export function ProfileSettings() {
                         onClick={() => setPendingPasskeyRemoval({ id: pk.id, name: pk.name })}
                         disabled={passkeyLoading}
                         className="p-1.5 text-text-secondary hover:text-red-400 hover:bg-red-500/10 rounded"
-                        title="Remove"
+                        title={t('Remove')}
                       >
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -939,23 +910,22 @@ export function ProfileSettings() {
               ))}
 
               {passkeys.length === 0 && !showPasskeyRegister && (
-                <p className="text-sm text-text-secondary italic py-2">No passkeys registered yet.</p>
+                <p className="text-sm text-text-secondary italic py-2">{t('No passkeys registered yet.')}</p>
               )}
             </div>
 
             {/* Register new passkey */}
             {showPasskeyRegister ? (
               <form onSubmit={handlePasskeyRegister} className="space-y-3 p-4 border border-border rounded-lg bg-surface">
-                <p className="text-sm font-medium text-text-primary">Register a new passkey</p>
+                <p className="text-sm font-medium text-text-primary">{t('Register a new passkey')}</p>
                 <div>
-                  <label className="block text-sm text-text-secondary mb-1">
-                    Passkey name <span className="text-text-secondary">(e.g., "MacBook Pro", "iPhone")</span>
+                  <label className="block text-sm text-text-secondary mb-1">{t('Passkey name')} <span className="text-text-secondary">{t('(e.g., "MacBook Pro", "iPhone")')}</span>
                   </label>
                   <input
                     type="text"
                     value={newPasskeyName}
                     onChange={(e) => setNewPasskeyName(e.target.value)}
-                    placeholder="My Device"
+                    placeholder={t('My Device')}
                     maxLength={50}
                     autoFocus
                     className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-accent"
@@ -972,9 +942,7 @@ export function ProfileSettings() {
                         <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                        </svg>
-                        Registering...
-                      </>
+                        </svg>{t('Registering...')}</>
                     ) : (
                       'Register Passkey'
                     )}
@@ -983,9 +951,7 @@ export function ProfileSettings() {
                     type="button"
                     onClick={() => { setShowPasskeyRegister(false); setNewPasskeyName(''); }}
                     className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm"
-                  >
-                    Cancel
-                  </button>
+                  >{t('Cancel')}</button>
                 </div>
               </form>
             ) : (
@@ -997,9 +963,7 @@ export function ProfileSettings() {
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="12" y1="5" x2="12" y2="19" />
                     <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                  Add Passkey
-                </button>
+                  </svg>{t('Add Passkey')}</button>
               )
             )}
             {!passkeyCanAdd && passkeys.length > 0 && (

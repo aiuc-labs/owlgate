@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSettings, invalidateSettings } from '../../hooks/useSettings';
 import { showToast } from '../../hooks/useToast';
+import { useT } from '../../i18n';
 
 interface IpRule {
   id: string;
@@ -44,6 +45,7 @@ function matchesCidr(ip: string, cidr: string): boolean {
 }
 
 export function SecuritySettings() {
+  const t = useT();
   const { settings, refresh } = useSettings();
 
   // Session timeout state
@@ -122,7 +124,7 @@ export function SecuritySettings() {
       onSuccess();
     } else {
       const d = await res.json();
-      onError(d.error || 'Failed to save.');
+      onError(d.error || t('Failed to save.'));
     }
   }
 
@@ -135,11 +137,11 @@ export function SecuritySettings() {
           'security.idle_timeout_minutes': idleTimeout,
           'security.max_session_minutes': maxSessionMinutes,
         },
-        () => showToast('Saved.', 'success'),
+        () => showToast(t('Saved.'), 'success'),
         (msg) => showToast(msg, 'error'),
       );
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingSession(false);
     }
@@ -154,11 +156,11 @@ export function SecuritySettings() {
           'security.max_failed_logins': maxFailed,
           'security.lockout_minutes': lockoutMinutes,
         },
-        () => showToast('Saved.', 'success'),
+        () => showToast(t('Saved.'), 'success'),
         (msg) => showToast(msg, 'error'),
       );
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingLockout(false);
     }
@@ -205,12 +207,12 @@ export function SecuritySettings() {
     if (res.ok) {
       await refresh();
       invalidateSettings();
-      showToast('IP rules saved.', 'success');
+      showToast(t('IP rules saved.'), 'success');
       return;
     }
 
     const d = await res.json();
-    showToast(d.error || 'Failed to save.', 'error');
+    showToast(d.error || t('Failed to save.'), 'error');
   }
 
   async function handleIpSave(e: FormEvent) {
@@ -225,7 +227,7 @@ export function SecuritySettings() {
 
       await persistIpRules();
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingIp(false);
     }
@@ -237,11 +239,11 @@ export function SecuritySettings() {
     try {
       await saveSetting(
         { 'security.max_connections_per_user': maxConnPerUser },
-        () => showToast('Saved.', 'success'),
+        () => showToast(t('Saved.'), 'success'),
         (msg) => showToast(msg, 'error'),
       );
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingConn(false);
     }
@@ -256,11 +258,11 @@ export function SecuritySettings() {
           'security.trusted_proxies': trustedProxies,
           'security.proxy_detection_enabled': String(proxyDetectionEnabled),
         },
-        () => showToast('Saved.', 'success'),
+        () => showToast(t('Saved.'), 'success'),
         (msg) => showToast(msg, 'error'),
       );
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingProxy(false);
     }
@@ -275,11 +277,11 @@ export function SecuritySettings() {
           'security.passkey_enabled': String(passkeyEnabled),
           'security.passkey_inactive_days': passkeyInactiveDays,
         },
-        () => showToast('Saved.', 'success'),
+        () => showToast(t('Saved.'), 'success'),
         (msg) => showToast(msg, 'error'),
       );
     } catch {
-      showToast('Network error.', 'error');
+      showToast(t('Network error.'), 'error');
     } finally {
       setSavingPasskey(false);
     }
@@ -289,14 +291,13 @@ export function SecuritySettings() {
     <div className="max-w-lg space-y-8">
       {/* Session Timeouts */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">Session Timeouts</h2>
-        <p className="text-sm text-text-secondary mb-4">Control how long sessions remain active. Set to 0 to disable.</p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('Session Timeouts')}</h2>
+        <p className="text-sm text-text-secondary mb-4">{t('Control how long sessions remain active. Set to 0 to disable.')}</p>
         <form onSubmit={handleSessionSave} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">
-              Idle timeout (minutes) <span className="font-normal">— 0 = disabled</span>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Idle timeout (minutes)')} <span className="font-normal">{t('— 0 = disabled')}</span>
             </label>
-            <p className="text-xs text-text-secondary mb-1">Automatically revokes a session after this many minutes of inactivity. Any API request resets the clock.</p>
+            <p className="text-xs text-text-secondary mb-1">{t('Automatically revokes a session after this many minutes of inactivity. Any API request resets the clock.')}</p>
             <input
               type="number"
               min="0"
@@ -306,10 +307,9 @@ export function SecuritySettings() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">
-              Max session time (minutes) <span className="font-normal">— 0 = no limit</span>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Max session time (minutes)')} <span className="font-normal">{t('— 0 = no limit')}</span>
             </label>
-            <p className="text-xs text-text-secondary mb-1">Hard limit on session lifetime regardless of activity. The JWT token expires after this many minutes and the user must log in again.</p>
+            <p className="text-xs text-text-secondary mb-1">{t('Hard limit on session lifetime regardless of activity. The JWT token expires after this many minutes and the user must log in again.')}</p>
             <input
               type="number"
               min="0"
@@ -323,7 +323,7 @@ export function SecuritySettings() {
             disabled={savingSession}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingSession ? 'Saving...' : 'Save'}
+            {savingSession ? t('Saving...') : t('Save')}
           </button>
         </form>
       </section>
@@ -332,8 +332,8 @@ export function SecuritySettings() {
 
       {/* Passkeys */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">Passkeys (WebAuthn)</h2>
-        <p className="text-sm text-text-secondary mb-4">Configure passwordless two-factor authentication using passkeys.</p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('Passkeys (WebAuthn)')}</h2>
+        <p className="text-sm text-text-secondary mb-4">{t('Configure passwordless two-factor authentication using passkeys.')}</p>
         <form onSubmit={handlePasskeySave} className="space-y-4">
           <div className="flex items-center gap-3">
             <button
@@ -350,18 +350,15 @@ export function SecuritySettings() {
               />
             </button>
             <div>
-              <span className="text-sm text-text-secondary">Enable passkeys</span>
-              <p className="text-xs text-text-secondary">Allow users to register passkeys for two-factor authentication.</p>
+              <span className="text-sm text-text-secondary">{t('Enable passkeys')}</span>
+              <p className="text-xs text-text-secondary">{t('Allow users to register passkeys for two-factor authentication.')}</p>
             </div>
           </div>
           {passkeyEnabled && (
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1">
-                Auto-disable inactive passkeys after (days) <span className="font-normal">— 0 = never</span>
+              <label className="block text-sm font-medium text-text-secondary mb-1">{t('Auto-disable inactive passkeys after (days)')} <span className="font-normal">{t('— 0 = never')}</span>
               </label>
-              <p className="text-xs text-text-secondary mb-1">
-                Passkeys that haven't been used within this period will be automatically disabled for security.
-              </p>
+              <p className="text-xs text-text-secondary mb-1">{t("Passkeys that haven't been used within this period will be automatically disabled for security.")}</p>
               <input
                 type="number"
                 min="0"
@@ -376,7 +373,7 @@ export function SecuritySettings() {
             disabled={savingPasskey}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingPasskey ? 'Saving...' : 'Save'}
+            {savingPasskey ? t('Saving...') : t('Save')}
           </button>
         </form>
       </section>
@@ -385,13 +382,11 @@ export function SecuritySettings() {
 
       {/* Login & Lockout */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">Login &amp; Lockout</h2>
-        <p className="text-sm text-text-secondary mb-4">Configure brute-force protection and account lockout thresholds.</p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('Login & Lockout')}</h2>
+        <p className="text-sm text-text-secondary mb-4">{t('Configure brute-force protection and account lockout thresholds.')}</p>
         <form onSubmit={handleLockoutSave} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">
-              Max failed logins before lockout
-            </label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Max failed logins before lockout')}</label>
             <input
               type="number"
               min="1"
@@ -401,9 +396,7 @@ export function SecuritySettings() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">
-              Lockout duration (minutes)
-            </label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Lockout duration (minutes)')}</label>
             <input
               type="number"
               min="1"
@@ -417,7 +410,7 @@ export function SecuritySettings() {
             disabled={savingLockout}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingLockout ? 'Saving...' : 'Save'}
+            {savingLockout ? t('Saving...') : t('Save')}
           </button>
         </form>
       </section>
@@ -426,10 +419,10 @@ export function SecuritySettings() {
 
       {/* IP Rules */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">IP Rules</h2>
-        <p className="text-sm text-text-secondary mb-4">Restrict access by IP address or CIDR range.</p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('IP Rules')}</h2>
+        <p className="text-sm text-text-secondary mb-4">{t('Restrict access by IP address or CIDR range.')}</p>
         {currentIp && (
-          <p className="text-xs text-text-secondary mb-2">Current client IP: <span className="font-mono text-text-primary">{currentIp}</span></p>
+          <p className="text-xs text-text-secondary mb-2">{t('Current client IP:')} <span className="font-mono text-text-primary">{currentIp}</span></p>
         )}
         <form onSubmit={handleIpSave} className="space-y-4">
           <div className="flex items-center gap-3">
@@ -446,7 +439,7 @@ export function SecuritySettings() {
                 }`}
               />
             </button>
-            <span className="text-sm text-text-secondary">Enable IP rules</span>
+            <span className="text-sm text-text-secondary">{t('Enable IP rules')}</span>
 
             {ipRulesEnabled && (
               <select
@@ -454,8 +447,8 @@ export function SecuritySettings() {
                 onChange={(e) => setIpRulesMode(e.target.value as 'allowlist' | 'denylist')}
                 className="ml-4 px-2 py-1 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
               >
-                <option value="allowlist">Allowlist (permit listed IPs only)</option>
-                <option value="denylist">Denylist (block listed IPs)</option>
+                <option value="allowlist">{t('Allowlist (permit listed IPs only)')}</option>
+                <option value="denylist">{t('Denylist (block listed IPs)')}</option>
               </select>
             )}
           </div>
@@ -487,18 +480,18 @@ export function SecuritySettings() {
           {/* Add rule */}
           <div className="flex gap-2 items-end flex-wrap">
             <div>
-              <label className="block text-xs text-text-secondary mb-1">Type</label>
+              <label className="block text-xs text-text-secondary mb-1">{t('Type')}</label>
               <select
                 value={newRuleType}
                 onChange={(e) => setNewRuleType(e.target.value as 'allow' | 'deny')}
                 className="px-2 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
               >
-                <option value="allow">Allow</option>
-                <option value="deny">Deny</option>
+                <option value="allow">{t('Allow')}</option>
+                <option value="deny">{t('Deny')}</option>
               </select>
             </div>
             <div className="flex-1 min-w-[140px]">
-              <label className="block text-xs text-text-secondary mb-1">CIDR</label>
+              <label className="block text-xs text-text-secondary mb-1">{t('CIDR')}</label>
               <input
                 type="text"
                 value={newRuleCidr}
@@ -508,12 +501,12 @@ export function SecuritySettings() {
               />
             </div>
             <div className="flex-1 min-w-[120px]">
-              <label className="block text-xs text-text-secondary mb-1">Description (optional)</label>
+              <label className="block text-xs text-text-secondary mb-1">{t('Description (optional)')}</label>
               <input
                 type="text"
                 value={newRuleDesc}
                 onChange={(e) => setNewRuleDesc(e.target.value)}
-                placeholder="Office network"
+                placeholder={t('Office network')}
                 className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
               />
             </div>
@@ -521,15 +514,13 @@ export function SecuritySettings() {
               type="button"
               onClick={addIpRule}
               className="px-3 py-2 bg-surface-hover border border-border rounded text-sm text-text-primary hover:bg-surface"
-            >
-              + Add
-            </button>
+            >{t('+ Add')}</button>
           </div>
 
           {ipBlockWarning && (
             <div className="rounded border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm text-yellow-300 space-y-2">
               <p>{ipBlockWarning}</p>
-              <p>Saving these rules may immediately block your current session and prevent future logins from this IP.</p>
+              <p>{t('Saving these rules may immediately block your current session and prevent future logins from this IP.')}</p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -539,7 +530,7 @@ export function SecuritySettings() {
                       await persistIpRules();
                       setIpBlockWarning(null);
                     } catch {
-                      showToast('Network error.', 'error');
+                      showToast(t('Network error.'), 'error');
                     } finally {
                       setSavingIp(false);
                     }
@@ -547,16 +538,14 @@ export function SecuritySettings() {
                   className="px-3 py-1.5 rounded bg-yellow-500 text-black text-xs font-semibold hover:bg-yellow-400 disabled:opacity-60"
                   disabled={savingIp}
                 >
-                  {savingIp ? 'Saving...' : 'Save anyway'}
+                  {savingIp ? t('Saving...') : t('Save anyway')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIpBlockWarning(null)}
                   className="px-3 py-1.5 rounded border border-yellow-500/50 text-yellow-200 text-xs hover:bg-yellow-500/10"
                   disabled={savingIp}
-                >
-                  Cancel
-                </button>
+                >{t('Cancel')}</button>
               </div>
             </div>
           )}
@@ -565,7 +554,7 @@ export function SecuritySettings() {
             disabled={savingIp}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingIp ? 'Saving...' : 'Save IP Rules'}
+            {savingIp ? t('Saving...') : t('Save IP Rules')}
           </button>
         </form>
       </section>
@@ -574,19 +563,17 @@ export function SecuritySettings() {
 
       {/* Connection Limits */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">Connection Limits</h2>
-        <p className="text-sm text-text-secondary mb-4">Maximum number of concurrent sessions allowed per user.</p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('Connection Limits')}</h2>
+        <p className="text-sm text-text-secondary mb-4">{t('Maximum number of concurrent sessions allowed per user.')}</p>
         <form onSubmit={handleConnSave} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1">
-              Max concurrent connections per user
-            </label>
+            <label className="block text-sm font-medium text-text-secondary mb-1">{t('Max concurrent connections per user')}</label>
             <select
               value={maxConnPerUser}
               onChange={(e) => setMaxConnPerUser(e.target.value)}
               className="w-40 px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm"
             >
-              <option value="10">10 (default)</option>
+              <option value="10">{t('10 (default)')}</option>
               <option value="25">25</option>
               <option value="50">50</option>
               <option value="100">100</option>
@@ -598,9 +585,7 @@ export function SecuritySettings() {
                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
                 <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
               </svg>
-              <span>
-                Increasing beyond the default (10) may expose the server to resource exhaustion. Only raise this limit if you trust your users.
-              </span>
+              <span>{t('Increasing beyond the default (10) may expose the server to resource exhaustion. Only raise this limit if you trust your users.')}</span>
             </div>
           )}
           <button
@@ -608,7 +593,7 @@ export function SecuritySettings() {
             disabled={savingConn}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingConn ? 'Saving...' : 'Save'}
+            {savingConn ? t('Saving...') : t('Save')}
           </button>
         </form>
       </section>
@@ -617,8 +602,8 @@ export function SecuritySettings() {
 
       {/* Trusted Proxies */}
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">Trusted Proxies</h2>
-        <p className="text-sm text-text-secondary mb-4">Comma-separated list of trusted proxy IP addresses.</p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('Trusted Proxies')}</h2>
+        <p className="text-sm text-text-secondary mb-4">{t('Comma-separated list of trusted proxy IP addresses.')}</p>
         <form onSubmit={handleProxySave} className="space-y-4">
           <div>
             <input
@@ -644,8 +629,8 @@ export function SecuritySettings() {
               />
             </button>
             <div>
-              <span className="text-sm text-text-secondary">Proxy detection notifications</span>
-              <p className="text-xs text-text-secondary">When enabled, users are notified at login if their connection arrives via an untrusted proxy.</p>
+              <span className="text-sm text-text-secondary">{t('Proxy detection notifications')}</span>
+              <p className="text-xs text-text-secondary">{t('When enabled, users are notified at login if their connection arrives via an untrusted proxy.')}</p>
             </div>
           </div>
           <button
@@ -653,7 +638,7 @@ export function SecuritySettings() {
             disabled={savingProxy}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium"
           >
-            {savingProxy ? 'Saving...' : 'Save'}
+            {savingProxy ? t('Saving...') : t('Save')}
           </button>
         </form>
       </section>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { showToast } from '../hooks/useToast';
 import type { CredentialSummary, CredentialType } from '../lib/credentials';
+import { useT } from '../i18n';
 
 const inputCls = 'w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-none focus:ring-2 focus:ring-accent text-sm';
 
@@ -41,8 +42,9 @@ interface CredentialFormModalProps {
   onConflict?: (info: CredentialInUseInfo) => void;
 }
 
-/** Create/edit form for a library credential — shared by Settings → Credentials and the connection picker's "+ New" action. */
+/** Create/edit form for a library credential — shared by Settings → Credentials and the connection picker's t('+ New') action. */
 export function CredentialFormModal({ editing, canShare, onClose, onSaved, onConflict }: CredentialFormModalProps) {
+  const t = useT();
   const [name, setName] = useState(editing?.name ?? '');
   const [type, setType] = useState<CredentialType>(editing?.type ?? 'password');
   const [username, setUsername] = useState(editing?.username ?? '');
@@ -61,7 +63,7 @@ export function CredentialFormModal({ editing, canShare, onClose, onSaved, onCon
     // a caller rendering this modal from inside its own <form> (e.g. ConnectionModal) would also submit that form.
     e.stopPropagation();
     setFormError('');
-    if (!editing && type === 'key' && !privateKey.trim()) { setFormError('Private key is required'); return; }
+    if (!editing && type === 'key' && !privateKey.trim()) { setFormError(t('Private key is required')); return; }
     setSaving(true);
     try {
       const body: Record<string, unknown> = { name, username };
@@ -88,16 +90,16 @@ export function CredentialFormModal({ editing, canShare, onClose, onSaved, onCon
           name: editing.name,
           connections: data.connections ?? [],
           otherCount: data.otherCount ?? 0,
-          message: data.error ?? 'Credential is in use',
+          message: data.error ?? t('Credential is in use'),
         });
         return;
       }
       if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
-      showToast(editing ? 'Credential updated' : 'Credential created');
+      showToast(editing ? t('Credential updated') : t('Credential created'));
       onSaved(data as CredentialSummary);
       onClose();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Save failed');
+      setFormError(err instanceof Error ? err.message : t('Save failed'));
     } finally {
       setSaving(false);
     }
@@ -111,7 +113,7 @@ export function CredentialFormModal({ editing, canShare, onClose, onSaved, onCon
       <div className="bg-surface-alt border border-border rounded-lg shadow-xl w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-text-primary">
-            {editing ? `Edit Credential — ${editing.name}` : 'New Credential'}
+            {editing ? `Edit Credential — ${editing.name}` : t('New Credential')}
           </h3>
           <button onClick={onClose} className="p-1 rounded hover:bg-surface-hover text-text-secondary hover:text-text-primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -122,85 +124,81 @@ export function CredentialFormModal({ editing, canShare, onClose, onSaved, onCon
 
         <form onSubmit={handleSave} className="space-y-3">
           <div>
-            <label className="block text-xs text-text-secondary mb-1">Name</label>
+            <label className="block text-xs text-text-secondary mb-1">{t('Name')}</label>
             <input type="text" required autoFocus value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Homelab root key" className={inputCls} />
+              placeholder={t('e.g. Homelab root key')} className={inputCls} />
           </div>
 
           <div>
-            <label className="block text-xs text-text-secondary mb-1">Type</label>
+            <label className="block text-xs text-text-secondary mb-1">{t('Type')}</label>
             <div className="flex gap-2">
-              {(['password', 'key'] as const).map((t) => (
+              {(['password', 'key'] as const).map((kind) => (
                 <button
-                  key={t}
+                  key={kind}
                   type="button"
                   disabled={!!editing}
-                  onClick={() => setType(t)}
+                  onClick={() => setType(kind)}
                   className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded border transition-colors disabled:cursor-not-allowed ${
-                    type === t
+                    type === kind
                       ? 'border-accent bg-accent/10 text-accent font-medium'
                       : 'border-border text-text-secondary hover:bg-surface-hover disabled:opacity-40'
                   }`}
                 >
-                  {t === 'key' ? <KeyGlyph /> : <LockGlyph />}
-                  {t === 'key' ? 'Username + SSH key' : 'Username + password'}
+                  {kind === 'key' ? <KeyGlyph /> : <LockGlyph />}
+                  {kind === 'key' ? t('Username + SSH key') : t('Username + password')}
                 </button>
               ))}
             </div>
             {type === 'key' && (
-              <p className="text-[11px] text-text-secondary mt-1">
-                SSH keys work with SSH and SFTP connections. OpenSSH, PEM and PKCS#8 keys (RSA, ECDSA, Ed25519) are accepted.
-              </p>
+              <p className="text-[11px] text-text-secondary mt-1">{t('SSH keys work with SSH and SFTP connections. OpenSSH, PEM and PKCS#8 keys (RSA, ECDSA, Ed25519) are accepted.')}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-xs text-text-secondary mb-1">Username</label>
+            <label className="block text-xs text-text-secondary mb-1">{t('Username')}</label>
             <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
-              placeholder="user" autoComplete="off" className={inputCls} />
+              placeholder={t('user')} autoComplete="off" className={inputCls} />
           </div>
 
           {type === 'password' ? (
             <>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">Password</label>
+                <label className="block text-xs text-text-secondary mb-1">{t('Password')}</label>
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                   autoComplete="new-password"
-                  placeholder={editing?.hasPassword ? '(unchanged)' : ''} className={inputCls} />
+                  placeholder={editing?.hasPassword ? t('(unchanged)') : ''} className={inputCls} />
               </div>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">
-                  Domain <span className="font-normal">(optional)</span>
+                <label className="block text-xs text-text-secondary mb-1">{t('Domain')} <span className="font-normal">{t('(optional)')}</span>
                 </label>
                 <input type="text" value={domain} onChange={(e) => setDomain(e.target.value)}
-                  placeholder="WORKGROUP" autoComplete="off" className={inputCls} />
-                <p className="text-[11px] text-text-secondary mt-1">Used for SMB connections instead of retyping it per connection.</p>
+                  placeholder={t('WORKGROUP')} autoComplete="off" className={inputCls} />
+                <p className="text-[11px] text-text-secondary mt-1">{t('Used for SMB connections instead of retyping it per connection.')}</p>
               </div>
             </>
           ) : (
             <>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">Private Key</label>
+                <label className="block text-xs text-text-secondary mb-1">{t('Private Key')}</label>
                 <textarea
                   value={privateKey}
                   onChange={(e) => setPrivateKey(e.target.value)}
                   rows={5}
-                  placeholder={editing ? '(unchanged — paste a new key to replace)' : '-----BEGIN OPENSSH PRIVATE KEY-----'}
+                  placeholder={editing ? t('(unchanged — paste a new key to replace)') : t('-----BEGIN OPENSSH PRIVATE KEY-----')}
                   className={`${inputCls} font-mono text-xs resize-none`}
                 />
               </div>
               <div>
-                <label className="block text-xs text-text-secondary mb-1">
-                  Key Passphrase <span className="font-normal">(optional)</span>
+                <label className="block text-xs text-text-secondary mb-1">{t('Key Passphrase')} <span className="font-normal">{t('(optional)')}</span>
                 </label>
                 <input type="password" value={passphrase}
                   onChange={(e) => { setPassphrase(e.target.value); if (e.target.value) setClearPassphrase(false); }}
                   autoComplete="new-password"
-                  placeholder={editing?.hasPassphrase && !clearPassphrase ? '(unchanged)' : ''} className={inputCls} />
+                  placeholder={editing?.hasPassphrase && !clearPassphrase ? t('(unchanged)') : ''} className={inputCls} />
                 {editing?.hasPassphrase && !passphrase && (
                   <label className="flex items-center gap-2 mt-1.5 cursor-pointer">
                     <input type="checkbox" checked={clearPassphrase} onChange={(e) => setClearPassphrase(e.target.checked)} className="accent-accent" />
-                    <span className="text-xs text-text-secondary">Remove stored passphrase</span>
+                    <span className="text-xs text-text-secondary">{t('Remove stored passphrase')}</span>
                   </label>
                 )}
               </div>
@@ -219,11 +217,8 @@ export function CredentialFormModal({ editing, canShare, onClose, onSaved, onCon
                 <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${shared ? 'translate-x-4' : 'translate-x-0.5'}`} />
               </button>
               <div>
-                <span className="text-xs text-text-primary">Shared credential</span>
-                <p className="text-[11px] text-text-secondary leading-tight mt-0.5">
-                  Can be used by shared connections, and by users allowed to use shared credentials.
-                  The secret is never shown, but anyone who can use it can connect with it.
-                </p>
+                <span className="text-xs text-text-primary">{t('Shared credential')}</span>
+                <p className="text-[11px] text-text-secondary leading-tight mt-0.5">{t('Can be used by shared connections, and by users allowed to use shared credentials. The secret is never shown, but anyone who can use it can connect with it.')}</p>
               </div>
             </div>
           )}
@@ -233,12 +228,10 @@ export function CredentialFormModal({ editing, canShare, onClose, onSaved, onCon
           <div className="flex gap-2 pt-1">
             <button type="submit" disabled={saving}
               className="flex-1 py-2 px-4 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium text-sm">
-              {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Credential'}
+              {saving ? t('Saving…') : editing ? t('Save Changes') : t('Create Credential')}
             </button>
             <button type="button" onClick={onClose}
-              className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">
-              Cancel
-            </button>
+              className="px-4 py-2 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">{t('Cancel')}</button>
           </div>
         </form>
       </div>

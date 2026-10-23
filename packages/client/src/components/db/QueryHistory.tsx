@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useT } from '../../i18n';
 
 interface HistoryItem {
   id: string;
@@ -16,6 +17,7 @@ interface QueryHistoryProps {
 }
 
 export function QueryHistory({ connectionId, onLoadQuery, onClose }: QueryHistoryProps) {
+  const t = useT();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,9 +48,9 @@ export function QueryHistory({ connectionId, onLoadQuery, onClose }: QueryHistor
   return (
     <div className="flex flex-col h-full bg-surface border-l border-border">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border shrink-0">
-        <span className="text-xs font-medium text-text-secondary">Query History</span>
+        <span className="text-xs font-medium text-text-secondary">{t('Query History')}</span>
         <div className="flex items-center gap-1.5">
-          <button onClick={() => setShowConfirm(true)} className="text-xs text-text-secondary hover:text-text-primary">Clear</button>
+          <button onClick={() => setShowConfirm(true)} className="text-xs text-text-secondary hover:text-text-primary">{t('Clear')}</button>
           <button onClick={onClose} className="text-text-secondary hover:text-text-primary text-lg leading-none">×</button>
         </div>
       </div>
@@ -56,14 +58,14 @@ export function QueryHistory({ connectionId, onLoadQuery, onClose }: QueryHistor
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Filter queries…"
+          placeholder={t('Filter queries…')}
           className="w-full px-2 py-1 text-xs bg-surface border border-border rounded text-text-primary outline-none focus:ring-1 focus:ring-accent"
         />
       </div>
       <div className="flex-1 overflow-y-auto min-h-0">
-        {loading && <p className="text-xs text-text-secondary text-center py-4">Loading…</p>}
+        {loading && <p className="text-xs text-text-secondary text-center py-4">{t('Loading…')}</p>}
         {!loading && filtered.length === 0 && (
-          <p className="text-xs text-text-secondary text-center py-4">No history</p>
+          <p className="text-xs text-text-secondary text-center py-4">{t('No history')}</p>
         )}
         {filtered.map(item => (
           <div
@@ -77,7 +79,7 @@ export function QueryHistory({ connectionId, onLoadQuery, onClose }: QueryHistor
                 {new Date(item.executed_at).toLocaleString()}
               </span>
               {item.error ? (
-                <span className="text-[10px] text-red-400">Error</span>
+                <span className="text-[10px] text-red-400">{t('Error')}</span>
               ) : item.row_count !== null ? (
                 <span className="text-[10px] text-text-secondary">{item.row_count} rows</span>
               ) : null}
@@ -102,23 +104,19 @@ export function QueryHistory({ connectionId, onLoadQuery, onClose }: QueryHistor
                 </svg>
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-text-primary">Clear Query History</h3>
-                <p className="text-sm text-text-secondary mt-1">This will permanently remove all query history for this connection. This action cannot be undone.</p>
+                <h3 className="text-sm font-semibold text-text-primary">{t('Clear Query History')}</h3>
+                <p className="text-sm text-text-secondary mt-1">{t('This will permanently remove all query history for this connection. This action cannot be undone.')}</p>
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={() => setShowConfirm(false)}
                 className="px-3 py-1.5 text-sm rounded bg-surface hover:bg-surface-hover border border-border text-text-primary"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
               <button
                 onClick={confirmClear}
                 className="px-3 py-1.5 text-sm rounded bg-red-600 hover:bg-red-700 text-white font-medium"
-              >
-                Clear History
-              </button>
+              >{t('Clear History')}</button>
             </div>
           </div>
         </div>

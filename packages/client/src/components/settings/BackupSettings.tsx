@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { showToast } from '../../hooks/useToast';
+import { useT } from '../../i18n';
+import {  } from '../../i18n';
 
 interface SizeInfo { dbSize: number; recordingsSize: number; recordingCount: number }
 interface SmbConnection { id: string; name: string; host: string; port: number }
@@ -81,6 +83,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 }
 
 export function BackupSettings() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>('manual');
 
   return (
@@ -89,15 +92,11 @@ export function BackupSettings() {
         <button
           onClick={() => setTab('manual')}
           className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === 'manual' ? 'border-accent text-accent' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
-        >
-          Manual Backup
-        </button>
+        >{t('Manual Backup')}</button>
         <button
           onClick={() => setTab('auto')}
           className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === 'auto' ? 'border-accent text-accent' : 'border-transparent text-text-secondary hover:text-text-primary'}`}
-        >
-          Auto Backup
-        </button>
+        >{t('Auto Backup')}</button>
       </div>
 
       {tab === 'manual' ? <ManualBackupTab /> : <AutoBackupTab />}
@@ -106,6 +105,7 @@ export function BackupSettings() {
 }
 
 function ManualBackupTab() {
+  const t = useT();
   const [exportPassword, setExportPassword] = useState('');
   const [exportConfirm, setExportConfirm] = useState('');
   const [exportLoading, setExportLoading] = useState(false);
@@ -130,8 +130,8 @@ function ManualBackupTab() {
 
   async function handleExport(e: React.FormEvent) {
     e.preventDefault();
-    if (exportPassword.length < 8) { showToast('Password must be at least 8 characters.', 'error'); return; }
-    if (exportPassword !== exportConfirm) { showToast('Passwords do not match.', 'error'); return; }
+    if (exportPassword.length < 8) { showToast(t('Password must be at least 8 characters.'), 'error'); return; }
+    if (exportPassword !== exportConfirm) { showToast(t('Passwords do not match.'), 'error'); return; }
     setExportLoading(true);
     try {
       const res = await fetch('/api/v1/backup/export', {
@@ -141,7 +141,7 @@ function ManualBackupTab() {
       });
       if (!res.ok) {
         const d = await res.json() as { error: string };
-        showToast(d.error || 'Export failed.', 'error');
+        showToast(d.error || t('Export failed.'), 'error');
         return;
       }
       const blob = await res.blob();
@@ -153,11 +153,11 @@ function ManualBackupTab() {
       a.download = fname;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`Backup downloaded: ${fname}`, 'success');
+      showToast(t('Backup downloaded: {name}', { name: fname }), 'success');
       setExportPassword('');
       setExportConfirm('');
     } catch {
-      showToast('Network error during export.', 'error');
+      showToast(t('Network error during export.'), 'error');
     } finally {
       setExportLoading(false);
     }
@@ -180,17 +180,17 @@ function ManualBackupTab() {
       try { d = await res.json() as typeof d; } catch { /* non-json */ }
 
       if (!res.ok) {
-        const msg = res.status === 422 ? 'Incorrect backup password.' : (d.error || `Import failed (HTTP ${res.status}).`);
+        const msg = res.status === 422 ? t('Incorrect backup password.') : (d.error || t('Import failed (HTTP {status}).', { status: res.status }));
         showToast(msg, 'error');
         return;
       }
 
-      showToast(`${d.message ?? 'Restored.'} (${d.recordingsRestored ?? 0} recordings restored)`, 'success');
+      showToast(t('{status} ({count} recordings restored)', { status: d.message ?? t('Restored.'), count: d.recordingsRestored ?? 0 }), 'success');
       setImportFile(null);
       setImportPassword('');
       if (fileRef.current) fileRef.current.value = '';
     } catch {
-      showToast('Network error during import.', 'error');
+      showToast(t('Network error during import.'), 'error');
     } finally {
       setImportLoading(false);
     }
@@ -199,38 +199,35 @@ function ManualBackupTab() {
   return (
     <div className="max-w-lg space-y-8">
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">Export Backup</h2>
-        <p className="text-sm text-text-secondary mb-4">
-          Creates an encrypted backup of the database and encryption key.
-          Optionally includes session recordings.
-        </p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('Export Backup')}</h2>
+        <p className="text-sm text-text-secondary mb-4">{t('Creates an encrypted backup of the database and encryption key. Optionally includes session recordings.')}</p>
         <div className="mb-4 rounded-lg border border-border bg-surface-hover px-4 py-3 text-sm space-y-1">
           {sizeLoading ? (
-            <p className="text-text-secondary">Calculating sizes...</p>
+            <p className="text-text-secondary">{t('Calculating sizes...')}</p>
           ) : sizeInfo ? (
             <>
-              <p className="text-text-secondary"><span className="font-medium text-text-primary">Database:</span> ~{fmtBytes(sizeInfo.dbSize)}</p>
+              <p className="text-text-secondary"><span className="font-medium text-text-primary">{t('Database:')}</span> ~{fmtBytes(sizeInfo.dbSize)}</p>
               <p className="text-text-secondary">
-                <span className="font-medium text-text-primary">Recordings:</span> ~{fmtBytes(sizeInfo.recordingsSize)}
+                <span className="font-medium text-text-primary">{t('Recordings:')}</span> ~{fmtBytes(sizeInfo.recordingsSize)}
                 {sizeInfo.recordingCount > 0 && <span className="text-text-secondary/70"> ({sizeInfo.recordingCount} files)</span>}
               </p>
               <p className="font-medium text-text-primary pt-1 border-t border-border">Estimated total: ~{fmtBytes(sizeInfo.dbSize + (includeRecordings ? sizeInfo.recordingsSize : 0))}</p>
             </>
           ) : (
-            <p className="text-text-secondary/70">Could not load size info.</p>
+            <p className="text-text-secondary/70">{t('Could not load size info.')}</p>
           )}
         </div>
 
         <label className="flex items-center gap-3 mb-4 cursor-pointer select-none w-fit">
           <Toggle checked={includeRecordings} onChange={setIncludeRecordings} />
-          <span className="text-sm text-text-secondary">Include recordings in backup</span>
+          <span className="text-sm text-text-secondary">{t('Include recordings in backup')}</span>
         </label>
 
         <form onSubmit={handleExport} className="space-y-3">
-          <input type="password" value={exportPassword} onChange={(e) => setExportPassword(e.target.value)} placeholder="Backup password" className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary text-sm" />
-          <input type="password" value={exportConfirm} onChange={(e) => setExportConfirm(e.target.value)} placeholder="Confirm password" className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary text-sm" />
+          <input type="password" value={exportPassword} onChange={(e) => setExportPassword(e.target.value)} placeholder={t('Backup password')} className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary text-sm" />
+          <input type="password" value={exportConfirm} onChange={(e) => setExportConfirm(e.target.value)} placeholder={t('Confirm password')} className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary text-sm" />
           <button type="submit" disabled={exportLoading} className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium">
-            {exportLoading ? 'Creating backup...' : 'Download Backup'}
+            {exportLoading ? t('Creating backup...') : t('Download Backup')}
           </button>
         </form>
       </section>
@@ -238,18 +235,18 @@ function ManualBackupTab() {
       <hr className="border-border" />
 
       <section>
-        <h2 className="text-base font-semibold text-text-primary mb-1">Import / Restore Backup</h2>
-        <p className="text-sm text-red-400 font-medium mb-4">This overwrites all current data.</p>
+        <h2 className="text-base font-semibold text-text-primary mb-1">{t('Import / Restore Backup')}</h2>
+        <p className="text-sm text-red-400 font-medium mb-4">{t('This overwrites all current data.')}</p>
         <div className="space-y-3">
           <input ref={fileRef} type="file" accept=".geb" onChange={(e) => setImportFile(e.target.files?.[0] ?? null)} className="w-full text-sm text-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-border file:bg-surface-hover file:text-text-primary file:cursor-pointer hover:file:bg-surface" />
-          <input type="password" value={importPassword} onChange={(e) => setImportPassword(e.target.value)} placeholder="Backup password" className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary text-sm" />
+          <input type="password" value={importPassword} onChange={(e) => setImportPassword(e.target.value)} placeholder={t('Backup password')} className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary text-sm" />
 
           {showConfirm && (
             <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-400 space-y-2">
-              <p className="font-medium">This will permanently overwrite all current data. Continue?</p>
+              <p className="font-medium">{t('This will permanently overwrite all current data. Continue?')}</p>
               <div className="flex gap-2">
-                <button onClick={doImport} className="px-3 py-1.5 bg-red-600 text-white rounded text-sm hover:bg-red-700">Yes, restore</button>
-                <button onClick={() => setShowConfirm(false)} className="px-3 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">Cancel</button>
+                <button onClick={doImport} className="px-3 py-1.5 bg-red-600 text-white rounded text-sm hover:bg-red-700">{t('Yes, restore')}</button>
+                <button onClick={() => setShowConfirm(false)} className="px-3 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">{t('Cancel')}</button>
               </div>
             </div>
           )}
@@ -257,14 +254,14 @@ function ManualBackupTab() {
           {!showConfirm && (
             <button
               onClick={() => {
-                if (!importFile) { showToast('Select a backup file first.', 'error'); return; }
-                if (!importPassword) { showToast('Enter the backup password.', 'error'); return; }
+                if (!importFile) { showToast(t('Select a backup file first.'), 'error'); return; }
+                if (!importPassword) { showToast(t('Enter the backup password.'), 'error'); return; }
                 setShowConfirm(true);
               }}
               disabled={importLoading}
               className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50 text-sm font-medium"
             >
-              {importLoading ? 'Restoring...' : 'Restore Backup'}
+              {importLoading ? t('Restoring...') : t('Restore Backup')}
             </button>
           )}
         </div>
@@ -274,6 +271,7 @@ function ManualBackupTab() {
 }
 
 function AutoBackupTab() {
+  const t = useT();
   const { user } = useAuth();
   const hasSmbPermission = user?.permissions?.includes('protocols.smb') ?? false;
 
@@ -426,23 +424,23 @@ function AutoBackupTab() {
     setSaving(true);
     try {
       if (!globalPassword && !hasPassword) {
-        showToast('Global backup password is required.', 'error');
+        showToast(t('Global backup password is required.'), 'error');
         return;
       }
       if (globalPassword && globalPassword.length < 8) {
-        showToast('Global backup password must be at least 8 characters.', 'error');
+        showToast(t('Global backup password must be at least 8 characters.'), 'error');
         return;
       }
       if (globalPassword && globalPassword !== globalPasswordConfirm) {
-        showToast('Global password confirmation does not match.', 'error');
+        showToast(t('Global password confirmation does not match.'), 'error');
         return;
       }
       if (config.destinationMode === 'saved' && !config.connectionId) {
-        showToast('Select an SMB destination connection.', 'error');
+        showToast(t('Select an SMB destination connection.'), 'error');
         return;
       }
       if (config.destinationMode === 'adhoc' && (!adhoc.host || !adhoc.share)) {
-        showToast('Ad-hoc SMB host and share are required.', 'error');
+        showToast(t('Ad-hoc SMB host and share are required.'), 'error');
         return;
       }
 
@@ -461,11 +459,11 @@ function AutoBackupTab() {
       });
       const d = await res.json() as { error?: string };
       if (!res.ok) {
-        showToast(d.error || 'Failed to save auto-backup config.', 'error');
+        showToast(d.error || t('Failed to save auto-backup config.'), 'error');
         return;
       }
 
-      showToast('Auto-backup configuration saved.', 'success');
+      showToast(t('Auto-backup configuration saved.'), 'success');
       setGlobalPassword('');
       setGlobalPasswordConfirm('');
       setAdhoc((p) => ({ ...p, password: '' }));
@@ -473,7 +471,7 @@ function AutoBackupTab() {
       setAdhocHasPassword(true);
       await load();
     } catch {
-      showToast('Network error while saving configuration.', 'error');
+      showToast(t('Network error while saving configuration.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -498,14 +496,14 @@ function AutoBackupTab() {
       });
       const d = await res.json() as { error?: string };
       if (!res.ok) {
-        showToast(d.error || 'Destination test failed.', 'error');
+        showToast(d.error || t('Destination test failed.'), 'error');
         return;
       }
-      showToast('Destination test passed.', 'success');
+      showToast(t('Destination test passed.'), 'success');
       setAdhoc((p) => ({ ...p, password: '' }));
       setAdhocHasPassword(true);
     } catch {
-      showToast('Network error while testing destination.', 'error');
+      showToast(t('Network error while testing destination.'), 'error');
     } finally {
       setTesting(false);
     }
@@ -520,13 +518,13 @@ function AutoBackupTab() {
       });
       const d = await res.json() as { error?: string };
       if (!res.ok) {
-        showToast(d.error || 'Run now failed.', 'error');
+        showToast(d.error || t('Run now failed.'), 'error');
         return;
       }
-      showToast('Auto-backup run completed.', 'success');
+      showToast(t('Auto-backup run completed.'), 'success');
       await load();
     } catch {
-      showToast('Network error while running backup.', 'error');
+      showToast(t('Network error while running backup.'), 'error');
     } finally {
       setRunningNow(false);
     }
@@ -535,47 +533,45 @@ function AutoBackupTab() {
   return (
     <div className="space-y-6 max-w-4xl">
       {!hasSmbPermission && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">
-          SMB protocol permission is missing for your role. Auto-backup may fail until this permission is granted.
-        </div>
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">{t('SMB protocol permission is missing for your role. Auto-backup may fail until this permission is granted.')}</div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="space-y-4 border border-border rounded-2xl p-5 bg-gradient-to-br from-surface-alt to-surface shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-text-primary">Configuration</h2>
-              <p className="text-xs text-text-secondary mt-0.5">Single scheduled job. SMB destination only.</p>
+              <h2 className="text-base font-semibold text-text-primary">{t('Configuration')}</h2>
+              <p className="text-xs text-text-secondary mt-0.5">{t('Single scheduled job. SMB destination only.')}</p>
             </div>
             {!loading && (
               <button
                 onClick={() => setShowConfigDetails((v) => !v)}
                 className="px-3 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover text-xs"
               >
-                {showConfigDetails ? 'Collapse' : 'Expand'}
+                {showConfigDetails ? t('Collapse') : t('Expand')}
               </button>
             )}
           </div>
           {loading ? (
-            <p className="text-sm text-text-secondary">Loading auto-backup configuration...</p>
+            <p className="text-sm text-text-secondary">{t('Loading auto-backup configuration...')}</p>
           ) : (
             <>
               {!showConfigDetails && (
                 <div className="rounded-xl border border-border bg-surface-hover/60 p-3 space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
-                    <span className="text-text-secondary">Enabled</span>
+                    <span className="text-text-secondary">{t('Enabled')}</span>
                     <span className="text-text-primary">{config.enabled ? 'Yes' : 'No'}</span>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <span className="text-text-secondary">Destination mode</span>
+                    <span className="text-text-secondary">{t('Destination mode')}</span>
                     <span className="text-text-primary">{config.destinationMode === 'saved' ? 'Saved SMB connection' : 'Ad-hoc SMB destination'}</span>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <span className="text-text-secondary">Schedule</span>
+                    <span className="text-text-secondary">{t('Schedule')}</span>
                     <span className="text-text-primary">{config.scheduleType === 'weekly' ? `Weekly at ${config.scheduleTime}` : `Daily at ${config.scheduleTime}`}</span>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <span className="text-text-secondary">Retention</span>
+                    <span className="text-text-secondary">{t('Retention')}</span>
                     <span className="text-text-primary">{config.retentionCount} backups</span>
                   </div>
                 </div>
@@ -585,42 +581,38 @@ function AutoBackupTab() {
                 <>
                   <div className="rounded-xl border border-border bg-surface-hover/60 p-3">
                     <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
-                      <span className="text-sm font-medium text-text-primary">Enable scheduled auto-backup</span>
+                      <span className="text-sm font-medium text-text-primary">{t('Enable scheduled auto-backup')}</span>
                       <Toggle checked={config.enabled} onChange={(v) => setConfig((p) => ({ ...p, enabled: v }))} />
                     </label>
                   </div>
 
                   <div className="rounded-xl border border-border bg-surface-hover/40 p-3 space-y-2">
-                    <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">Global Password</p>
-                    <input type="password" value={globalPassword} onChange={(e) => setGlobalPassword(e.target.value)} placeholder={hasPassword ? 'Leave blank to keep existing global password' : 'Global backup password (min 8 chars)'} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
-                    <input type="password" value={globalPasswordConfirm} onChange={(e) => setGlobalPasswordConfirm(e.target.value)} placeholder="Confirm global password" className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                    <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">{t('Global Password')}</p>
+                    <input type="password" value={globalPassword} onChange={(e) => setGlobalPassword(e.target.value)} placeholder={hasPassword ? t('Leave blank to keep existing global password') : t('Global backup password (min 8 chars)')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                    <input type="password" value={globalPasswordConfirm} onChange={(e) => setGlobalPasswordConfirm(e.target.value)} placeholder={t('Confirm global password')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
                   </div>
 
                   <div className="rounded-xl border border-border bg-surface-hover/40 p-3 space-y-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">Destination Mode</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">{t('Destination Mode')}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setConfig((p) => ({ ...p, destinationMode: 'saved' }))}
                     className={`px-3 py-2 rounded-lg border text-sm text-left transition-colors ${config.destinationMode === 'saved' ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-surface text-text-secondary hover:text-text-primary'}`}
-                  >
-                    Saved SMB connection
-                  </button>
+                  >{t('Saved SMB connection')}</button>
                   <button
                     type="button"
                     onClick={() => setConfig((p) => ({ ...p, destinationMode: 'adhoc' }))}
                     className={`px-3 py-2 rounded-lg border text-sm text-left transition-colors ${config.destinationMode === 'adhoc' ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-surface text-text-secondary hover:text-text-primary'}`}
-                  >
-                    Ad-hoc SMB destination
-                  </button>
+                  >{t('Ad-hoc SMB destination')}</button>
                 </div>
                   </div>
 
                   {config.destinationMode === 'saved' && (
                 <div className="rounded-xl border border-border bg-surface-hover/40 p-3 space-y-2">
-                  <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">Saved Destination</p>
+                  <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">{t('Saved Destination')}</p>
                   <select value={config.connectionId} onChange={(e) => setConfig((p) => ({ ...p, connectionId: e.target.value }))} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm">
-                    <option value="">Select admin-owned SMB destination...</option>
+                    <option value="">{t('Select admin-owned SMB destination...')}</option>
                     {connections.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.host}:{c.port})</option>)}
                   </select>
                 </div>
@@ -628,52 +620,52 @@ function AutoBackupTab() {
 
                   {config.destinationMode === 'adhoc' && (
                 <details className="rounded-xl border border-border bg-surface-hover/40" open={adhocOpen} onToggle={(e) => setAdhocOpen((e.target as HTMLDetailsElement).open)}>
-                  <summary className="px-3 py-2 text-sm cursor-pointer text-text-primary font-medium">Optional ad-hoc SMB settings</summary>
+                  <summary className="px-3 py-2 text-sm cursor-pointer text-text-primary font-medium">{t('Optional ad-hoc SMB settings')}</summary>
                   <div className="px-3 pb-3 space-y-2">
-                    <input type="text" value={adhoc.host} onChange={(e) => setAdhoc((p) => ({ ...p, host: e.target.value }))} placeholder="SMB host" className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                    <input type="text" value={adhoc.host} onChange={(e) => setAdhoc((p) => ({ ...p, host: e.target.value }))} placeholder={t('SMB host')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
                     <div className="grid grid-cols-2 gap-2">
-                      <input type="number" min="1" value={adhoc.port} onChange={(e) => setAdhoc((p) => ({ ...p, port: parseInt(e.target.value || '445', 10) }))} placeholder="Port" className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
-                      <input type="text" value={adhoc.share} onChange={(e) => setAdhoc((p) => ({ ...p, share: e.target.value }))} placeholder="Share" className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                      <input type="number" min="1" value={adhoc.port} onChange={(e) => setAdhoc((p) => ({ ...p, port: parseInt(e.target.value || '445', 10) }))} placeholder={t('Port')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                      <input type="text" value={adhoc.share} onChange={(e) => setAdhoc((p) => ({ ...p, share: e.target.value }))} placeholder={t('Share')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
                     </div>
-                    <input type="text" value={adhoc.username} onChange={(e) => setAdhoc((p) => ({ ...p, username: e.target.value }))} placeholder="Username" className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
-                    <input type="password" value={adhoc.password} onChange={(e) => setAdhoc((p) => ({ ...p, password: e.target.value }))} placeholder={adhocHasPassword ? 'Leave blank to keep ad-hoc password' : 'Ad-hoc password'} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
-                    <input type="text" value={adhoc.domain} onChange={(e) => setAdhoc((p) => ({ ...p, domain: e.target.value }))} placeholder="Domain (optional)" className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                    <input type="text" value={adhoc.username} onChange={(e) => setAdhoc((p) => ({ ...p, username: e.target.value }))} placeholder={t('Username')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                    <input type="password" value={adhoc.password} onChange={(e) => setAdhoc((p) => ({ ...p, password: e.target.value }))} placeholder={adhocHasPassword ? t('Leave blank to keep ad-hoc password') : t('Ad-hoc password')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                    <input type="text" value={adhoc.domain} onChange={(e) => setAdhoc((p) => ({ ...p, domain: e.target.value }))} placeholder={t('Domain (optional)')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
                   </div>
                 </details>
                   )}
 
                   <div className="rounded-xl border border-border bg-surface-hover/40 p-3 space-y-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">Schedule & Retention</p>
-                <input type="text" value={config.remotePath} onChange={(e) => setConfig((p) => ({ ...p, remotePath: e.target.value }))} placeholder="Remote folder path" className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
+                <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">{t('Schedule & Retention')}</p>
+                <input type="text" value={config.remotePath} onChange={(e) => setConfig((p) => ({ ...p, remotePath: e.target.value }))} placeholder={t('Remote folder path')} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
 
                 <div className="grid grid-cols-2 gap-2">
                   <select value={config.scheduleType} onChange={(e) => setConfig((p) => ({ ...p, scheduleType: e.target.value as 'daily' | 'weekly' }))} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm">
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
+                    <option value="daily">{t('Daily')}</option>
+                    <option value="weekly">{t('Weekly')}</option>
                   </select>
                   <input type="time" value={config.scheduleTime} onChange={(e) => setConfig((p) => ({ ...p, scheduleTime: e.target.value }))} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
                 </div>
 
                 {config.scheduleType === 'weekly' && (
                   <select value={config.scheduleWeekday} onChange={(e) => setConfig((p) => ({ ...p, scheduleWeekday: parseInt(e.target.value, 10) }))} className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm">
-                    {weekdays.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+                    {weekdays.map((w) => <option key={w.value} value={w.value}>{t(w.label)}</option>)}
                   </select>
                 )}
 
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <label className="flex items-center gap-3 cursor-pointer select-none w-fit">
                     <Toggle checked={config.includeRecordings} onChange={(v) => setConfig((p) => ({ ...p, includeRecordings: v }))} />
-                    <span className="text-sm text-text-secondary">Include recordings</span>
+                    <span className="text-sm text-text-secondary">{t('Include recordings')}</span>
                   </label>
 
                   <div>
-                    <label className="block text-sm text-text-secondary mb-1">Retention count</label>
+                    <label className="block text-sm text-text-secondary mb-1">{t('Retention count')}</label>
                     <input type="number" min="1" max="365" value={config.retentionCount} onChange={(e) => setConfig((p) => ({ ...p, retentionCount: parseInt(e.target.value || '1', 10) }))} className="w-28 px-3 py-2 bg-surface border border-border rounded-lg text-text-primary text-sm" />
                   </div>
                 </div>
                   </div>
 
-                  <p className="text-xs text-text-secondary">Max backup size is enforced server-side at 4 GB.</p>
+                  <p className="text-xs text-text-secondary">{t('Max backup size is enforced server-side at 4 GB.')}</p>
 
                   <div className="flex flex-wrap gap-2">
                     <button onClick={saveConfig} disabled={saving} className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 text-sm font-medium">{saving ? 'Saving...' : 'Save'}</button>
@@ -687,22 +679,22 @@ function AutoBackupTab() {
         </section>
 
         <section className="space-y-4 border border-border rounded-lg p-4">
-          <h2 className="text-base font-semibold text-text-primary">Status</h2>
+          <h2 className="text-base font-semibold text-text-primary">{t('Status')}</h2>
           {!status ? (
-            <p className="text-sm text-text-secondary">Loading status...</p>
+            <p className="text-sm text-text-secondary">{t('Loading status...')}</p>
           ) : (
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-text-secondary">Enabled</span><span className="text-text-primary">{status.enabled ? 'Yes' : 'No'}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Running</span><span className="text-text-primary">{status.runInProgress ? 'Yes' : 'No'}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Queued scheduled run</span><span className="text-text-primary">{status.queuedScheduledRun ? 'Yes' : 'No'}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Auto-disabled</span><span className="text-text-primary">{status.autoDisabled ? 'Yes' : 'No'}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Consecutive failures</span><span className="text-text-primary">{status.consecutiveFailures}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Next run</span><span className="text-text-primary">{fmtDate(status.nextRunAt)}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Last run</span><span className="text-text-primary">{fmtDate(status.lastRunAt)}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Last status</span><span className="text-text-primary">{status.lastStatus || '-'}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Last file</span><span className="text-text-primary truncate max-w-[220px] text-right">{status.lastFilename || '-'}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Last size</span><span className="text-text-primary">{fmtBytes(status.lastSizeBytes)}</span></div>
-              <div className="flex justify-between"><span className="text-text-secondary">Max file size</span><span className="text-text-primary">{fmtBytes(status.maxFileSizeBytes)}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Enabled')}</span><span className="text-text-primary">{status.enabled ? 'Yes' : 'No'}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Running')}</span><span className="text-text-primary">{status.runInProgress ? 'Yes' : 'No'}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Queued scheduled run')}</span><span className="text-text-primary">{status.queuedScheduledRun ? 'Yes' : 'No'}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Auto-disabled')}</span><span className="text-text-primary">{status.autoDisabled ? 'Yes' : 'No'}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Consecutive failures')}</span><span className="text-text-primary">{status.consecutiveFailures}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Next run')}</span><span className="text-text-primary">{fmtDate(status.nextRunAt)}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Last run')}</span><span className="text-text-primary">{fmtDate(status.lastRunAt)}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Last status')}</span><span className="text-text-primary">{status.lastStatus || '-'}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Last file')}</span><span className="text-text-primary truncate max-w-[220px] text-right">{status.lastFilename || '-'}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Last size')}</span><span className="text-text-primary">{fmtBytes(status.lastSizeBytes)}</span></div>
+              <div className="flex justify-between"><span className="text-text-secondary">{t('Max file size')}</span><span className="text-text-primary">{fmtBytes(status.maxFileSizeBytes)}</span></div>
               {status.lastError && <p className="text-red-400 text-xs pt-2 border-t border-border">Last error: {status.lastError}</p>}
             </div>
           )}
@@ -711,31 +703,31 @@ function AutoBackupTab() {
 
       <section className="border border-border rounded-lg p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-text-primary">Run History</h2>
-          <button onClick={() => void loadHistory(historyPage)} className="px-3 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">Refresh</button>
+          <h2 className="text-base font-semibold text-text-primary">{t('Run History')}</h2>
+          <button onClick={() => void loadHistory(historyPage)} className="px-3 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover text-sm">{t('Refresh')}</button>
         </div>
-        <p className="text-sm text-text-secondary">History retention is 90 days.</p>
+        <p className="text-sm text-text-secondary">{t('History retention is 90 days.')}</p>
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
               <tr className="text-left text-text-secondary border-b border-border">
-                <th className="py-2 pr-3">Started</th>
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Trigger</th>
-                <th className="py-2 pr-3">Size</th>
-                <th className="py-2 pr-3">File</th>
-                <th className="py-2 pr-3">Error</th>
+                <th className="py-2 pr-3">{t('Started')}</th>
+                <th className="py-2 pr-3">{t('Status')}</th>
+                <th className="py-2 pr-3">{t('Trigger')}</th>
+                <th className="py-2 pr-3">{t('Size')}</th>
+                <th className="py-2 pr-3">{t('File')}</th>
+                <th className="py-2 pr-3">{t('Error')}</th>
               </tr>
             </thead>
             <tbody>
               {historyLoading && (
                 <tr>
-                  <td className="py-3 text-text-secondary" colSpan={6}>Loading history...</td>
+                  <td className="py-3 text-text-secondary" colSpan={6}>{t('Loading history...')}</td>
                 </tr>
               )}
               {!historyLoading && history.length === 0 && (
                 <tr>
-                  <td className="py-3 text-text-secondary" colSpan={6}>No runs yet.</td>
+                  <td className="py-3 text-text-secondary" colSpan={6}>{t('No runs yet.')}</td>
                 </tr>
               )}
               {history.map((r) => (
@@ -761,17 +753,13 @@ function AutoBackupTab() {
               onClick={() => void goToHistoryPage(historyPage - 1)}
               disabled={historyLoading || historyPage <= 1}
               className="px-3 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover disabled:opacity-50 text-sm"
-            >
-              Previous
-            </button>
+            >{t('Previous')}</button>
             <span className="text-xs text-text-secondary min-w-[80px] text-center">Page {historyPage} / {totalHistoryPages}</span>
             <button
               onClick={() => void goToHistoryPage(historyPage + 1)}
               disabled={historyLoading || historyPage >= totalHistoryPages}
               className="px-3 py-1.5 border border-border rounded text-text-secondary hover:bg-surface-hover disabled:opacity-50 text-sm"
-            >
-              Next
-            </button>
+            >{t('Next')}</button>
           </div>
         </div>
       </section>

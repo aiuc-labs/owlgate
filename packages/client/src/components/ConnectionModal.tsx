@@ -6,6 +6,7 @@ import { CredentialPicker } from './CredentialPicker';
 import { CredentialFormModal } from './CredentialFormModal';
 import { useAuth } from '../hooks/useAuth';
 import { showToast } from '../hooks/useToast';
+import { useT } from '../i18n';
 
 const TagRemoveIcon = () => (
   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
@@ -212,6 +213,7 @@ const PROTOCOL_CATEGORIES: { id: ProtocolCategory; label: string; headerIcon: Re
 ];
 
 export function ConnectionModal({ connection, groups, onClose, onSaved, prefill, moonlightAvailable = false, sharedFolderIds }: ConnectionModalProps) {
+  const t = useT();
 
   const [name, setName] = useState(prefill?.name ?? connection?.name ?? '');
   const [protocol, setProtocol] = useState<Protocol>(prefill?.protocol ?? connection?.protocol ?? 'rdp');
@@ -273,11 +275,11 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
     ? library.filter((c) => allowedCredTypes.includes(c.type) && !c.shared).length
     : 0;
   const credentialProblem = credentialId && !selectedCred
-    ? 'The linked credential is no longer available — pick another or enter credentials manually.'
+    ? t('The linked credential is no longer available — pick another or enter credentials manually.')
     : selectedCred && !allowedCredTypes.includes(selectedCred.type)
-      ? `${protocol.toUpperCase()} connections can't use SSH key credentials.`
+      ? t('{protocol} connections can\'t use SSH key credentials.', { protocol: protocol.toUpperCase() })
       : selectedCred && isSharedConn && !selectedCred.shared
-        ? 'Shared connections can only use shared credentials.'
+        ? t('Shared connections can only use shared credentials.')
         : '';
 
   useEffect(() => {
@@ -422,7 +424,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         if (ftpsEnabled) body.skipCertValidation = skipCertValidation;
       }
       if (protocol === 'postgres' || protocol === 'mysql') {
-        if (!dbDatabase.trim()) { setError('Default Database is required for database connections'); setSaving(false); return; }
+        if (!dbDatabase.trim()) { setError(t('Default Database is required for database connections')); setSaving(false); return; }
         const dbCfg: Record<string, unknown> = { defaultDatabase: dbDatabase.trim() };
         if (dbSslMode !== 'disable') dbCfg.sslMode = dbSslMode;
         if (dbRowLimit.trim()) dbCfg.rowLimit = parseInt(dbRowLimit, 10);
@@ -435,7 +437,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           ? Number(vncCustomScale)
           : parseInt(vncScaleChoice, 10) || 100;
         if (!Number.isFinite(pct) || pct < 50 || pct > 400) {
-          setError('Remote display scale must be between 50% and 400%');
+          setError(t('Remote display scale must be between 50% and 400%'));
           setSaving(false);
           return;
         }
@@ -500,12 +502,12 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
       // that sits inside a folder already shared out — recipients won't actually see it.
       const warning = resultData.warning as { connectionId: string; connectionName: string } | undefined;
       if (warning) {
-        showToast(`"${warning.connectionName}" uses a private credential that won't be visible to this folder's recipients.`, 'error');
+        showToast(t('"{name}" uses a private credential that won\'t be visible to this folder\'s recipients.', { name: warning.connectionName }), 'error');
       }
 
       onSaved();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Save failed');
+      setError(err instanceof Error ? err.message : t('Save failed'));
     } finally {
       setSaving(false);
     }
@@ -531,12 +533,12 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         <form onSubmit={handleSubmit} className="flex flex-1 min-h-0">
           {/* Protocol sidebar */}
           <div className="w-44 flex-shrink-0 bg-surface border-r border-border rounded-l-lg py-3 overflow-y-auto">
-            <p className="px-3 mb-1 text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Protocol</p>
+            <p className="px-3 mb-1 text-[10px] font-semibold text-text-secondary uppercase tracking-wider">{t('Protocol')}</p>
             {PROTOCOL_CATEGORIES.map((cat) => (
               <div key={cat.id} className="mb-1">
                 <div className="flex items-center gap-1.5 px-3 py-1.5">
                   <span className="text-text-secondary">{cat.headerIcon}</span>
-                  <span className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">{cat.label}</span>
+                  <span className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">{t(cat.label)}</span>
                 </div>
                 {cat.protocols.filter((p) => p.id !== 'moonlight' || moonlightAvailable).map(({ id: p, label, icon }) => (
                   <button
@@ -564,20 +566,20 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2.5">
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Name</label>
+            <label className="block text-xs font-medium text-text-secondary mb-1">{t('Name')}</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="My Server"
+              placeholder={t('My Server')}
               className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
             />
           </div>
 
           <div className="flex gap-2">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-text-secondary mb-1">Host</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Host')}</label>
               <input
                 type="text"
                 value={host}
@@ -588,7 +590,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
               />
             </div>
             <div className="w-20">
-              <label className="block text-xs font-medium text-text-secondary mb-1">Port</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Port')}</label>
               <input
                 type="number"
                 value={port}
@@ -600,8 +602,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           </div>
 
           {protocol === 'moonlight' && (
-            <p className="text-xs text-text-secondary leading-relaxed">
-              Host is the Sunshine PC. Default port <span className="text-text-primary">47989</span> is the GameStream HTTP port.
+            <p className="text-xs text-text-secondary leading-relaxed">{t('Host is the Sunshine PC. Default port')} <span className="text-text-primary">47989</span> is the GameStream HTTP port.
               On first connect Gatwy shows a PIN to enter in the Sunshine web UI.
             </p>
           )}
@@ -609,14 +610,12 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           {protocol !== 'moonlight' && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-text-secondary">Credentials</label>
+                <label className="block text-xs font-medium text-text-secondary">{t('Credentials')}</label>
                 <button
                   type="button"
                   onClick={() => setCreateCredOpen(true)}
                   className="text-[11px] text-accent hover:underline font-medium"
-                >
-                  + New credential
-                </button>
+                >{t('+ New credential')}</button>
               </div>
               <CredentialPicker
                 pickableCreds={pickableCreds}
@@ -627,19 +626,14 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
               {credentialProblem ? (
                 <p className="text-[11px] text-red-400 mt-1 leading-tight">{credentialProblem}</p>
               ) : selectedCred ? (
-                <p className="text-[11px] text-text-secondary mt-1 leading-tight">
-                  Signs in as <span className="font-mono text-text-primary">{selectedCred.username || '(no username)'}</span>
-                  {' '}with {selectedCred.type === 'key' ? 'an SSH key' : selectedCred.hasPassword ? 'a saved password' : 'no password'}.
+                <p className="text-[11px] text-text-secondary mt-1 leading-tight">{t('Signs in as')} <span className="font-mono text-text-primary">{selectedCred.username || '(no username)'}</span>
+                  {' '}with {selectedCred.type === 'key' ? 'an SSH key' : selectedCred.hasPassword ? t('a saved password') : t('no password')}.
                   {' '}Manage in Settings → Credentials.
                 </p>
               ) : isSharedConn && library.some((c) => !c.shared && allowedCredTypes.includes(c.type)) ? (
-                <p className="text-[11px] text-text-secondary mt-1 leading-tight">
-                  Private credentials are hidden because this connection is shared.
-                </p>
+                <p className="text-[11px] text-text-secondary mt-1 leading-tight">{t('Private credentials are hidden because this connection is shared.')}</p>
               ) : hiddenPrivateCredCount > 0 ? (
-                <p className="text-[11px] text-text-secondary mt-1 leading-tight">
-                  Private credentials are hidden — this folder belongs to someone else, so only shared credentials can be used here.
-                </p>
+                <p className="text-[11px] text-text-secondary mt-1 leading-tight">{t('Private credentials are hidden — this folder belongs to someone else, so only shared credentials can be used here.')}</p>
               ) : null}
             </div>
           )}
@@ -659,23 +653,23 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           {protocol !== 'moonlight' && !credentialId && (
           <div className="flex gap-2">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-text-secondary mb-1">Username</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Username')}</label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="user"
+                placeholder={t('user')}
                 className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
               />
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-medium text-text-secondary mb-1">Password</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Password')}</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={protocol === 'ssh' && promptOnConnect}
-                placeholder={protocol === 'ssh' && promptOnConnect ? 'Prompted at connect time' : connection ? '(unchanged)' : ''}
+                placeholder={protocol === 'ssh' && promptOnConnect ? t('Prompted at connect time') : connection ? t('(unchanged)') : ''}
                 className={`w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent${protocol === 'ssh' && promptOnConnect ? ' opacity-40 cursor-not-allowed' : ''}`}
               />
             </div>
@@ -684,14 +678,13 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
 
           {protocol === 'ssh' && !credentialId && (
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">
-                Private Key <span className="font-normal">(optional, overrides password)</span>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Private Key')} <span className="font-normal">{t('(optional, overrides password)')}</span>
               </label>
               <textarea
                 value={privateKey}
                 onChange={(e) => setPrivateKey(e.target.value)}
                 rows={3}
-                placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+                placeholder={t('-----BEGIN OPENSSH PRIVATE KEY-----')}
                 className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent font-mono text-xs resize-none"
               />
             </div>
@@ -707,14 +700,14 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   onChange={(e) => setSaveToLibrary(e.target.checked)}
                   className="accent-accent"
                 />
-                <span className="text-xs text-text-secondary">Save to credential library</span>
+                <span className="text-xs text-text-secondary">{t('Save to credential library')}</span>
               </label>
               {saveToLibrary && (
                 <input
                   type="text"
                   value={libraryName}
                   onChange={(e) => setLibraryName(e.target.value)}
-                  placeholder={`${username || 'credential'}@${host || 'host'}`}
+                  placeholder={`${username || t('credential')}@${host || t('host')}`}
                   className="flex-1 min-w-0 px-2 py-1 bg-surface border border-border rounded text-xs text-text-primary focus:outline-hidden focus:ring-1 focus:ring-accent"
                 />
               )}
@@ -738,11 +731,11 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                 <div className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-transform ${promptOnConnect ? 'left-[16px]' : 'left-[2px]'}`} />
               </div>
               <div className="flex-1">
-                <span className="text-xs font-medium text-text-primary">Prompt for password on connect</span>
+                <span className="text-xs font-medium text-text-primary">{t('Prompt for password on connect')}</span>
                 <p className="text-[11px] text-text-secondary mt-0.5 leading-tight">
                   {promptOnConnect
-                    ? 'Password will be requested each time a session opens — suitable for 2FA or one-time passwords.'
-                    : 'Use a stored password or private key for authentication.'}
+                    ? t('Password will be requested each time a session opens — suitable for 2FA or one-time passwords.')
+                    : t('Use a stored password or private key for authentication.')}
                 </p>
               </div>
             </div>
@@ -750,7 +743,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
 
           {protocol === 'ftp' && (
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">FTPS (FTP over TLS)</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('FTPS (FTP over TLS)')}</label>
               <div
                 className={`flex items-center gap-2.5 px-3 py-2 rounded border cursor-pointer transition-colors ${
                   ftpsEnabled ? 'border-green-500/40 bg-green-500/5' : 'border-border bg-surface hover:bg-surface-hover'
@@ -762,12 +755,12 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                 </div>
                 <div className="flex-1">
                   <span className="text-xs font-medium text-text-primary">
-                    {ftpsEnabled ? 'FTPS enabled' : 'Plain FTP (unencrypted)'}
+                    {ftpsEnabled ? t('FTPS enabled') : t('Plain FTP (unencrypted)')}
                   </span>
                   <p className="text-[11px] text-text-secondary mt-0.5 leading-tight">
                     {ftpsEnabled
-                      ? 'Control and data channels are encrypted with TLS.'
-                      : 'Credentials and data are sent in clear text — use FTPS when possible.'}
+                      ? t('Control and data channels are encrypted with TLS.')
+                      : t('Credentials and data are sent in clear text — use FTPS when possible.')}
                   </p>
                 </div>
               </div>
@@ -776,7 +769,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
 
           {(protocol === 'rdp' || (protocol === 'ftp' && ftpsEnabled)) && (
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">TLS Certificate</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('TLS Certificate')}</label>
               <div
                 className={`flex items-center gap-2.5 px-3 py-2 rounded border cursor-pointer transition-colors ${
                   skipCertValidation
@@ -790,19 +783,19 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                 </div>
                 <div className="flex-1">
                   <span className="text-xs font-medium text-text-primary">
-                    {skipCertValidation ? 'Certificate validation disabled' : 'Certificate validation enabled'}
+                    {skipCertValidation ? t('Certificate validation disabled') : t('Certificate validation enabled')}
                   </span>
                   <p className="text-[11px] text-text-secondary mt-0.5 leading-tight">
                     {skipCertValidation
-                      ? 'Accepts any certificate — suitable for self-signed certs in trusted networks.'
-                      : 'Only connects if the server has a valid, trusted TLS certificate.'}
+                      ? t('Accepts any certificate — suitable for self-signed certs in trusted networks.')
+                      : t('Only connects if the server has a valid, trusted TLS certificate.')}
                   </p>
                 </div>
                 {skipCertValidation && (
-                  <span className="text-amber-400 text-sm" title="Certificate validation is off">⚠</span>
+                  <span className="text-amber-400 text-sm" title={t('Certificate validation is off')}>⚠</span>
                 )}
                 {!skipCertValidation && (
-                  <span className="text-green-400 text-sm" title="Certificate validation is on">🔒</span>
+                  <span className="text-green-400 text-sm" title={t('Certificate validation is on')}>🔒</span>
                 )}
               </div>
             </div>
@@ -810,38 +803,37 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
 
           {protocol === 'ssh' && (
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">
-                Port Forwards <span className="font-normal">(local→remote)</span>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Port Forwards')} <span className="font-normal">{t('(local→remote)')}</span>
               </label>
               <div className="space-y-1">
-                {tunnels.map((t) => (
-                  <div key={t.id} className="flex gap-1 items-center">
+                {tunnels.map((fwd) => (
+                  <div key={fwd.id} className="flex gap-1 items-center">
                     <input
                       type="number"
-                      placeholder="Local"
-                      value={t.localPort}
-                      onChange={(e) => setTunnels((prev) => prev.map((x) => x.id === t.id ? { ...x, localPort: e.target.value } : x))}
+                      placeholder={t('Local')}
+                      value={fwd.localPort}
+                      onChange={(e) => setTunnels((prev) => prev.map((x) => x.id === fwd.id ? { ...x, localPort: e.target.value } : x))}
                       className="w-16 px-2 py-1 bg-surface border border-border rounded text-text-primary text-xs focus:outline-hidden focus:ring-1 focus:ring-accent"
                     />
                     <span className="text-text-secondary text-xs">→</span>
                     <input
                       type="text"
-                      placeholder="Remote host"
-                      value={t.remoteHost}
-                      onChange={(e) => setTunnels((prev) => prev.map((x) => x.id === t.id ? { ...x, remoteHost: e.target.value } : x))}
+                      placeholder={t('Remote host')}
+                      value={fwd.remoteHost}
+                      onChange={(e) => setTunnels((prev) => prev.map((x) => x.id === fwd.id ? { ...x, remoteHost: e.target.value } : x))}
                       className="flex-1 px-2 py-1 bg-surface border border-border rounded text-text-primary text-xs focus:outline-hidden focus:ring-1 focus:ring-accent"
                     />
                     <span className="text-text-secondary text-xs">:</span>
                     <input
                       type="number"
-                      placeholder="Port"
-                      value={t.remotePort}
-                      onChange={(e) => setTunnels((prev) => prev.map((x) => x.id === t.id ? { ...x, remotePort: e.target.value } : x))}
+                      placeholder={t('Port')}
+                      value={fwd.remotePort}
+                      onChange={(e) => setTunnels((prev) => prev.map((x) => x.id === fwd.id ? { ...x, remotePort: e.target.value } : x))}
                       className="w-14 px-2 py-1 bg-surface border border-border rounded text-text-primary text-xs focus:outline-hidden focus:ring-1 focus:ring-accent"
                     />
                     <button
                       type="button"
-                      onClick={() => setTunnels((prev) => prev.filter((x) => x.id !== t.id))}
+                      onClick={() => setTunnels((prev) => prev.filter((x) => x.id !== fwd.id))}
                       className="p-1 text-text-secondary hover:text-red-400"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -854,9 +846,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   type="button"
                   onClick={() => setTunnels((prev) => [...prev, { id: crypto.randomUUID(), localPort: '', remoteHost: '', remotePort: '' }])}
                   className="text-xs text-accent hover:text-accent-hover"
-                >
-                  + Add tunnel
-                </button>
+                >{t('+ Add tunnel')}</button>
               </div>
             </div>
           )}
@@ -864,7 +854,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           {/* Folder selector + Tags, merged into one row to save space */}
           <div className="flex gap-3">
             <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-text-secondary mb-1">Folder</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Folder')}</label>
               {showNewFolder ? (
                 <div className="flex gap-1">
                   <input
@@ -876,7 +866,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                       if (e.key === 'Enter') { e.preventDefault(); handleCreateFolder(); }
                       if (e.key === 'Escape') { setShowNewFolder(false); setNewFolderName(''); }
                     }}
-                    placeholder="Folder name"
+                    placeholder={t('Folder name')}
                     className="flex-1 min-w-0 px-2 py-1.5 text-sm bg-surface border border-border rounded text-text-primary focus:outline-hidden focus:ring-1 focus:ring-accent"
                   />
                   <button
@@ -900,7 +890,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   onChange={(e) => setGroupId(e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
                 >
-                  <option value="">No Folder</option>
+                  <option value="">{t('No Folder')}</option>
                   {localGroups.map((g) => (
                     <option key={g.id} value={g.id}>{g.name}</option>
                   ))}
@@ -912,14 +902,12 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   type="button"
                   onClick={() => setShowNewFolder(true)}
                   className="mt-1 text-xs text-accent hover:text-accent-hover"
-                >
-                  + Create new folder
-                </button>
+                >{t('+ Create new folder')}</button>
               )}
             </div>
 
             <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-text-secondary mb-1">Tags</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Tags')}</label>
               <input
                 type="text"
                 value={tagInput}
@@ -934,7 +922,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                     setTags(tags.slice(0, -1));
                   }
                 }}
-                placeholder="Type and press Enter to add tags..."
+                placeholder={t('Type and press Enter to add tags...')}
                 className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
               />
               {tags.length > 0 && (
@@ -959,27 +947,25 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           {protocol === 'smb' && (
             <div className="flex gap-2">
               <div className="flex-1">
-                <label className="block text-xs font-medium text-text-secondary mb-1">
-                  Share <span className="font-normal text-xs">(e.g. <code className="font-mono">Documents</code>)</span>
+                <label className="block text-xs font-medium text-text-secondary mb-1">{t('Share')} <span className="font-normal text-xs">(e.g. <code className="font-mono">{t('Documents')}</code>)</span>
                 </label>
                 <input
                   type="text"
                   value={smbShare}
                   onChange={(e) => setSmbShare(e.target.value)}
-                  placeholder="share"
+                  placeholder={t('share')}
                   required
                   className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent font-mono"
                 />
               </div>
               <div className="flex-1">
-                <label className="block text-xs font-medium text-text-secondary mb-1">
-                  Domain <span className="font-normal text-xs">(optional)</span>
+                <label className="block text-xs font-medium text-text-secondary mb-1">{t('Domain')} <span className="font-normal text-xs">{t('(optional)')}</span>
                 </label>
                 <input
                   type="text"
                   value={smbDomain}
                   onChange={(e) => setSmbDomain(e.target.value)}
-                  placeholder="WORKGROUP"
+                  placeholder={t('WORKGROUP')}
                   className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent font-mono"
                 />
               </div>
@@ -988,7 +974,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
 
           {protocol === 'vnc' && (
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">Remote display scale</label>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Remote display scale')}</label>
               <div className="flex gap-2">
                 <select
                   value={vncScaleChoice}
@@ -1000,7 +986,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                       {pct === 100 ? '100% (default)' : `${pct}%`}
                     </option>
                   ))}
-                  <option value="custom">Custom</option>
+                  <option value="custom">{t('Custom')}</option>
                 </select>
                 {vncScaleChoice === 'custom' && (
                   <div className="relative w-1/2">
@@ -1017,17 +1003,14 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   </div>
                 )}
               </div>
-              <p className="text-[11px] text-text-secondary mt-1 leading-tight">
-                Match the scaling set on the remote desktop. Use this if the mouse is not lined up with what you see.
-              </p>
+              <p className="text-[11px] text-text-secondary mt-1 leading-tight">{t('Match the scaling set on the remote desktop. Use this if the mouse is not lined up with what you see.')}</p>
             </div>
           )}
 
           {(protocol === 'postgres' || protocol === 'mysql') && (
             <div className="space-y-2.5">
               <div>
-                <label className="block text-xs font-medium text-text-secondary mb-1">
-                  Default Database <span className="text-red-400">*</span>
+                <label className="block text-xs font-medium text-text-secondary mb-1">{t('Default Database')} <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -1040,20 +1023,20 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
               </div>
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-text-secondary mb-1">SSL Mode</label>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">{t('SSL Mode')}</label>
                   <select
                     value={dbSslMode}
                     onChange={(e) => setDbSslMode(e.target.value as typeof dbSslMode)}
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
                   >
-                    <option value="disable">Disable</option>
-                    <option value="require">Require</option>
-                    <option value="verify-ca">Verify CA</option>
-                    <option value="verify-full">Verify Full</option>
+                    <option value="disable">{t('Disable')}</option>
+                    <option value="require">{t('Require')}</option>
+                    <option value="verify-ca">{t('Verify CA')}</option>
+                    <option value="verify-full">{t('Verify Full')}</option>
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-text-secondary mb-1">Row Limit <span className="font-normal">(default 1000)</span></label>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">{t('Row Limit')} <span className="font-normal">{t('(default 1000)')}</span></label>
                   <input
                     type="number"
                     value={dbRowLimit}
@@ -1066,7 +1049,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
               </div>
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-text-secondary mb-1">Query Timeout ms <span className="font-normal">(default 30000)</span></label>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">{t('Query Timeout ms')} <span className="font-normal">{t('(default 30000)')}</span></label>
                   <input
                     type="number"
                     value={dbQueryTimeout}
@@ -1077,7 +1060,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   />
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-text-secondary mb-1">Idle Timeout min <span className="font-normal">(default 10)</span></label>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">{t('Idle Timeout min')} <span className="font-normal">{t('(default 10)')}</span></label>
                   <input
                     type="number"
                     value={dbIdleTimeout}
@@ -1099,9 +1082,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
               className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-text-secondary hover:bg-surface-hover"
             >
               <span className="flex items-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                Sharing
-              </span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>{t('Sharing')}</span>
               <span className="flex items-center gap-1.5">
                 {(shared || selectedShareRoles.length > 0 || selectedShareUsers.length > 0) && (
                   <span className="px-1.5 py-0.5 bg-accent/15 text-accent rounded text-[10px]">
@@ -1127,14 +1108,14 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   >
                     <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${shared ? 'translate-x-4' : 'translate-x-0.5'}`} />
                   </button>
-                  <span className="text-xs text-text-secondary">Share with all users</span>
+                  <span className="text-xs text-text-secondary">{t('Share with all users')}</span>
                 </div>
 
                 {!shared && (
                   <>
                     {/* Share with roles */}
                     <div>
-                      <label className="block text-[10px] font-medium text-text-secondary mb-1">Share with roles</label>
+                      <label className="block text-[10px] font-medium text-text-secondary mb-1">{t('Share with roles')}</label>
                       <div className="space-y-1">
                         {shareRoles.map(r => (
                           <label key={r.id} className="flex items-center gap-2 cursor-pointer">
@@ -1154,7 +1135,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
 
                     {/* Share with users */}
                     <div>
-                      <label className="block text-[10px] font-medium text-text-secondary mb-1">Share with users</label>
+                      <label className="block text-[10px] font-medium text-text-secondary mb-1">{t('Share with users')}</label>
                       <div className="space-y-1 max-h-32 overflow-y-auto">
                         {shareUsers.map(u => (
                           <label key={u.id} className="flex items-center gap-2 cursor-pointer">
@@ -1184,15 +1165,13 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
               type="button"
               onClick={onClose}
               className="flex-1 py-1.5 text-sm border border-border rounded text-text-secondary hover:bg-surface-hover"
-            >
-              Cancel
-            </button>
+            >{t('Cancel')}</button>
             <button
               type="submit"
               disabled={saving}
               className="flex-1 py-1.5 text-sm bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50 font-medium"
             >
-              {saving ? 'Saving...' : connection ? 'Update' : 'Create'}
+              {saving ? t('Saving...') : connection ? t('Update') : t('Create')}
             </button>
           </div>
             </div>

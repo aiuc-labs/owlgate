@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type React from 'react';
 import { showToast } from '../../../hooks/useToast';
+import { useT } from '../../../i18n';
 
 interface ChannelData {
   id: string;
@@ -107,6 +108,7 @@ function ProviderCard({
   onSaved: () => void;
   children: (cfg: Record<string, string>, setCfg: (k: string, v: string) => void) => React.ReactNode;
 }) {
+  const t = useT();
   const [enabled, setEnabled] = useState(channel.enabled);
   const [cfg, setCfgState] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(channel.config).map(([k, v]) => [k, String(v)])),
@@ -125,7 +127,7 @@ function ProviderCard({
       body: JSON.stringify({ enabled, config: cfg }),
     });
     setSaving(false);
-    showToast(ok ? 'Saved.' : (data.error ?? 'Save failed'), ok ? 'success' : 'error');
+    showToast(ok ? t('Saved.') : (data.error ?? t('Save failed')), ok ? 'success' : 'error');
     if (ok) onSaved();
   }
 
@@ -140,7 +142,7 @@ function ProviderCard({
       body: JSON.stringify(overrides),
     });
     setTesting(false);
-    showToast(ok ? 'Test message sent!' : (data.error ?? 'Test failed'), ok ? 'success' : 'error');
+    showToast(ok ? t('Test message sent!') : (data.error ?? 'Test failed'), ok ? 'success' : 'error');
   }
 
   return (
@@ -153,7 +155,7 @@ function ProviderCard({
           {CHANNEL_LOGOS[channelId] ?? null}
           <span className="text-sm font-medium text-text-primary">{title}</span>
           <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${enabled ? 'bg-green-500/15 text-green-500' : 'bg-surface-hover text-text-secondary'}`}>
-            {enabled ? 'Enabled' : 'Disabled'}
+            {enabled ? t('Enabled') : t('Disabled')}
           </span>
         </div>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -166,7 +168,7 @@ function ProviderCard({
         <div className="p-4 space-y-4 border-t border-border">
           <div className="flex items-center gap-3">
             <Toggle checked={enabled} onChange={setEnabled} />
-            <span className="text-sm text-text-secondary">Enable this channel</span>
+            <span className="text-sm text-text-secondary">{t('Enable this channel')}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -179,14 +181,14 @@ function ProviderCard({
               disabled={saving}
               className="px-3 py-1.5 text-sm bg-accent hover:bg-accent-hover text-white rounded disabled:opacity-50 transition-colors"
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('Saving…') : t('Save')}
             </button>
             <button
               onClick={test}
               disabled={testing || !enabled}
               className="px-3 py-1.5 text-sm border border-border rounded hover:bg-surface-hover text-text-primary disabled:opacity-50 transition-colors"
             >
-              {testing ? 'Sending…' : 'Test'}
+              {testing ? t('Sending…') : t('Test')}
             </button>
           </div>
         </div>
@@ -198,6 +200,7 @@ function ProviderCard({
 // ─── Main Tab ─────────────────────────────────────────────────────────────────
 
 export function NotifConfigTab() {
+  const t = useT();
   const [channels, setChannels] = useState<ChannelData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -209,7 +212,7 @@ export function NotifConfigTab() {
 
   useEffect(() => { void load(); }, [load]);
 
-  if (loading) return <p className="text-sm text-text-secondary">Loading…</p>;
+  if (loading) return <p className="text-sm text-text-secondary">{t('Loading…')}</p>;
 
   const ch = (id: string): ChannelData =>
     channels.find((c) => c.id === id) ?? { id, enabled: false, config: {} };
@@ -217,25 +220,25 @@ export function NotifConfigTab() {
   return (
     <div className="space-y-3">
       {/* SMTP */}
-      <ProviderCard title="Email (SMTP)" channelId="smtp" channel={ch('smtp')} onSaved={load}>
+      <ProviderCard title={t('Email (SMTP)')} channelId="smtp" channel={ch('smtp')} onSaved={load}>
         {(cfg, set) => (<>
-          <Field label="Host" name="smtp_host" value={cfg.smtp_host ?? ''} onChange={(v) => set('smtp_host', v)} placeholder="smtp.example.com" />
-          <Field label="Port" name="smtp_port" value={cfg.smtp_port ?? '587'} onChange={(v) => set('smtp_port', v)} placeholder="587" />
-          <Field label="Username" name="smtp_user" value={cfg.smtp_user ?? ''} onChange={(v) => set('smtp_user', v)} />
-          <Field label="Password" name="smtp_password" type="password" value={cfg.smtp_password ?? ''} onChange={(v) => set('smtp_password', v)} />
-          <Field label="From address" name="smtp_from" value={cfg.smtp_from ?? ''} onChange={(v) => set('smtp_from', v)} placeholder="alerts@example.com" />
+          <Field label={t('Host')} name="smtp_host" value={cfg.smtp_host ?? ''} onChange={(v) => set('smtp_host', v)} placeholder={t('smtp.example.com')} />
+          <Field label={t('Port')} name="smtp_port" value={cfg.smtp_port ?? '587'} onChange={(v) => set('smtp_port', v)} placeholder="587" />
+          <Field label={t('Username')} name="smtp_user" value={cfg.smtp_user ?? ''} onChange={(v) => set('smtp_user', v)} />
+          <Field label={t('Password')} name="smtp_password" type="password" value={cfg.smtp_password ?? ''} onChange={(v) => set('smtp_password', v)} />
+          <Field label={t('From address')} name="smtp_from" value={cfg.smtp_from ?? ''} onChange={(v) => set('smtp_from', v)} placeholder={t('alerts@example.com')} />
           <div className="flex items-center gap-2 col-span-full">
             <input type="checkbox" id="smtp_secure" checked={cfg.smtp_secure === 'true'} onChange={(e) => set('smtp_secure', String(e.target.checked))} className="accent-accent" />
-            <label htmlFor="smtp_secure" className="text-xs text-text-secondary">Use TLS (port 465)</label>
+            <label htmlFor="smtp_secure" className="text-xs text-text-secondary">{t('Use TLS (port 465)')}</label>
           </div>
           <div className="col-span-full space-y-1">
-            <label className="block text-xs font-medium text-text-secondary">Default subject template</label>
+            <label className="block text-xs font-medium text-text-secondary">{t('Default subject template')}</label>
             <input type="text" value={cfg.smtp_default_subject ?? '{{severity}} [{{app_name}}] {{rule}} — {{event}}'} onChange={(e) => set('smtp_default_subject', e.target.value)}
               className="w-full px-3 py-1.5 text-sm rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent" />
             <p className="text-[11px] text-text-secondary/70">Variables: {'{{severity}} {{app_name}} {{event}} {{user}} {{ip}} {{timestamp}} {{rule}} {{target}} {{details}}'}</p>
           </div>
           <div className="col-span-full space-y-1">
-            <label className="block text-xs font-medium text-text-secondary">Default body template</label>
+            <label className="block text-xs font-medium text-text-secondary">{t('Default body template')}</label>
             <textarea rows={5} value={cfg.smtp_default_body ?? '{{severity}} [{{app_name}}] Security Alert\n━━━━━━━━━━━━━━━━━━━━━\nRule:      {{rule}}\nEvent:     {{event}}\nUser:      {{user}}\nIP:        {{ip}}\nTarget:    {{target}}\nTime:      {{timestamp}}\n━━━━━━━━━━━━━━━━━━━━━\nThis is an automated alert from {{app_name}}.'}
               onChange={(e) => set('smtp_default_body', e.target.value)}
               className="w-full px-3 py-1.5 text-sm rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent resize-none" />
@@ -244,12 +247,12 @@ export function NotifConfigTab() {
       </ProviderCard>
 
       {/* Telegram */}
-      <ProviderCard title="Telegram" channelId="telegram" channel={ch('telegram')} onSaved={load}>
+      <ProviderCard title={t('Telegram')} channelId="telegram" channel={ch('telegram')} onSaved={load}>
         {(cfg, set) => (<>
-          <Field label="Bot Token" name="telegram_bot_token" type="password" value={cfg.telegram_bot_token ?? ''} onChange={(v) => set('telegram_bot_token', v)} placeholder="123456:ABC-DEF…" />
-          <Field label="Default Chat ID" name="telegram_chat_id" value={cfg.telegram_chat_id ?? ''} onChange={(v) => set('telegram_chat_id', v)} placeholder="-1001234567890" />
+          <Field label={t('Bot Token')} name="telegram_bot_token" type="password" value={cfg.telegram_bot_token ?? ''} onChange={(v) => set('telegram_bot_token', v)} placeholder={t('123456:ABC-DEF…')} />
+          <Field label={t('Default Chat ID')} name="telegram_chat_id" value={cfg.telegram_chat_id ?? ''} onChange={(v) => set('telegram_chat_id', v)} placeholder="-1001234567890" />
           <div className="col-span-full space-y-1">
-            <label className="block text-xs font-medium text-text-secondary">Default message template (Markdown)</label>
+            <label className="block text-xs font-medium text-text-secondary">{t('Default message template (Markdown)')}</label>
             <textarea rows={5} value={cfg.telegram_default_template ?? '{{severity}} *[{{app_name}}]* {{rule}}\n`{{event}}`\n\n👤 User: `{{user}}`\n🌐 IP: `{{ip}}`\n🎯 Target: `{{target}}`\n🕐 Time: `{{timestamp}}`\n\n_Automated alert from {{app_name}}_'}
               onChange={(e) => set('telegram_default_template', e.target.value)}
               className="w-full px-3 py-1.5 text-sm rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent resize-none font-mono text-xs" />
@@ -259,13 +262,13 @@ export function NotifConfigTab() {
       </ProviderCard>
 
       {/* Slack */}
-      <ProviderCard title="Slack" channelId="slack" channel={ch('slack')} onSaved={load}>
+      <ProviderCard title={t('Slack')} channelId="slack" channel={ch('slack')} onSaved={load}>
         {(cfg, set) => (<>
           <div className="col-span-full">
-            <Field label="Incoming Webhook URL" name="slack_webhook_url" type="password" value={cfg.slack_webhook_url ?? ''} onChange={(v) => set('slack_webhook_url', v)} placeholder="https://hooks.slack.com/services/…" />
+            <Field label={t('Incoming Webhook URL')} name="slack_webhook_url" type="password" value={cfg.slack_webhook_url ?? ''} onChange={(v) => set('slack_webhook_url', v)} placeholder={t('https://hooks.slack.com/services/…')} />
           </div>
           <div className="col-span-full space-y-1">
-            <label className="block text-xs font-medium text-text-secondary">Default message template</label>
+            <label className="block text-xs font-medium text-text-secondary">{t('Default message template')}</label>
             <textarea rows={4} value={cfg.slack_default_template ?? '{{severity}} *[{{app_name}}]* {{rule}}\n*Event:* `{{event}}` | *User:* `{{user}}` | *IP:* `{{ip}}`\n*Target:* `{{target}}` | *Time:* `{{timestamp}}`\n_Automated alert from {{app_name}}_'}
               onChange={(e) => set('slack_default_template', e.target.value)}
               className="w-full px-3 py-1.5 text-sm rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent resize-none font-mono text-xs" />
@@ -275,15 +278,15 @@ export function NotifConfigTab() {
       </ProviderCard>
 
       {/* Webhook */}
-      <ProviderCard title="Webhook (HTTP)" channelId="webhook" channel={ch('webhook')} onSaved={load}>
+      <ProviderCard title={t('Webhook (HTTP)')} channelId="webhook" channel={ch('webhook')} onSaved={load}>
         {(cfg, set) => (<>
           <div className="col-span-full">
-            <Field label="URL" name="webhook_url" value={cfg.webhook_url ?? ''} onChange={(v) => set('webhook_url', v)} placeholder="https://your-server.com/webhook" />
+            <Field label={t('URL')} name="webhook_url" value={cfg.webhook_url ?? ''} onChange={(v) => set('webhook_url', v)} placeholder={t('https://your-server.com/webhook')} />
           </div>
-          <Field label="Method" name="webhook_method" value={cfg.webhook_method ?? 'POST'} onChange={(v) => set('webhook_method', v)} placeholder="POST" />
-          <Field label="Custom Headers (JSON)" name="webhook_headers" value={cfg.webhook_headers ?? ''} onChange={(v) => set('webhook_headers', v)} placeholder='{"X-Token":"secret"}' />
+          <Field label={t('Method')} name="webhook_method" value={cfg.webhook_method ?? 'POST'} onChange={(v) => set('webhook_method', v)} placeholder={t('POST')} />
+          <Field label={t('Custom Headers (JSON)')} name="webhook_headers" value={cfg.webhook_headers ?? ''} onChange={(v) => set('webhook_headers', v)} placeholder='{"X-Token":"secret"}' />
           <div className="col-span-full space-y-1">
-            <label className="block text-xs font-medium text-text-secondary">Body template (leave empty for JSON payload)</label>
+            <label className="block text-xs font-medium text-text-secondary">{t('Body template (leave empty for JSON payload)')}</label>
             <textarea rows={3} value={cfg.webhook_default_template ?? ''}
               onChange={(e) => set('webhook_default_template', e.target.value)}
               className="w-full px-3 py-1.5 text-sm rounded border border-border bg-surface text-text-primary focus:outline-none focus:border-accent resize-none font-mono text-xs"

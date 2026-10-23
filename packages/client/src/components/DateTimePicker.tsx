@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useT } from '../i18n';
 
 interface DateTimePickerProps {
   value: string;
@@ -24,6 +25,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 
 export function DateTimePicker({ value, onChange, className = '', placeholder, label, align = 'left' }: DateTimePickerProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -123,7 +125,7 @@ export function DateTimePicker({ value, onChange, className = '', placeholder, l
         type="text"
         readOnly
         value={displayValue}
-        placeholder={placeholder ?? 'Select date & time'}
+        placeholder={placeholder ?? t('Select date & time')}
         onClick={() => setOpen(!open)}
         className={`cursor-pointer ${className}`}
       />
@@ -134,7 +136,7 @@ export function DateTimePicker({ value, onChange, className = '', placeholder, l
             <button type="button" onClick={prevMonth} className="p-1 rounded hover:bg-surface-hover text-text-secondary">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
-            <span className="text-sm font-medium text-text-primary">{MONTHS[viewMonth]} {viewYear}</span>
+            <span className="text-sm font-medium text-text-primary">{t(MONTHS[viewMonth])} {viewYear}</span>
             <button type="button" onClick={nextMonth} className="p-1 rounded hover:bg-surface-hover text-text-secondary">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
             </button>
@@ -143,7 +145,7 @@ export function DateTimePicker({ value, onChange, className = '', placeholder, l
           {/* Day headers */}
           <div className="grid grid-cols-7 text-center mb-1">
             {DAYS.map((d) => (
-              <span key={d} className="text-[10px] font-medium text-text-secondary/60">{d}</span>
+              <span key={d} className="text-[10px] font-medium text-text-secondary/60">{t(d)}</span>
             ))}
           </div>
 
@@ -204,16 +206,12 @@ export function DateTimePicker({ value, onChange, className = '', placeholder, l
               type="button"
               onClick={handleToday}
               className="px-2 py-1 text-xs text-accent hover:text-accent-hover hover:bg-surface-hover rounded font-medium"
-            >
-              Today
-            </button>
+            >{t('Today')}</button>
             <button
               type="button"
               onClick={handleClear}
               className="px-2 py-1 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover rounded"
-            >
-              Clear
-            </button>
+            >{t('Clear')}</button>
           </div>
         </div>
       )}

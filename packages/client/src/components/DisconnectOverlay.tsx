@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSettings } from '../hooks/useSettings';
+import { useT } from '../i18n';
 
 const AUTO_CLOSE_SECONDS = 15;
 
@@ -11,6 +12,7 @@ interface DisconnectOverlayProps {
 }
 
 export function DisconnectOverlay({ show, message, onExit, onReconnect }: DisconnectOverlayProps) {
+  const t = useT();
   const { settings } = useSettings();
   const autoCloseEnabled = settings['session.auto_close_disconnected_enabled'] !== 'false';
   const [countdown, setCountdown] = useState(AUTO_CLOSE_SECONDS);
@@ -46,7 +48,7 @@ export function DisconnectOverlay({ show, message, onExit, onReconnect }: Discon
           </svg>
         </div>
         <div className="text-center">
-          <h3 className="text-text-primary font-semibold">Session Disconnected</h3>
+          <h3 className="text-text-primary font-semibold">{t('Session Disconnected')}</h3>
           {message && (
             <p className="text-text-secondary text-xs mt-1 break-words max-w-xs">{message}</p>
           )}
@@ -70,19 +72,15 @@ export function DisconnectOverlay({ show, message, onExit, onReconnect }: Discon
                 {countdown}
               </span>
             </div>
-            <p className="text-xs text-text-secondary">Closing tab automatically</p>
+            <p className="text-xs text-text-secondary">{t('Closing tab automatically')}</p>
           </div>
         )}
 
         <div className="flex gap-3 w-full">
           <button onClick={onExit}
-            className="flex-1 py-2 px-3 text-sm border border-border rounded-lg hover:bg-surface-hover text-text-secondary transition-colors">
-            Close now
-          </button>
+            className="flex-1 py-2 px-3 text-sm border border-border rounded-lg hover:bg-surface-hover text-text-secondary transition-colors">{t('Close now')}</button>
           <button onClick={onReconnect}
-            className="flex-1 py-2 px-3 text-sm bg-accent text-white rounded-lg hover:bg-accent-hover font-medium transition-colors">
-            Reconnect
-          </button>
+            className="flex-1 py-2 px-3 text-sm bg-accent text-white rounded-lg hover:bg-accent-hover font-medium transition-colors">{t('Reconnect')}</button>
         </div>
       </div>
     </div>

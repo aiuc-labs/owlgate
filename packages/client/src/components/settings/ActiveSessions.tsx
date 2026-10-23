@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
+import { useT } from '../../i18n';
 
 interface ActiveSessionRow {
   id: string;
@@ -22,6 +23,7 @@ function formatDuration(ms: number): string {
 }
 
 export function ActiveSessions() {
+  const t = useT();
   const { user } = useAuth();
   const canDisconnect = !!user?.permissions.includes('sessions.disconnect');
   const [sessions, setSessions] = useState<ActiveSessionRow[]>([]);
@@ -52,13 +54,13 @@ export function ActiveSessions() {
           clearInterval(timer);
           clearInterval(tick);
           if (!cancelled) { setSessions([]); setStopped(true); }
-          throw new Error(res.status === 401 ? 'Session expired. Sign in again.' : 'You no longer have permission to view active sessions.');
+          throw new Error(res.status === 401 ? t('Session expired. Sign in again.') : t('You no longer have permission to view active sessions.'));
         }
-        if (!res.ok) throw new Error('Failed to load active sessions');
+        if (!res.ok) throw new Error(t('Failed to load active sessions'));
         const d = await res.json() as { sessions: ActiveSessionRow[] };
         if (!cancelled) { setSessions(d.sessions); setFetchedAt(Date.now()); setError(''); }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load active sessions');
+        if (!cancelled) setError(e instanceof Error ? e.message : t('Failed to load active sessions'));
       }
       inFlight = false;
       if (!cancelled) setLoading(false);
@@ -81,7 +83,7 @@ export function ActiveSessions() {
       if (!res.ok && res.status !== 404) throw new Error(data.error || `Server error (${res.status})`);
       setSessions((prev) => prev.filter((x) => x.id !== id));
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Failed to disconnect the session');
+      setActionError(e instanceof Error ? e.message : t('Failed to disconnect the session'));
     }
     setBusyId(null);
     setConfirmingId(null);
@@ -90,15 +92,15 @@ export function ActiveSessions() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-text-primary">Active Sessions</h2>
+        <h2 className="text-base font-semibold text-text-primary">{t('Active Sessions')}</h2>
         {!stopped && <span className="text-xs text-text-secondary">Refreshes every {POLL_MS / 1000}s</span>}
       </div>
 
       {error && <p className="text-sm text-red-500">{error}</p>}
       {actionError && <p className="text-sm text-red-500">{actionError}</p>}
-      {loading && <p className="text-text-secondary text-sm">Loading active sessions...</p>}
+      {loading && <p className="text-text-secondary text-sm">{t('Loading active sessions...')}</p>}
       {!loading && !error && !stopped && sessions.length === 0 && (
-        <p className="text-text-secondary text-sm">No active sessions.</p>
+        <p className="text-text-secondary text-sm">{t('No active sessions.')}</p>
       )}
 
       {sessions.length > 0 && (
@@ -110,12 +112,12 @@ export function ActiveSessions() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-text-secondary">
-                  <th className="pb-2 pr-4 font-medium">User</th>
-                  <th className="pb-2 pr-4 font-medium">Connection</th>
-                  <th className="pb-2 pr-4 font-medium">Protocol</th>
-                  <th className="pb-2 pr-4 font-medium">Duration</th>
-                  <th className="pb-2 pr-4 font-medium">Status</th>
-                  {canDisconnect && <th className="pb-2 font-medium">Action</th>}
+                  <th className="pb-2 pr-4 font-medium">{t('User')}</th>
+                  <th className="pb-2 pr-4 font-medium">{t('Connection')}</th>
+                  <th className="pb-2 pr-4 font-medium">{t('Protocol')}</th>
+                  <th className="pb-2 pr-4 font-medium">{t('Duration')}</th>
+                  <th className="pb-2 pr-4 font-medium">{t('Status')}</th>
+                  {canDisconnect && <th className="pb-2 font-medium">{t('Action')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -131,14 +133,12 @@ export function ActiveSessions() {
                     <td className="py-2 pr-4 text-xs text-text-secondary">{formatDuration(s.durationMs + Math.max(0, now - fetchedAt))}</td>
                     <td className="py-2 pr-4">
                       {s.status === 'connected' ? (
-                        <span className="px-1.5 py-0.5 rounded text-xs bg-accent/10 text-accent border border-accent/20">Connected</span>
+                        <span className="px-1.5 py-0.5 rounded text-xs bg-accent/10 text-accent border border-accent/20">{t('Connected')}</span>
                       ) : (
                         <span
                           className="px-1.5 py-0.5 rounded text-xs bg-surface-hover text-text-secondary border border-border"
-                          title="The browser disconnected. The session stays open for a short time waiting for a reattach"
-                        >
-                          Reconnecting
-                        </span>
+                          title={t('The browser disconnected. The session stays open for a short time waiting for a reattach')}
+                        >{t('Reconnecting')}</span>
                       )}
                     </td>
                     {canDisconnect && (
@@ -156,18 +156,14 @@ export function ActiveSessions() {
                               onClick={() => setConfirmingId(null)}
                               disabled={busyId === s.id}
                               className="px-2 py-1 text-xs border border-border text-text-secondary rounded hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
-                            >
-                              Cancel
-                            </button>
+                            >{t('Cancel')}</button>
                           </span>
                         ) : (
                           <button
                             onClick={() => { setActionError(''); setConfirmingId(s.id); }}
                             className="px-2 py-1 text-xs border border-border text-text-secondary rounded hover:bg-surface-hover hover:text-text-primary"
-                            title="End this session and close the user's connection"
-                          >
-                            Disconnect
-                          </button>
+                            title={t("End this session and close the user's connection")}
+                          >{t('Disconnect')}</button>
                         )}
                       </td>
                     )}

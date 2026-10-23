@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useSshPrefs } from '../hooks/useSshPrefs';
 import { SSH_THEMES } from '../lib/sshThemes';
 import { getWsTicket } from '../lib/wsTicket';
+import { useT } from '../i18n';
 
 interface SshSessionProps {
   tab: Tab;
@@ -42,6 +43,7 @@ function formatFingerprint(hex: string): string {
 }
 
 export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChange, onClose }: SshSessionProps) {
+  const t = useT();
   const termRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -128,7 +130,7 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
       }
       handleReconnect();
     } catch {
-      setTrustError('Failed to trust host key');
+      setTrustError(t('Failed to trust host key'));
     } finally {
       setTrusting(false);
     }
@@ -292,7 +294,7 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
         if (!cancelled) { setDisconnected(true); setDisconnectMessage(reason); onStatusChange(tab.id, 'disconnected'); }
       };
       ws.onclose = (e) => { if (e.code === 4001) return; handleClose(e.reason || 'Disconnected'); };
-      ws.onerror = () => handleClose('Connection error');
+      ws.onerror = () => handleClose(t('Connection error'));
 
       dataDispose = term.onData((data) => {
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'data', data }));
@@ -358,7 +360,7 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
             className="bg-surface border border-border rounded-lg p-5 w-72 flex flex-col gap-3 shadow-xl"
           >
             <div>
-              <p className="text-sm font-semibold text-text-primary mb-0.5">Password required</p>
+              <p className="text-sm font-semibold text-text-primary mb-0.5">{t('Password required')}</p>
               <p className="text-xs text-text-secondary truncate">{tab.name}</p>
             </div>
             <input
@@ -366,7 +368,7 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
               autoFocus
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
-              placeholder="Enter password"
+              placeholder={t('Enter password')}
               className="w-full px-2.5 py-1.5 bg-[#1a1a1a] border border-border rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
             />
             <div className="flex gap-2">
@@ -374,16 +376,12 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
                 type="button"
                 onClick={() => onClose(tab.id)}
                 className="flex-1 px-3 py-1.5 text-xs border border-border text-text-secondary rounded hover:bg-surface-hover transition-colors"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
               <button
                 type="submit"
                 disabled={!promptInput}
                 className="flex-1 px-3 py-1.5 text-xs bg-accent text-white rounded hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Connect
-              </button>
+              >{t('Connect')}</button>
             </div>
           </form>
         </div>
@@ -391,20 +389,20 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
 
       {activeTunnels.length > 0 && (
         <div className="shrink-0 bg-black/80 border-t border-border/30 px-3 py-1.5 flex items-center gap-3 flex-wrap">
-          <span className="text-xs text-text-secondary shrink-0">Tunnels:</span>
-          {activeTunnels.map((t, i) => (
+          <span className="text-xs text-text-secondary shrink-0">{t('Tunnels:')}</span>
+          {activeTunnels.map((fwd, i) => (
             <span
               key={i}
-              title={t.status === 'failed' ? (t.error ?? 'Failed to bind port') : `Forwarding localhost:${t.localPort} → ${t.remoteHost}:${t.remotePort}`}
+              title={fwd.status === 'failed' ? (fwd.error ?? t('Failed to bind port')) : `Forwarding localhost:${fwd.localPort} → ${fwd.remoteHost}:${fwd.remotePort}`}
               className={`text-xs font-mono px-2 py-0.5 rounded flex items-center gap-1.5 ${
-                t.status === 'failed'
+                fwd.status === 'failed'
                   ? 'bg-red-500/15 text-red-400'
                   : 'bg-surface-hover/50 text-accent'
               }`}
             >
-              <span className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${t.status === 'failed' ? 'bg-red-400' : 'bg-green-400'}`} />
-              :{t.localPort} → {t.remoteHost}:{t.remotePort}
-              {t.status === 'failed' && <span className="text-red-400 ml-0.5">✕</span>}
+              <span className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${fwd.status === 'failed' ? 'bg-red-400' : 'bg-green-400'}`} />
+              :{fwd.localPort} → {fwd.remoteHost}:{fwd.remotePort}
+              {fwd.status === 'failed' && <span className="text-red-400 ml-0.5">✕</span>}
             </span>
           ))}
         </div>
@@ -422,25 +420,20 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
                 </svg>
               </div>
               <div>
-                <h3 className="text-text-primary font-semibold">Host key changed</h3>
-                <p className="text-xs text-text-secondary mt-1">
-                  The SSH host key of <span className="font-mono text-text-primary">{hostKeyChange.host}:{hostKeyChange.port}</span> does
-                  not match the one saved for <span className="text-text-primary">{tab.name}</span>. This is expected if the
-                  server was rebuilt or its SSH keys were regenerated. If you did not expect this, someone may be
-                  intercepting the connection.
-                </p>
+                <h3 className="text-text-primary font-semibold">{t('Host key changed')}</h3>
+                <p className="text-xs text-text-secondary mt-1">{t('The SSH host key of')} <span className="font-mono text-text-primary">{hostKeyChange.host}:{hostKeyChange.port}</span> {t('does not match the one saved for')} <span className="text-text-primary">{tab.name}</span>{t('. This is expected if the server was rebuilt or its SSH keys were regenerated. If you did not expect this, someone may be intercepting the connection.')}</p>
               </div>
             </div>
 
             <div className="flex flex-col gap-2 text-xs">
               <div>
-                <p className="text-text-secondary mb-0.5">Previously trusted</p>
+                <p className="text-text-secondary mb-0.5">{t('Previously trusted')}</p>
                 <p className="font-mono break-all bg-[#1a1a1a] border border-border rounded px-2 py-1 text-text-primary">
                   {formatFingerprint(hostKeyChange.previousFingerprint)}
                 </p>
               </div>
               <div>
-                <p className="text-text-secondary mb-0.5">Presented by server</p>
+                <p className="text-text-secondary mb-0.5">{t('Presented by server')}</p>
                 <p className="font-mono break-all bg-[#1a1a1a] border border-red-500/40 rounded px-2 py-1 text-text-primary">
                   {formatFingerprint(hostKeyChange.fingerprint)}
                 </p>
@@ -454,16 +447,14 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
                 type="button"
                 onClick={() => onClose(tab.id)}
                 className="flex-1 px-3 py-2 text-sm border border-border text-text-secondary rounded-lg hover:bg-surface-hover transition-colors"
-              >
-                Cancel
-              </button>
+              >{t('Cancel')}</button>
               <button
                 type="button"
                 onClick={handleTrustHostKey}
                 disabled={trusting}
                 className="flex-1 px-3 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {trusting ? 'Saving...' : 'Trust new key & connect'}
+                {trusting ? t('Saving...') : t('Trust new key & connect')}
               </button>
             </div>
           </div>

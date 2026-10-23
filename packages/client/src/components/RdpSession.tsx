@@ -7,6 +7,7 @@ import { DisconnectOverlay } from './DisconnectOverlay';
 import { RdpMobileKeyboard } from './RdpMobileKeyboard';
 import { RdpClipboardService } from '../services/rdpClipboard';
 import { RdpFileTransfer, RdpFileTransferHandle } from './RdpFileTransfer';
+import { useT } from '../i18n';
 
 let rdpInitialized = false;
 let Backend: Record<string, unknown> | null = null;
@@ -51,6 +52,7 @@ interface RdpSessionProps {
 }
 
 export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
+  const t = useT();
   const outerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,7 +61,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
   const rdpSessionIdRef = useRef<string | null>(null);
   const pushEventRef = useRef<((type: 'click' | 'key' | 'move') => void) | null>(null);
   const flushEventsRef = useRef<(() => void) | null>(null);
-  const [status, setStatus] = useState<string>('Initializing...');
+  const [status, setStatus] = useState<string>(t('Initializing...'));
   const [disconnected, setDisconnected] = useState(false);
   const [disconnectMessage, setDisconnectMessage] = useState('');
   const [reconnectCount, setReconnectCount] = useState(0);
@@ -149,7 +151,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
     inUseConfirmedRef.current = false;
     setDisconnected(false);
     setDisconnectMessage('');
-    setStatus('Initializing...');
+    setStatus(t('Initializing...'));
     setReconnectCount((n) => n + 1);
   }, []);
 
@@ -192,14 +194,14 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
       if (!containerRef.current) return;
 
       try {
-        setStatus('Loading RDP module...');
+        setStatus(t('Loading RDP module...'));
         await initRdp();
         if (cancelled) return;
 
-        setStatus('Checking the host...');
+        setStatus(t('Checking the host...'));
         if (!inUseConfirmedRef.current && await hostInUseByOthers()) {
           if (cancelled) return;
-          setStatus('Waiting for confirmation...');
+          setStatus(t('Waiting for confirmation...'));
           const proceed = await new Promise<boolean>((resolve) => {
             inUseResolveRef.current = resolve;
             setInUsePrompt(true);
@@ -211,11 +213,11 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
           inUseConfirmedRef.current = true;
         }
 
-        setStatus('Fetching connection info...');
+        setStatus(t('Fetching connection info...'));
         const sessionRes = await fetch(`/api/v1/connections/${tab.connectionId}/session`, {
           credentials: 'include',
         });
-        if (!sessionRes.ok) throw new Error('Failed to fetch connection credentials');
+        if (!sessionRes.ok) throw new Error(t('Failed to fetch connection credentials'));
         const sessionInfo: { host: string; port: number; username: string; password: string } =
           await sessionRes.json();
         if (cancelled) return;
@@ -277,7 +279,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const wsUrl = `${proto}//${window.location.host}/ws/rdp-raw?ticket=${encodeURIComponent(ticket)}&connectionId=${encodeURIComponent(tab.connectionId)}`;
 
-        setStatus('Connecting...');
+        setStatus(t('Connecting...'));
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { SessionBuilder, DesktopSize, ClipboardData } = Backend as any;
 
@@ -818,7 +820,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
         window.removeEventListener('dragleave', onFileDragLeave);
         window.removeEventListener('drop', onFileDrop);
 
-        if (!cancelled) showDisconnect(adminDisconnected ? ADMIN_DISCONNECT_REASON : 'The remote session has ended.');
+        if (!cancelled) showDisconnect(adminDisconnected ? ADMIN_DISCONNECT_REASON : t('The remote session has ended.'));
       } catch (err) {
         if (!cancelled) {
           // The close event arrives just before run() rejects, so an admin disconnect also lands here.
@@ -839,19 +841,19 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
             if (kindNum === 4 /* RDCleanPath */) {
               msg = 'Could not establish a secure connection to the remote host. '
                 + 'This usually means the server\'s TLS certificate is self-signed or untrusted. '
-                + 'Try editing the connection and disabling "Certificate validation".';
+                + t('Try editing the connection and disabling "Certificate validation".');
             } else if (kindNum === 1 /* WrongPassword */) {
-              msg = 'Authentication failed — the username or password is incorrect.';
+              msg = t('Authentication failed — the username or password is incorrect.');
             } else if (kindNum === 2 /* LogonFailure */) {
-              msg = 'Logon failed — check the credentials or verify the account is not locked.';
+              msg = t('Logon failed — check the credentials or verify the account is not locked.');
             } else if (kindNum === 3 /* AccessDenied */) {
-              msg = 'Access denied — the account does not have permission to log on via RDP.';
+              msg = t('Access denied — the account does not have permission to log on via RDP.');
             } else if (kindNum === 5 /* ProxyConnect */) {
-              msg = 'Could not reach the remote host. Check that the hostname and port are correct and the server is online.';
+              msg = t('Could not reach the remote host. Check that the hostname and port are correct and the server is online.');
             } else if (kindNum === 6 /* NegotiationFailure */) {
-              msg = 'Protocol negotiation failed — the remote host may not support the required security level.';
+              msg = t('Protocol negotiation failed — the remote host may not support the required security level.');
             } else if (kindNum === 0 && backtrace && isMidActivationRedirectError(backtrace)) {
-              setStatus('Following remote desktop handoff...');
+              setStatus(t('Following remote desktop handoff...'));
               setReconnectCount((n) => n + 1);
               return;
             } else if (kindNum === 0 && backtrace && backtrace.includes('invalid state') && !disableDisplayControlRef.current) {
@@ -859,7 +861,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
               // Retry without RDPEDISP, but keep CredSSP enabled because GNOME
               // remote desktop requires NLA during its handoff flow.
               disableDisplayControlRef.current = true;
-              setStatus('Retrying in compatibility mode...');
+              setStatus(t('Retrying in compatibility mode...'));
               setReconnectCount((n) => n + 1);
               return;
             } else {
@@ -933,7 +935,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
               <polyline points="17 8 12 3 7 8" />
               <line x1="12" y1="3" x2="12" y2="15" />
             </svg>
-            <span className="text-white text-lg font-semibold drop-shadow">Drop files to upload</span>
+            <span className="text-white text-lg font-semibold drop-shadow">{t('Drop files to upload')}</span>
           </div>
         )}
       </div>
@@ -953,20 +955,14 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
               </svg>
             </div>
             <div className="text-center">
-              <h3 className="text-text-primary font-semibold">Host already in use</h3>
-              <p className="text-text-secondary text-xs mt-1 break-words">
-                Another user is already connected to this host. Connecting may disconnect them.
-              </p>
+              <h3 className="text-text-primary font-semibold">{t('Host already in use')}</h3>
+              <p className="text-text-secondary text-xs mt-1 break-words">{t('Another user is already connected to this host. Connecting may disconnect them.')}</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 w-full">
               <button onClick={() => inUseResolveRef.current?.(false)}
-                className="flex-1 py-2 px-3 text-sm border border-border rounded-lg hover:bg-surface-hover text-text-secondary transition-colors">
-                Cancel
-              </button>
+                className="flex-1 py-2 px-3 text-sm border border-border rounded-lg hover:bg-surface-hover text-text-secondary transition-colors">{t('Cancel')}</button>
               <button onClick={() => inUseResolveRef.current?.(true)}
-                className="flex-1 py-2 px-3 text-sm bg-accent text-white rounded-lg hover:bg-accent-hover font-medium transition-colors">
-                Connect anyway
-              </button>
+                className="flex-1 py-2 px-3 text-sm bg-accent text-white rounded-lg hover:bg-accent-hover font-medium transition-colors">{t('Connect anyway')}</button>
             </div>
           </div>
         </div>
@@ -993,7 +989,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
       <div className="absolute right-0 top-1/2 -translate-y-1/2 z-30">
         <button
           onClick={() => setPanelOpen((o) => !o)}
-          title="Session controls"
+          title={t('Session controls')}
           className="flex flex-col items-center justify-center gap-2 w-7 py-4 bg-black/60 hover:bg-black/80 text-gray-400 hover:text-white transition-colors rounded-l-md"
           style={{ writingMode: 'vertical-rl' }}
         >
@@ -1023,7 +1019,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
             }`}
           />
           <span className="text-sm text-text-primary font-medium truncate">
-            {disconnected ? 'Disconnected' : status}
+            {disconnected ? t('Disconnected') : t(status)}
           </span>
         </div>
 
@@ -1041,24 +1037,18 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
             <>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
-              </svg>
-              Exit Fullscreen
-            </>
+              </svg>{t('Exit Fullscreen')}</>
           ) : (
             <>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-              </svg>
-              Fullscreen
-            </>
+              </svg>{t('Fullscreen')}</>
           )}
         </button>
 
         {/* Keyboard note */}
         {!isFullscreen && (
-          <p className="text-xs text-text-secondary px-2 pb-1 leading-relaxed">
-            Enter fullscreen to capture Ctrl+Tab, F-keys and other browser shortcuts.
-          </p>
+          <p className="text-xs text-text-secondary px-2 pb-1 leading-relaxed">{t('Enter fullscreen to capture Ctrl+Tab, F-keys and other browser shortcuts.')}</p>
         )}
 
         {/* File Transfer */}
@@ -1074,9 +1064,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
             </svg>
             File Transfer
             {showFileTransferNewBadge && (
-              <span className="ml-auto animate-bounce bg-emerald-500 text-white text-xs font-bold rounded-full px-2.5 py-0.5 shadow-md">
-                NEW
-              </span>
+              <span className="ml-auto animate-bounce bg-emerald-500 text-white text-xs font-bold rounded-full px-2.5 py-0.5 shadow-md">{t('NEW')}</span>
             )}
           </button>
         )}
