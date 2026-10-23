@@ -1,4 +1,5 @@
 import { useT } from '../i18n';
+import { Trans } from './Trans';
 interface MoonlightPairModalProps {
   pin: string | null;
   hostLabel: string;
@@ -14,7 +15,7 @@ export function MoonlightPairModal({ pin, hostLabel, error, onCancel, onRetry }:
       <div className="w-full max-w-md bg-surface border border-border rounded-xl shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-border/60">
           <h2 className="text-base font-semibold text-text-primary">{t('Enter this PIN in Sunshine')}</h2>
-          <p className="text-xs text-text-secondary mt-1">{t('Pairing with')} <span className="text-text-primary font-medium">{hostLabel}</span>
+          <p className="text-xs text-text-secondary mt-1"><Trans id="Pairing with *{host}*" vars={{ host: hostLabel }} />
           </p>
         </div>
 
@@ -28,7 +29,7 @@ export function MoonlightPairModal({ pin, hostLabel, error, onCancel, onRetry }:
               </div>
               <ol className="text-xs text-text-secondary space-y-1.5 list-decimal list-inside self-stretch">
                 <li>{t('Open the Sunshine web UI on the host (usually port 47990).')}</li>
-                <li>{t('Go to')} <span className="text-text-primary">{t('PIN')}</span> {t('/ client pairing.')}</li>
+                <li><Trans id="Go to *PIN* / client pairing." /></li>
                 <li>{t('Enter the 4-digit PIN above and confirm.')}</li>
                 <li>{t('This dialog closes automatically when pairing succeeds.')}</li>
               </ol>

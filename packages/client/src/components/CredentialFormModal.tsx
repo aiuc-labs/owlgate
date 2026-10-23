@@ -94,7 +94,7 @@ export function CredentialFormModal({ editing, canShare, onClose, onSaved, onCon
         });
         return;
       }
-      if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+      if (!res.ok) throw new Error(t(data.error || `Server error (${res.status})`));
       showToast(editing ? t('Credential updated') : t('Credential created'));
       onSaved(data as CredentialSummary);
       onClose();

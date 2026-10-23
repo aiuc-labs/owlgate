@@ -9,6 +9,7 @@ import { type Protocol } from '../types/protocol.js';
 import { pointerScaleToPercent } from '../lib/vncPointerMap';
 import { showToast, ToastHost } from '../hooks/useToast';
 import { useT } from '../i18n';
+import { Trans } from './Trans';
 
 interface ConnectionGroup {
   id: string;
@@ -469,7 +470,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
     setDeleteFolderConfirm(null);
     if (!res.ok) {
       const data = await res.json().catch(() => null) as { error?: string } | null;
-      showToast(data?.error || t('Could not delete this connection.'), 'error');
+      showToast(t(data?.error || 'Could not delete this connection.'), 'error');
       return;
     }
     fetchConnections();
@@ -503,7 +504,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
     setDeleteFolderConfirm(null);
     if (!res.ok) {
       const data = await res.json().catch(() => null) as { error?: string } | null;
-      showToast(data?.error || t('Could not delete this folder.'), 'error');
+      showToast(t(data?.error || 'Could not delete this folder.'), 'error');
       return;
     }
     fetchConnections();
@@ -695,7 +696,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
         }
         setImportResult({ connectionsCreated: data.connectionsCreated ?? 0, groupsCreated: data.groupsCreated ?? 0, credentialsLinked: data.credentialsLinked ?? 0 });
       } else {
-        setImportResult({ error: data.error || t('Import failed. You may not have permission to import connections.') });
+        setImportResult({ error: t(data.error || 'Import failed. You may not have permission to import connections.') });
       }
     } catch {
       setImportResult({ error: t('Failed to read or parse the file. Make sure it is a valid Gatwy export file.') });
@@ -1475,7 +1476,8 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text-primary mb-1">{t('Exporting connections')}</h3>
-                <p className="text-xs text-text-secondary leading-relaxed">{t('This export only includes your')} <span className="font-medium text-text-primary">{t('connection tree')}</span> {t('(names, hosts, ports, usernames). Passwords and private keys are')} <span className="font-medium text-text-primary">{t('not included')}</span>.
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  <Trans id="This export only includes your *connection tree* (names, hosts, ports, usernames). Passwords and private keys are *not included*." />
                 </p>
                 <p className="text-xs text-text-secondary leading-relaxed mt-2">
                   If you need a full server backup including configuration, recordings and credentials, go to{' '}
@@ -1526,7 +1528,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                 ) : (
                   <>
                     <h3 className="text-sm font-semibold text-text-primary mb-1">{t('Import successful')}</h3>
-                    <p className="text-xs text-text-secondary leading-relaxed">{t('Imported')} <span className="font-medium text-text-primary">{t('{count} connection(s)', { count: importResult.connectionsCreated })}</span>
+                    <p className="text-xs text-text-secondary leading-relaxed"><Trans id="Imported *{count}* connection(s)" vars={{ count: importResult.connectionsCreated }} emphasisClassName="font-medium text-text-primary" />
                       {importResult.groupsCreated > 0 && <> in <span className="font-medium text-text-primary">{importResult.groupsCreated} folder{importResult.groupsCreated !== 1 ? 's' : ''}</span></>}.
                       {importResult.credentialsLinked > 0 && <> {importResult.credentialsLinked} relinked to a saved credential.</>}
                     </p>
@@ -1561,7 +1563,11 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
                   <p className="text-xs font-medium text-amber-500 leading-relaxed mb-1.5">{t('This folder is shared with others — deleting it will remove their access too.')}</p>
                 )}
                 {deleteFolderConfirm.kind === 'group' && deleteFolderConfirm.connCount > 0 ? (
-                  <p className="text-xs text-text-secondary leading-relaxed">{t('This folder contains')} <span className="font-semibold text-red-400">{t('{count} connection(s)', { count: deleteFolderConfirm.connCount })}</span>{t('. Deleting this folder will permanently remove all connections inside it. This action cannot be undone.')}</p>
+                  <p className="text-xs text-text-secondary leading-relaxed"><Trans
+                    id="This folder contains *{count}* connection(s). Deleting this folder will permanently remove all connections inside it. This action cannot be undone."
+                    vars={{ count: deleteFolderConfirm.connCount }}
+                    emphasisClassName="font-semibold text-red-400"
+                  /></p>
                 ) : (
                   <p className="text-xs text-text-secondary leading-relaxed">{t('This action cannot be undone.')}</p>
                 )}

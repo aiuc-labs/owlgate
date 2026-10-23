@@ -9,6 +9,7 @@ import { useSshPrefs } from '../hooks/useSshPrefs';
 import { SSH_THEMES } from '../lib/sshThemes';
 import { getWsTicket } from '../lib/wsTicket';
 import { useT } from '../i18n';
+import { Trans } from './Trans';
 
 interface SshSessionProps {
   tab: Tab;
@@ -125,7 +126,7 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({})) as { error?: string };
-        setTrustError(data.error || `Failed to trust host key (${res.status})`);
+        setTrustError(t(data.error || `Failed to trust host key (${res.status})`));
         return;
       }
       handleReconnect();
@@ -421,7 +422,10 @@ export function SshSession({ tab, isActive, paneWidth, paneHeight, onStatusChang
               </div>
               <div>
                 <h3 className="text-text-primary font-semibold">{t('Host key changed')}</h3>
-                <p className="text-xs text-text-secondary mt-1">{t('The SSH host key of')} <span className="font-mono text-text-primary">{hostKeyChange.host}:{hostKeyChange.port}</span> {t('does not match the one saved for')} <span className="text-text-primary">{tab.name}</span>{t('. This is expected if the server was rebuilt or its SSH keys were regenerated. If you did not expect this, someone may be intercepting the connection.')}</p>
+                <p className="text-xs text-text-secondary mt-1"><Trans
+                  id="The SSH host key of *{host}* does not match the one saved for *{name}*. This is expected if the server was rebuilt or its SSH keys were regenerated. If you did not expect this, someone may be intercepting the connection."
+                  vars={{ host: `${hostKeyChange.host}:${hostKeyChange.port}`, name: tab.name }}
+                /></p>
               </div>
             </div>
 

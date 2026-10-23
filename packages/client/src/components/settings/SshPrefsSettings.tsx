@@ -227,7 +227,7 @@ export function SshPrefsSettings() {
         showToast(t('Saved. New SSH sessions will use these settings.'), 'success');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || t('Failed to save.'), 'error');
+        showToast(t(d.error || 'Failed to save.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');

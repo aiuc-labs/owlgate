@@ -141,7 +141,7 @@ function ManualBackupTab() {
       });
       if (!res.ok) {
         const d = await res.json() as { error: string };
-        showToast(d.error || t('Export failed.'), 'error');
+        showToast(t(d.error || 'Export failed.'), 'error');
         return;
       }
       const blob = await res.blob();
@@ -180,7 +180,7 @@ function ManualBackupTab() {
       try { d = await res.json() as typeof d; } catch { /* non-json */ }
 
       if (!res.ok) {
-        const msg = res.status === 422 ? t('Incorrect backup password.') : (d.error || t('Import failed (HTTP {status}).', { status: res.status }));
+        const msg = res.status === 422 ? t('Incorrect backup password.') : (t(d.error || 'Import failed (HTTP {status}).', { status: res.status }));
         showToast(msg, 'error');
         return;
       }
@@ -459,7 +459,7 @@ function AutoBackupTab() {
       });
       const d = await res.json() as { error?: string };
       if (!res.ok) {
-        showToast(d.error || t('Failed to save auto-backup config.'), 'error');
+        showToast(t(d.error || 'Failed to save auto-backup config.'), 'error');
         return;
       }
 
@@ -496,7 +496,7 @@ function AutoBackupTab() {
       });
       const d = await res.json() as { error?: string };
       if (!res.ok) {
-        showToast(d.error || t('Destination test failed.'), 'error');
+        showToast(t(d.error || 'Destination test failed.'), 'error');
         return;
       }
       showToast(t('Destination test passed.'), 'success');
@@ -518,7 +518,7 @@ function AutoBackupTab() {
       });
       const d = await res.json() as { error?: string };
       if (!res.ok) {
-        showToast(d.error || t('Run now failed.'), 'error');
+        showToast(t(d.error || 'Run now failed.'), 'error');
         return;
       }
       showToast(t('Auto-backup run completed.'), 'success');

@@ -124,7 +124,7 @@ export function SecuritySettings() {
       onSuccess();
     } else {
       const d = await res.json();
-      onError(d.error || t('Failed to save.'));
+      onError(t(d.error || 'Failed to save.'));
     }
   }
 
@@ -212,7 +212,7 @@ export function SecuritySettings() {
     }
 
     const d = await res.json();
-    showToast(d.error || t('Failed to save.'), 'error');
+    showToast(t(d.error || 'Failed to save.'), 'error');
   }
 
   async function handleIpSave(e: FormEvent) {

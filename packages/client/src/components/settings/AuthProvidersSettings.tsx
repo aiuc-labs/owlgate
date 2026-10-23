@@ -105,7 +105,7 @@ export function AuthProvidersSettings() {
       });
       if (!res.ok) {
         const d = await res.json() as { error: string };
-        showToast(d.error || t('Save failed'), 'error');
+        showToast(t(d.error || 'Save failed'), 'error');
       } else {
         showToast(t('Settings saved successfully.'), 'success');
         setLdapPassword('');

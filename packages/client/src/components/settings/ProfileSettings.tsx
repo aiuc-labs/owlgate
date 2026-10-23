@@ -5,6 +5,7 @@ import { formatDate } from '../../utils/formatDate';
 import { showToast } from '../../hooks/useToast';
 import { startRegistration } from '@simplewebauthn/browser';
 import { t, useT } from '../../i18n';
+import { Trans } from '../Trans';
 
 const AVATAR_COLORS = [
   'bg-blue-500',
@@ -218,7 +219,7 @@ export function ProfileSettings() {
         showToast(t('Profile updated successfully.'), 'success');
       } else {
         const d = await res.json();
-        showToast(d.error || t('Failed to update profile.'), 'error');
+        showToast(t(d.error || 'Failed to update profile.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -254,7 +255,7 @@ export function ProfileSettings() {
         setTimeout(() => { setShowPwForm(false); }, 1500);
       } else {
         const d = await res.json();
-        showToast(d.error || t('Failed to change password.'), 'error');
+        showToast(t(d.error || 'Failed to change password.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -288,7 +289,7 @@ export function ProfileSettings() {
         setMfaVerifyCode('');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || t('Failed to start MFA setup.'), 'error');
+        showToast(t(d.error || 'Failed to start MFA setup.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -315,7 +316,7 @@ export function ProfileSettings() {
         showToast(t('Two-factor authentication enabled.'), 'success');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || t('Invalid code.'), 'error');
+        showToast(t(d.error || 'Invalid code.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -342,7 +343,7 @@ export function ProfileSettings() {
         showToast(t('Two-factor authentication disabled.'), 'success');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || t('Invalid code.'), 'error');
+        showToast(t(d.error || 'Invalid code.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -379,7 +380,7 @@ export function ProfileSettings() {
       });
       if (!optionsRes.ok) {
         const data = await optionsRes.json() as { error?: string };
-        throw new Error(data.error || t('Failed to get registration options'));
+        throw new Error(t(data.error || 'Failed to get registration options'));
       }
       const { options, challengeId } = await optionsRes.json() as { options: unknown; challengeId: string };
 
@@ -399,7 +400,7 @@ export function ProfileSettings() {
       });
       if (!verifyRes.ok) {
         const data = await verifyRes.json() as { error?: string };
-        throw new Error(data.error || t('Failed to register passkey'));
+        throw new Error(t(data.error || 'Failed to register passkey'));
       }
 
       showToast(t('Passkey registered successfully!'), 'success');
@@ -435,7 +436,7 @@ export function ProfileSettings() {
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        throw new Error(data.error || t('Failed to rename passkey'));
+        throw new Error(t(data.error || 'Failed to rename passkey'));
       }
       setEditingPasskeyId(null);
       setEditingPasskeyName('');
@@ -457,7 +458,7 @@ export function ProfileSettings() {
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        throw new Error(data.error || t('Failed to remove passkey'));
+        throw new Error(t(data.error || 'Failed to remove passkey'));
       }
       showToast(t('Passkey removed.'), 'success');
       setPendingPasskeyRemoval(null);
@@ -792,7 +793,7 @@ export function ProfileSettings() {
 
             {pendingPasskeyRemoval && (
               <div className="mb-4 p-3 rounded-lg border border-red-500/40 bg-red-500/5">
-                <p className="text-sm text-text-primary mb-3">{t('Are you sure you want to remove')} <span className="font-medium">{pendingPasskeyRemoval.name}</span>{t('? This cannot be undone.')}</p>
+                <p className="text-sm text-text-primary mb-3"><Trans id="Are you sure you want to remove *{name}*? This cannot be undone." vars={{ name: pendingPasskeyRemoval.name }} /></p>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handlePasskeyRemove(pendingPasskeyRemoval.id)}

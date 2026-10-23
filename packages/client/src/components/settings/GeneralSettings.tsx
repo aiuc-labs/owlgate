@@ -51,7 +51,7 @@ export function GeneralSettings() {
         showToast(t('Saved.'), 'success');
       } else {
         const d = await res.json() as { error?: string };
-        showToast(d.error || t('Failed to save.'), 'error');
+        showToast(t(d.error || 'Failed to save.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');

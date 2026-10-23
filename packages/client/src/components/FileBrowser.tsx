@@ -181,7 +181,7 @@ export function FileBrowser({
       });
       let d: { files?: FileEntry[]; error?: string };
       try { d = await res.json(); } catch { throw new Error(`Server error (${res.status})`); }
-      if (!res.ok) throw new Error(d.error || `Server error (${res.status})`);
+      if (!res.ok) throw new Error(t(d.error || `Server error (${res.status})`));
       setFiles((d.files as FileEntry[]).filter((f) => f.filename !== '.' && f.filename !== '..'));
       setStatus('connected');
       setPath(dirPath);
@@ -245,7 +245,7 @@ export function FileBrowser({
       });
       if (!res.ok) {
         let msg = t('Download failed');
-        try { const d = await res.json() as { error?: string }; msg = d.error || msg; } catch { /* ignore */ }
+        try { const d = await res.json() as { error?: string }; msg = t(d?.error || msg); } catch { /* ignore */ }
         setError(msg); return;
       }
       const contentLength = res.headers.get('Content-Length');
@@ -281,7 +281,7 @@ export function FileBrowser({
       if (res.ok) { listDir(path); }
       else {
         let msg = 'Delete failed';
-        try { const d = await res.json() as { error?: string }; msg = d.error || msg; } catch { /* non-JSON */ }
+        try { const d = await res.json() as { error?: string }; msg = t(d?.error || msg); } catch { /* non-JSON */ }
         // Refresh list first (to show partial progress), then show error after refresh completes
         await listDir(path);
         setError(t('Delete "{name}": {message}', { name, message: msg }));
@@ -301,7 +301,7 @@ export function FileBrowser({
       body: JSON.stringify({ path: dirPath }),
     });
     if (res.ok) { setNewFolderMode(false); setNewFolderName(''); listDir(path); }
-    else { const d = await res.json(); setError(d.error || t('Failed')); }
+    else { const d = await res.json(); setError(t(d.error || 'Failed')); }
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -322,7 +322,7 @@ export function FileBrowser({
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) { resolve(); }
           else {
-            try { const d = JSON.parse(xhr.responseText) as { error?: string }; reject(new Error(d.error || t('Upload failed'))); }
+            try { const d = JSON.parse(xhr.responseText) as { error?: string }; reject(new Error(t(d.error || 'Upload failed'))); }
             catch { reject(new Error(t('Upload failed'))); }
           }
         };
@@ -355,7 +355,7 @@ export function FileBrowser({
         });
         if (!res.ok) {
           let msg = name;
-          try { const d = await res.json() as { error?: string }; msg = d.error || msg; } catch { /* non-JSON */ }
+          try { const d = await res.json() as { error?: string }; msg = t(d?.error || msg); } catch { /* non-JSON */ }
           errors.push(msg);
         }
       } catch (e) {
@@ -393,7 +393,7 @@ export function FileBrowser({
       });
       if (!res.ok) {
         const d = await res.json();
-        setError(d.error || t('Rename failed'));
+        setError(t(d.error || 'Rename failed'));
       } else {
         listDir(path);
       }
@@ -427,7 +427,7 @@ export function FileBrowser({
           });
           if (!res.ok) {
             const d = await res.json();
-            setError(d.error || t('Copy failed'));
+            setError(t(d.error || 'Copy failed'));
             return;
           }
         } catch {
@@ -444,7 +444,7 @@ export function FileBrowser({
           });
           if (!res.ok) {
             const d = await res.json();
-            setError(d.error || t('Move failed'));
+            setError(t(d.error || 'Move failed'));
             return;
           }
         } catch {
@@ -474,7 +474,7 @@ export function FileBrowser({
         setChmodMode(stats.mode != null ? '0' + (stats.mode & 0o7777).toString(8) : '');
       } else {
         let msg = t('Failed to get file info');
-        try { const d = await res.json(); msg = d.error || msg; } catch { /* non-JSON response */ }
+        try { const d = await res.json(); msg = t(d?.error || msg); } catch { /* non-JSON response */ }
         setError(msg);
         setInfoFile(null);
       }
@@ -501,7 +501,7 @@ export function FileBrowser({
         fetchFileInfo(infoFile.filename);
       } else {
         const d = await res.json();
-        setError(d.error || 'chmod failed');
+        setError(t(d?.error || 'chmod failed'));
       }
     } catch {
       setError(t('chmod failed'));

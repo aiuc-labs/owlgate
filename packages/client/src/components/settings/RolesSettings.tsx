@@ -102,7 +102,7 @@ export function RolesSettings() {
         credentials: 'include',
         body: JSON.stringify(body),
       });
-      if (!res.ok) { const d = await res.json(); setError(d.error || t('Save failed')); return; }
+      if (!res.ok) { const d = await res.json(); setError(t(d.error || 'Save failed')); return; }
       close();
       loadRoles();
     } finally {
@@ -113,7 +113,7 @@ export function RolesSettings() {
   async function handleDelete(role: Role) {
     setDeleteConfirm(null);
     const res = await fetch(`/api/v1/roles/${role.id}`, { method: 'DELETE', credentials: 'include' });
-    if (!res.ok) { const d = await res.json(); setError(d.error || 'Delete failed'); return; }
+    if (!res.ok) { const d = await res.json(); setError(t(d?.error || 'Delete failed')); return; }
     loadRoles();
   }
 
@@ -127,7 +127,7 @@ export function RolesSettings() {
         method: 'POST',
         credentials: 'include',
       });
-      if (!res.ok) { const d = await res.json(); setError(d.error || t('Reset failed')); return; }
+      if (!res.ok) { const d = await res.json(); setError(t(d.error || 'Reset failed')); return; }
       const updated = await res.json() as Role;
       setSelectedPerms(new Set(updated.permissions));
       loadRoles();

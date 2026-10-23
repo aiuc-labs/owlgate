@@ -84,7 +84,7 @@ export function LoginPage() {
           body: JSON.stringify({ username, password }),
         });
         const data = await res.json() as { token?: string; user?: { id: string; username: string; displayName: string; role: 'admin' | 'user'; theme: string | null }; error?: string; proxyIp?: string };
-        if (!res.ok) throw new Error(data.error || 'Login failed');
+        if (!res.ok) throw new Error(t(data?.error || 'Login failed'));
         if (data.proxyIp) sessionStorage.setItem('gatwy-proxy-ip', data.proxyIp);
         // Reload to pick up cookie-based auth
         window.location.reload();
@@ -154,7 +154,7 @@ export function LoginPage() {
       const optionsData = await optionsRes.json() as { options?: unknown; challengeId?: string; error?: string };
       
       if (!optionsRes.ok || !optionsData.options || !optionsData.challengeId) {
-        throw new Error(optionsData.error || t('Failed to get passkey options'));
+        throw new Error(t(optionsData.error || 'Failed to get passkey options'));
       }
 
       // Trigger browser's passkey prompt
@@ -175,7 +175,7 @@ export function LoginPage() {
       const verifyData = await verifyRes.json() as { token?: string; user?: unknown; error?: string };
 
       if (!verifyRes.ok) {
-        throw new Error(verifyData.error || 'Passkey verification failed');
+        throw new Error(t(verifyData?.error || 'Passkey verification failed'));
       }
 
       // Success - reload to pick up the new session
@@ -217,7 +217,7 @@ export function LoginPage() {
       const optionsData = await optionsRes.json() as { options?: unknown; challengeId?: string; error?: string };
 
       if (!optionsRes.ok || !optionsData.options || !optionsData.challengeId) {
-        throw new Error(optionsData.error || t('Failed to start passkey sign in'));
+        throw new Error(t(optionsData.error || 'Failed to start passkey sign in'));
       }
 
       const authResponse = await startAuthentication({ optionsJSON: optionsData.options as Parameters<typeof startAuthentication>[0]['optionsJSON'] });
@@ -234,7 +234,7 @@ export function LoginPage() {
       const verifyData = await verifyRes.json() as { error?: string };
 
       if (!verifyRes.ok) {
-        throw new Error(verifyData.error || 'Passkey sign in failed');
+        throw new Error(t(verifyData?.error || 'Passkey sign in failed'));
       }
 
       window.location.reload();

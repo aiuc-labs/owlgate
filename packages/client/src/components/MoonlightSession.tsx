@@ -110,7 +110,7 @@ export function MoonlightSession({
     });
     if (!res.ok || !res.body) {
       const data = await res.json().catch(() => ({})) as { error?: string };
-      throw new Error(data.error || `Pairing failed (${res.status})`);
+      throw new Error(t(data.error || `Pairing failed (${res.status})`));
     }
 
     const reader = res.body.getReader();
@@ -157,7 +157,7 @@ export function MoonlightSession({
     if (res.status === 409 || data.needsPairing) {
       return 'needs-pairing' as const;
     }
-    if (!res.ok) throw new Error(data.error || `Failed to start stream (${res.status})`);
+    if (!res.ok) throw new Error(t(data.error || `Failed to start stream (${res.status})`));
 
     sessionIdRef.current = data.sessionId;
     setBitrate(data.bitrateKbps);
@@ -186,8 +186,8 @@ export function MoonlightSession({
           signal: abort.signal,
         });
         const st = await statusRes.json() as StatusResponse;
-        if (!statusRes.ok) throw new Error(st.error || t('Failed to query Moonlight status'));
-        if (!st.available) throw new Error(st.error || t('Moonlight runtime is not available'));
+        if (!statusRes.ok) throw new Error(t(st.error || 'Failed to query Moonlight status'));
+        if (!st.available) throw new Error(t(st.error || 'Moonlight runtime is not available'));
         if (st.runtimeWarning) console.warn('[Moonlight]', st.runtimeWarning);
 
         setHostLabel(st.host || connectionName);

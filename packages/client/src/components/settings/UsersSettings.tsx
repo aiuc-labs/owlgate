@@ -112,7 +112,7 @@ export function UsersSettings() {
         showToast(t('Saved.'), 'success');
         setTimeout(closeEdit, 900);
       } else {
-        showToast(d.error || t('Failed to save.'), 'error');
+        showToast(t(d.error || 'Failed to save.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -171,7 +171,7 @@ export function UsersSettings() {
       showToast(t('Role updated.'), 'success');
     } else {
       const d = await res.json();
-      showToast(d.error || t('Failed.'), 'error');
+      showToast(t(d.error || 'Failed.'), 'error');
     }
   }
 
@@ -185,7 +185,7 @@ export function UsersSettings() {
       showToast(t('User unlocked.'), 'success');
     } else {
       const d = await res.json();
-      showToast(d.error || t('Failed.'), 'error');
+      showToast(t(d.error || 'Failed.'), 'error');
     }
   }
 
@@ -203,7 +203,7 @@ export function UsersSettings() {
         setDeleteTarget(null);
       } else {
         const d = await res.json();
-        showToast(d.error || t('Failed.'), 'error');
+        showToast(t(d.error || 'Failed.'), 'error');
         setDeleteTarget(null);
       }
     } catch {
@@ -229,7 +229,7 @@ export function UsersSettings() {
         showToast(t('Password reset.'), 'success');
         setTimeout(() => { setResetPasswordUserId(null); setResetPasswordValue(''); }, 1500);
       } else {
-        showToast(d.error || t('Failed.'), 'error');
+        showToast(t(d.error || 'Failed.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -257,7 +257,7 @@ export function UsersSettings() {
         setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, passkeyCount: 0, mfaMethod: null, mfaEnabled: false } : u));
         setTimeout(() => { setPasskeyResetUserId(null); setPasskeyResetReason(''); }, 1500);
       } else {
-        showToast(d.error || t('Failed.'), 'error');
+        showToast(t(d.error || 'Failed.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');
@@ -294,7 +294,7 @@ export function UsersSettings() {
         setShowCreate(false);
       } else {
         const d = await res.json();
-        showToast(d.error || t('Failed to create user.'), 'error');
+        showToast(t(d.error || 'Failed to create user.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');

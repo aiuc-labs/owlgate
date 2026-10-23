@@ -104,7 +104,7 @@ export function FolderShareModal({ groupId, groupName, onClose, onSaved }: Folde
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setError(d.error || t('Failed to save'));
+        setError(t(d.error || 'Failed to save'));
         setSaving(false);
         return;
       }

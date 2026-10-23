@@ -73,7 +73,7 @@ export function RecordingSettings() {
       return { ok: true };
     }
     const d = (await res.json()) as { error?: string };
-    return { ok: false, error: d.error || t('Failed to save.') };
+    return { ok: false, error: t(d.error || 'Failed to save.') };
   }
 
   async function handleRecordingSave(e: FormEvent) {
@@ -122,7 +122,7 @@ export function RecordingSettings() {
         setShowPurgeConfirm(false);
         setStorageBytes(0);
       } else {
-        showToast(d.error || t('Failed to purge.'), 'error');
+        showToast(t(d.error || 'Failed to purge.'), 'error');
       }
     } catch {
       showToast(t('Network error.'), 'error');

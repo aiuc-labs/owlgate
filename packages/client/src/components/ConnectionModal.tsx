@@ -7,6 +7,7 @@ import { CredentialFormModal } from './CredentialFormModal';
 import { useAuth } from '../hooks/useAuth';
 import { showToast } from '../hooks/useToast';
 import { useT } from '../i18n';
+import { Trans } from './Trans';
 
 const TagRemoveIcon = () => (
   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
@@ -386,7 +387,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           }),
         });
         const credData = await credRes.json().catch(() => ({}));
-        if (!credRes.ok) throw new Error(credData.error || `Could not save credential (${credRes.status})`);
+        if (!credRes.ok) throw new Error(t(credData.error || `Could not save credential (${credRes.status})`));
         linkedCredentialId = credData.id as string;
       }
 
@@ -465,7 +466,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         let errMsg = `Server error (${res.status})`;
         try {
           const data = await res.json();
-          errMsg = data.error || errMsg;
+          errMsg = t(data?.error || errMsg);
         } catch { /* server returned non-JSON (e.g. HTML error page) */ }
         throw new Error(errMsg);
       } else {
@@ -487,7 +488,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         });
         if (!shareRes.ok) {
           const data = await shareRes.json().catch(() => ({}));
-          throw new Error(data.error || `Could not save sharing (${shareRes.status})`);
+          throw new Error(t(data.error || `Could not save sharing (${shareRes.status})`));
         }
       } else if (connId && connection) {
         await fetch(`/api/v1/connections/${connId}/shares`, {
@@ -602,8 +603,9 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           </div>
 
           {protocol === 'moonlight' && (
-            <p className="text-xs text-text-secondary leading-relaxed">{t('Host is the Sunshine PC. Default port')} <span className="text-text-primary">47989</span> is the GameStream HTTP port.
-              On first connect Gatwy shows a PIN to enter in the Sunshine web UI.
+            <p className="text-xs text-text-secondary leading-relaxed"><Trans
+                id="Host is the Sunshine PC. Default port *47989* is the GameStream HTTP port. On first connect Gatwy shows a PIN to enter in the Sunshine web UI."
+              />
             </p>
           )}
 

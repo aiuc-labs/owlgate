@@ -80,7 +80,7 @@ export function CredentialsSettings() {
       const res = await fetch(`/api/v1/credentials/${deleteTarget.id}`, { method: 'DELETE', credentials: 'include' });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409) { readInUse(data, deleteTarget.name); setDeleteTarget(null); return; }
-      if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+      if (!res.ok) throw new Error(t(data.error || `Server error (${res.status})`));
       showToast(t('Credential deleted'));
       setDeleteTarget(null);
       load();

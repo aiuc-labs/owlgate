@@ -80,7 +80,7 @@ export function ActiveSessions() {
       const res = await fetch(`/api/v1/sessions/active/${encodeURIComponent(id)}/disconnect`, { method: 'POST', credentials: 'include' });
       const data = await res.json().catch(() => ({})) as { error?: string };
       // 404: the session ended on its own in the meantime, so it only needs to leave the table.
-      if (!res.ok && res.status !== 404) throw new Error(data.error || `Server error (${res.status})`);
+      if (!res.ok && res.status !== 404) throw new Error(t(data.error || `Server error (${res.status})`));
       setSessions((prev) => prev.filter((x) => x.id !== id));
     } catch (e) {
       setActionError(e instanceof Error ? e.message : t('Failed to disconnect the session'));

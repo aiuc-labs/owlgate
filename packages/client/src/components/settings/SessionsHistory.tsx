@@ -6,6 +6,7 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { RecordingSettings } from './RecordingSettings';
 import { t, useT } from '../../i18n';
+import { Trans } from '../Trans';
 
 interface SessionRow {
   id: string;
@@ -1116,7 +1117,7 @@ export function SessionsHistory() {
           />
 
           {(filtered.length !== sessions.length || sessions.length > 0) && (
-            <p className="text-xs text-text-secondary">{t('Showing')} <span className="font-medium text-text-primary">{filtered.length}</span> of {sessions.length} recordings
+            <p className="text-xs text-text-secondary"><Trans id="Showing *{shown}* of {total} recordings" vars={{ shown: filtered.length, total: sessions.length }} />
             </p>
           )}
 

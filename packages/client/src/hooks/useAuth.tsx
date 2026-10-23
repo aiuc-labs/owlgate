@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useT } from '../i18n';
+import { t, useT } from '../i18n';
+import { Trans } from '../components/Trans';
 
 interface User {
   id: string;
@@ -53,7 +54,7 @@ async function apiFetch(path: string, options?: RequestInit) {
     ...options,
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Request failed');
+  if (!res.ok) throw new Error(t(data?.error || 'Request failed'));
   return data;
 }
 
@@ -71,7 +72,11 @@ function IdleWarningDialog({ secondsLeft, onStayActive }: { secondsLeft: number;
       <div className="bg-surface border border-border rounded-xl shadow-2xl p-6 max-w-sm w-full mx-4 text-center">
         <div className="text-4xl mb-3">⏱️</div>
         <h2 className="text-lg font-semibold text-text-primary mb-2">{t('Session expiring soon')}</h2>
-        <p className="text-sm text-text-secondary mb-4">{t('You will be logged out in')} <span className="font-mono font-bold text-yellow-400">{label}</span> {t('due to inactivity.')}</p>
+        <p className="text-sm text-text-secondary mb-4"><Trans
+          id="You will be logged out in *{left}* due to inactivity."
+          vars={{ left: label }}
+          emphasisClassName="font-mono font-bold text-yellow-400"
+        /></p>
         <button
           onClick={onStayActive}
           className="w-full px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent-hover text-sm font-medium"
