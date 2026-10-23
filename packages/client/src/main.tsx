@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
+import { initI18n } from './i18n';
 import { BASE_PATH, routerBasename } from './lib/basePath';
 import '@fontsource/fira-code/400.css';
 import '@fontsource/fira-code/500.css';
@@ -57,6 +58,8 @@ class PatchedWebSocket extends _OrigWS {
   }
 }
 window.WebSocket = PatchedWebSocket as typeof WebSocket;
+
+initI18n();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

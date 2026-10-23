@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { showToast } from '../../hooks/useToast';
 import { invalidateGeneralPrefs } from '../../hooks/useGeneralPrefs';
+import { LanguageSettings } from './LanguageSettings';
 
 function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -58,7 +59,8 @@ export function GeneralSettings() {
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-4 max-w-lg">
+    <div className="space-y-8 max-w-lg">
+    <form onSubmit={handleSave} className="space-y-4">
       <section>
         <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">Keyboard Shortcuts</h3>
         <div className="flex items-center justify-between py-2">
@@ -78,5 +80,10 @@ export function GeneralSettings() {
         {saving ? 'Saving...' : 'Save'}
       </button>
     </form>
+
+    <section className="border-t border-border pt-6">
+      <LanguageSettings />
+    </section>
+    </div>
   );
 }

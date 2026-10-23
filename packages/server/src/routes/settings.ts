@@ -23,6 +23,7 @@ router.get('/public', (_req: Request, res: Response) => {
   const PUBLIC_KEYS = [
     'app.name',
     'app.logo',
+    'app.default_language',
     'health_monitor.enabled',
     'session.auto_close_disconnected_enabled',
     'ssh.font_family',
@@ -148,6 +149,12 @@ router.put('/', (req: Request, res: Response, next: NextFunction) => {
   const updates = req.body as Record<string, string>;
   if (typeof updates !== 'object' || Array.isArray(updates) || updates === null) {
     res.status(400).json({ error: 'Body must be a JSON object of key-value pairs' });
+    return;
+  }
+
+  // Only the three documented values are accepted; anything else would silently disable translation.
+  if ('app.default_language' in updates && !['auto', 'en', 'zh-CN'].includes(updates['app.default_language'])) {
+    res.status(400).json({ error: 'app.default_language must be auto, en or zh-CN' });
     return;
   }
 

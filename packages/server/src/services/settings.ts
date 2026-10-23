@@ -4,6 +4,7 @@ const DEFAULTS: Record<string, string> = {
   'app.name': 'Gatwy',
   'app.logo': '',
   'app.timezone': 'UTC',
+  'app.default_language': 'auto',
   'security.session_timeout_minutes': '0',
   'security.max_failed_logins': '5',
   'security.lockout_minutes': '30',
