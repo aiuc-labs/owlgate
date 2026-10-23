@@ -1,6 +1,8 @@
 <div align="center">
 
 # Gatwy
+
+**English** | [简体中文](README.zh-CN.md)
 ### ![alt text](https://github.com/kotoxie/Gatwy/blob/master/packages/client/public/favicon.png?raw=true) 
 
 
