@@ -10,7 +10,7 @@ export const ALL_PERMISSIONS = [
   'users.manage', 'settings.manage', 'settings.auth_providers', 'settings.security', 'settings.backup', 'settings.notifications',
   'roles.manage',
   'protocols.ssh', 'protocols.rdp', 'protocols.vnc', 'protocols.moonlight', 'protocols.smb', 'protocols.ftp', 'protocols.telnet',
-  'protocols.postgres', 'protocols.mysql',
+  'protocols.postgres', 'protocols.mysql', 'protocols.web',
 ] as const;
 
 export type PermissionKey = typeof ALL_PERMISSIONS[number];
@@ -23,7 +23,7 @@ export const DEFAULT_BUILTIN_PERMISSIONS: Record<string, PermissionKey[]> = {
     'sessions.view_own',
     'audit.view_own',
     'protocols.ssh', 'protocols.rdp', 'protocols.vnc', 'protocols.moonlight', 'protocols.smb', 'protocols.ftp', 'protocols.telnet',
-    'protocols.postgres', 'protocols.mysql',
+    'protocols.postgres', 'protocols.mysql', 'protocols.web',
   ],
 };
 
@@ -89,6 +89,7 @@ export const PERMISSION_GROUPS: Record<string, { label: string; permissions: { k
       { key: 'protocols.telnet', label: 'Telnet' },
       { key: 'protocols.postgres', label: 'PostgreSQL' },
       { key: 'protocols.mysql', label: 'MySQL / MariaDB' },
+      { key: 'protocols.web', label: 'Web apps (HTTP / WebSocket proxy)' },
     ],
   },
 };

@@ -25,8 +25,14 @@ FROM node:22-alpine
 
 WORKDIR /app
 
+# Optional Alpine package mirror for networks where dl-cdn.alpinelinux.org is blocked
+# (e.g. --build-arg APK_MIRROR=mirrors.aliyun.com). Defaults to the stock repositories.
+ARG APK_MIRROR=
 # Install runtime dependencies (su-exec for privilege drop in entrypoint — pure C, no Go)
-RUN apk add --no-cache ca-certificates curl su-exec openssl
+RUN if [ -n "$APK_MIRROR" ]; then \
+      sed -i "s|dl-cdn.alpinelinux.org|$APK_MIRROR|g" /etc/apk/repositories; \
+    fi \
+ && apk add --no-cache ca-certificates curl su-exec openssl
 
 # Opt-in fetch helper only. moonlight-web-stream is NOT copied into the image.
 # ENABLE_MOONLIGHT=1 downloads a pinned release at container start.

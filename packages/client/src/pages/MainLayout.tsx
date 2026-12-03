@@ -12,6 +12,8 @@ import { useAuth } from '../hooks/useAuth';
 import { confirmUnload, hasLiveTerminalSession, noteReloadShortcut } from '../lib/unloadGuard';
 import type { PaneNode } from '../types/panes';
 import { type Protocol, type SessionProtocol } from '../types/protocol.js';
+import { openWebAsset } from '../lib/webAsset.js';
+import { showToast } from '../hooks/useToast';
 import {
   addSplit,
   removeLeaf,
@@ -55,7 +57,8 @@ export interface Tab {
   id: string;
   connectionId: string;
   name: string;
-  protocol: Protocol;
+  /** Web assets never become tabs — they open in their own browser tab. */
+  protocol: SessionProtocol;
   status: 'connecting' | 'connected' | 'disconnected';
   /** Stable across page refreshes — used to reattach SSH sessions without reconnecting. */
   clientSessionId: string;
@@ -337,6 +340,15 @@ export function MainLayout() {
 
   const openTab = useCallback(
     (connection: { id: string; name: string; protocol: Protocol }) => {
+      // Web assets are served by the reverse proxy at /r/<slug>: they open as a real browser
+      // tab, never as an in-app session pane.
+      if (connection.protocol === 'web') {
+        void openWebAsset(connection.id).catch((err: unknown) => {
+          showToast(t(err instanceof Error ? err.message : 'Could not open web app'), 'error');
+        });
+        return;
+      }
+
       const currentViews = viewsRef.current;
       const currentActiveViewId = activeViewIdRef.current;
       const activeView = currentActiveViewId
@@ -396,7 +408,18 @@ export function MainLayout() {
   const openMultipleTabs = useCallback(
     (connections: Array<{ id: string; name: string; protocol: Protocol }>) => {
       if (connections.length === 0) return;
-      const newTabs: Tab[] = connections.map((conn) => ({
+      // Web assets cannot be split into panes — each opens in its own browser tab.
+      for (const conn of connections) {
+        if (conn.protocol !== 'web') continue;
+        void openWebAsset(conn.id).catch((err: unknown) => {
+          showToast(t(err instanceof Error ? err.message : 'Could not open web app'), 'error');
+        });
+      }
+      const sessions = connections.filter(
+        (conn): conn is { id: string; name: string; protocol: Exclude<Protocol, 'web'> } => conn.protocol !== 'web',
+      );
+      if (sessions.length === 0) return;
+      const newTabs: Tab[] = sessions.map((conn) => ({
         id: crypto.randomUUID(),
         connectionId: conn.id,
         name: conn.name,
@@ -404,7 +427,7 @@ export function MainLayout() {
         status: 'connecting' as const,
         clientSessionId: crypto.randomUUID(),
       }));
-      const newViews: ViewData[] = connections.map((_, i) => {
+      const newViews: ViewData[] = sessions.map((_, i) => {
         const paneId = crypto.randomUUID();
         return {
           id: crypto.randomUUID(),

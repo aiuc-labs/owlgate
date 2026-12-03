@@ -69,3 +69,30 @@ export function verifyMfaToken(token: string): { userId: string; type: string } 
   if (payload.type !== 'mfa') throw new Error('Invalid MFA token type');
   return payload;
 }
+
+export interface WebTicketPayload {
+  userId: string;
+  connectionId: string;
+  /** sha256 of the login token that authorized the ticket — revalidated on every request. */
+  sessionHash: string;
+  type: 'web';
+}
+
+/**
+ * Ticket for opening a web asset. Two lifetimes share one shape:
+ * - the handoff ticket (seconds) that travels in `?__gwt=`, minted by POST /api/v1/web/ticket;
+ * - the cookie ticket (hours) the proxy sets at `/r/<slug>/`, so subresource and WebSocket
+ *   requests authenticate without a header (a browser navigation cannot carry a Bearer).
+ */
+export function signWebTicket(payload: Omit<WebTicketPayload, 'type'>, ttlSeconds: number): string {
+  return jwt.sign({ ...payload, type: 'web' }, secret, { expiresIn: Math.max(1, Math.floor(ttlSeconds)) });
+}
+
+export function verifyWebTicket(token: string): WebTicketPayload {
+  const payload = jwt.verify(token, secret) as WebTicketPayload & { type?: string };
+  if (payload.type !== 'web') throw new Error('Invalid web ticket');
+  if (!payload.userId || !payload.connectionId || !payload.sessionHash) {
+    throw new Error('Incomplete web ticket');
+  }
+  return payload;
+}

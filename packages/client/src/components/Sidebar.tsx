@@ -119,6 +119,7 @@ const PROTOCOL_ICONS: Record<string, string> = {
   telnet: '⌨',
   postgres: '🐘',
   mysql: '🐬',
+  web: '🌐',
 };
 
 const ProtocolBadge = ({ protocol }: { protocol: string }) => (
@@ -245,6 +246,13 @@ const PROTOCOL_SUBMENU: Array<{ protocol: Protocol; label: string; icon: React.R
       <line x1="20" y1="14" x2="20" y2="20" />
     </svg>
   )},
+  { protocol: 'web', label: 'Web App', icon: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+      <circle cx="12" cy="12" r="9" />
+      <line x1="3" y1="12" x2="21" y2="12" />
+      <path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z" />
+    </svg>
+  )},
 ];
 
 function ProtocolSubmenuItems({ groupId: _groupId, onSelect, moonlightAvailable }: { groupId: string | null; onSelect: (p: Protocol) => void; moonlightAvailable: boolean }) {
@@ -258,7 +266,7 @@ function ProtocolSubmenuItems({ groupId: _groupId, onSelect, moonlightAvailable 
           onClick={() => onSelect(protocol)}
         >
           <span className="text-text-secondary shrink-0">{icon}</span>
-          <span className="text-sm">{label}</span>
+          <span className="text-sm">{t(label)}</span>
         </button>
       ))}
     </>
@@ -1436,7 +1444,7 @@ export function Sidebar({ onConnect, onConnectMultiple, width }: SidebarProps) {
             name: '',
             protocol: newConnProtocol,
             host: '',
-            port: { rdp: 3389, ssh: 22, smb: 445, vnc: 5900, moonlight: 47989, sftp: 22, ftp: 21, telnet: 23, postgres: 5432, mysql: 3306 }[newConnProtocol] ?? 3389,
+            port: { rdp: 3389, ssh: 22, smb: 445, vnc: 5900, moonlight: 47989, sftp: 22, ftp: 21, telnet: 23, postgres: 5432, mysql: 3306, web: 80 }[newConnProtocol] ?? 3389,
             username: '',
             groupId: newConnGroupId,
             shared: false,

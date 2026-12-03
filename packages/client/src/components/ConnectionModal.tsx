@@ -81,11 +81,13 @@ const defaultPorts: Record<string, number> = {
   telnet: 23,
   postgres: 5432,
   mysql: 3306,
+  web: 80,
 };
 
-type ProtocolCategory = 'remote-control' | 'terminal' | 'file-browser' | 'db';
+type ProtocolCategory = 'remote-control' | 'terminal' | 'file-browser' | 'db' | 'web';
 
 function getCategoryForProtocol(p: Protocol): ProtocolCategory {
+  if (p === 'web') return 'web';
   if (p === 'rdp' || p === 'vnc' || p === 'moonlight') return 'remote-control';
   if (p === 'ssh' || p === 'telnet') return 'terminal';
   if (p === 'smb' || p === 'sftp' || p === 'ftp') return 'file-browser';
@@ -211,6 +213,26 @@ const PROTOCOL_CATEGORIES: { id: ProtocolCategory; label: string; headerIcon: Re
       )},
     ],
   },
+  {
+    id: 'web',
+    label: 'Web App',
+    headerIcon: (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+        <circle cx="12" cy="12" r="9" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z" />
+      </svg>
+    ),
+    protocols: [
+      { id: 'web', label: 'Web App', icon: (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+          <circle cx="12" cy="12" r="9" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z" />
+        </svg>
+      )},
+    ],
+  },
 ];
 
 export function ConnectionModal({ connection, groups, onClose, onSaved, prefill, moonlightAvailable = false, sharedFolderIds }: ConnectionModalProps) {
@@ -236,6 +258,10 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
   const [smbShare, setSmbShare] = useState(prefill?.smbShare ?? '');
   const [smbDomain, setSmbDomain] = useState(prefill?.smbDomain ?? '');
   const [ftpsEnabled, setFtpsEnabled] = useState(false);
+  // Web asset (reverse-proxied) fields
+  const [webScheme, setWebScheme] = useState<'http' | 'https'>('http');
+  const [webBasePath, setWebBasePath] = useState('/');
+  const [webStripPrefix, setWebStripPrefix] = useState(false);
   const [vncScaleChoice, setVncScaleChoice] = useState(() => choiceForVncPercent(parseInt(prefill?.vncDesktopScale ?? '100', 10) || 100));
   const [vncCustomScale, setVncCustomScale] = useState(prefill?.vncDesktopScale ?? '125');
   // DB-specific fields
@@ -304,6 +330,9 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         if (d.extraConfig?.share) setSmbShare(d.extraConfig.share as string);
         if (d.extraConfig?.domain) setSmbDomain(d.extraConfig.domain as string);
         if (d.extraConfig?.ftps) setFtpsEnabled(true);
+        if (d.extraConfig?.scheme === 'https' || d.extraConfig?.scheme === 'http') setWebScheme(d.extraConfig.scheme);
+        if (typeof d.extraConfig?.basePath === 'string') setWebBasePath(d.extraConfig.basePath as string);
+        if (d.extraConfig?.stripPrefix) setWebStripPrefix(true);
         if (d.extraConfig?.defaultDatabase) setDbDatabase(d.extraConfig.defaultDatabase as string);
         if (d.extraConfig?.sslMode) setDbSslMode(d.extraConfig.sslMode as typeof dbSslMode);
         if (d.extraConfig?.rowLimit) setDbRowLimit(String(d.extraConfig.rowLimit));
@@ -371,7 +400,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
     try {
       // Optionally save manually entered credentials to the library, then link them.
       let linkedCredentialId = credentialId;
-      const usesManualSecret = protocol !== 'moonlight' && !(protocol === 'ssh' && promptOnConnect);
+      const usesManualSecret = protocol !== 'moonlight' && protocol !== 'web' && !(protocol === 'ssh' && promptOnConnect);
       if (!linkedCredentialId && saveToLibrary && usesManualSecret) {
         const isKey = protocol === 'ssh' && !!privateKey.trim();
         const credRes = await fetch('/api/v1/credentials', {
@@ -400,7 +429,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         groupId: groupId || null,
         shared,
       };
-      if (linkedCredentialId && protocol !== 'moonlight') {
+      if (linkedCredentialId && protocol !== 'moonlight' && protocol !== 'web') {
         body.credentialId = linkedCredentialId;
       } else {
         if (connection) body.credentialId = null;
@@ -451,6 +480,13 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
       }
       if (protocol === 'rdp') {
         body.skipCertValidation = skipCertValidation;
+      }
+      if (protocol === 'web') {
+        body.extraConfig = {
+          scheme: webScheme,
+          basePath: webBasePath.trim() || '/',
+          stripPrefix: webStripPrefix,
+        };
       }
       body.tags = tags;
       const url = connection ? `/api/v1/connections/${connection.id}` : '/api/v1/connections';
@@ -609,7 +645,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
             </p>
           )}
 
-          {protocol !== 'moonlight' && (
+          {protocol !== 'moonlight' && protocol !== 'web' && (
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-xs font-medium text-text-secondary">{t('Credentials')}</label>
@@ -652,7 +688,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
             />
           )}
 
-          {protocol !== 'moonlight' && !credentialId && (
+          {protocol !== 'moonlight' && protocol !== 'web' && !credentialId && (
           <div className="flex gap-2">
             <div className="flex-1">
               <label className="block text-xs font-medium text-text-secondary mb-1">{t('Username')}</label>
@@ -692,7 +728,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
             </div>
           )}
 
-          {protocol !== 'moonlight' && !credentialId && !(protocol === 'ssh' && promptOnConnect) && (password || privateKey)
+          {protocol !== 'moonlight' && protocol !== 'web' && !credentialId && !(protocol === 'ssh' && promptOnConnect) && (password || privateKey)
             && (!isSharedConn || canShareCredentials) && (
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-2 cursor-pointer shrink-0">
@@ -971,6 +1007,54 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
                   className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent font-mono"
                 />
               </div>
+            </div>
+          )}
+
+          {protocol === 'web' && (
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <div className="w-28">
+                  <label className="block text-xs font-medium text-text-secondary mb-1">{t('Scheme')}</label>
+                  <select
+                    value={webScheme}
+                    onChange={(e) => setWebScheme(e.target.value === 'https' ? 'https' : 'http')}
+                    className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
+                  >
+                    <option value="http">http</option>
+                    <option value="https">https</option>
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-text-secondary mb-1">
+                    {t('Upstream base path')} <span className="font-normal">{t('(optional)')}</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={webBasePath}
+                    onChange={(e) => setWebBasePath(e.target.value)}
+                    placeholder="/"
+                    className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={webStripPrefix}
+                  onChange={(e) => setWebStripPrefix(e.target.checked)}
+                  className="accent-accent"
+                />
+                <span className="text-xs text-text-secondary">
+                  {t('Strip the base path before forwarding (for apps that only emit root-relative links)')}
+                </span>
+              </label>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                <Trans
+                  id="Opens at *{path}* in a new tab. HTTP, streaming responses and WebSocket upgrades are proxied; upstream cookies stay scoped to this asset."
+                  vars={{ path: '/r/<slug>/' }}
+                  emphasisClassName="font-mono text-text-primary"
+                />
+              </p>
             </div>
           )}
 

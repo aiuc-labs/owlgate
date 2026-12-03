@@ -36,6 +36,8 @@ import rolesRoutes from './routes/roles.js';
 import notificationsRoutes from './routes/notifications.js';
 import databaseRoutes from './routes/database.js';
 import moonlightRoutes from './routes/moonlight.js';
+import webAssetRoutes from './routes/webAssets.js';
+import { setupWebProxy } from './ws/webProxy.js';
 import { ipRulesMiddleware, guardUpgradesByIpRules } from './middleware/ipRules.js';
 import { createGlobalJsonParser } from './middleware/bodyParsers.js';
 import { isTrustedProxyAddress } from './services/ip.js';
@@ -145,6 +147,7 @@ async function main() {
   app.use(`${bp}/api/v1/notifications`, notificationsRoutes);
   app.use(`${bp}/api/v1/db`, databaseRoutes);
   app.use(`${bp}/api/v1/moonlight`, moonlightRoutes);
+  app.use(`${bp}/api/v1/web`, webAssetRoutes);
   app.use(`${bp}/health`, healthRoutes);
 
   // Global JSON error handler — prevents Express from returning HTML 500 pages
@@ -169,10 +172,17 @@ async function main() {
   // proxies below register their own 'upgrade' listeners.
   guardUpgradesByIpRules(server);
   app.use(`${bp}/mlw`, ipRulesMiddleware);
+  // Web assets obey the same IP rules as the API: a blocked source must not reach an
+  // internal system through the proxy either.
+  app.use(`${bp}/r`, ipRulesMiddleware);
 
   // /mlw HTTP + WS: JWT cookie + protocols.moonlight (same authorizeMoonlightAccess)
   // Must be registered before the SPA catch-all.
   setupMoonlightProxy(server, app, bp);
+
+  // /r/<slug> HTTP + WS: ticket cookie (see routes/webAssets.ts). Registered before the SPA
+  // catch-all so an asset path is never answered with the frontend index.html.
+  setupWebProxy(server, app, bp);
 
   // Serve frontend static files
   const clientDir = config.clientDir;

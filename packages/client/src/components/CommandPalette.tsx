@@ -50,6 +50,7 @@ const PROTOCOL_ICONS: Record<Protocol, string> = {
   telnet: '⌨',
   postgres: '🐘',
   mysql: '🐬',
+  web: '🌐',
 };
 
 /** Extra searchable aliases so "postgres"/"psql" both find a postgres connection. */
@@ -64,6 +65,7 @@ const PROTOCOL_ALIASES: Record<Protocol, string> = {
   telnet: 'telnet',
   postgres: 'postgres postgresql psql database sql',
   mysql: 'mysql mariadb database sql',
+  web: 'web app http https proxy website url',
 };
 
 const WORD_BOUNDARY = /[\s\-_./:@]/;

@@ -55,6 +55,9 @@ const defaultJson = boundedJson(DEFAULT_JSON_LIMIT);
 function hasOwnJsonParser(req: Request, basePathPrefix: string): boolean {
   const p = req.path.toLowerCase().replace(/\/+$/, '');
   const bp = basePathPrefix.toLowerCase();
+  // Web asset traffic is streamed verbatim to the upstream (ws/webProxy.ts). Parsing it here
+  // would drain the body before the proxy pipes it, and cap it at the 100 KB limit.
+  if (p === `${bp}/r` || p.startsWith(`${bp}/r/`)) return true;
   return (req.method === 'PUT' && p === `${bp}/api/v1/settings`)
     || (req.method === 'POST' && p === `${bp}/api/v1/connections/import`);
 }

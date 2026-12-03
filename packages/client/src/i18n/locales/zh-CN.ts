@@ -1422,4 +1422,15 @@ export const zhCN: Record<string, string> = {
   'Not an RDP session': '不是 RDP 会话',
   'Session already ended': '会话已结束',
   'Too many requests, please try again later': '请求过于频繁，请稍后再试',
+
+  // ---- Web App（反向代理）----
+  'Web App': 'Web 应用',
+  'Scheme': '协议',
+  'Upstream base path': '上游基础路径',
+  'Strip the base path before forwarding (for apps that only emit root-relative links)':
+    '转发前去掉基础路径（适用于只会输出根相对链接的应用）',
+  'Opens at *{path}* in a new tab. HTTP, streaming responses and WebSocket upgrades are proxied; upstream cookies stay scoped to this asset.':
+    '在新标签页中打开 *{path}*。代理 HTTP、流式响应与 WebSocket 升级；上游 Cookie 仅作用于该应用。',
+  'Could not open web app': '无法打开 Web 应用',
+  'Web apps (HTTP / WebSocket proxy)': 'Web 应用（HTTP / WebSocket 反向代理）',
 };

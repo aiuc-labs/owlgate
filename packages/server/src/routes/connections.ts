@@ -10,13 +10,15 @@ import { applyCredential, checkCredentialAssignable, connectionsWithUnshareableC
 import { prepareKey } from '../services/sshKeys.js';
 import { filterListedConnections, isMoonlightWebAvailable, runtimeFeatures } from '../services/moonlightWeb.js';
 import { stripServerManagedExtra } from '../services/moonlightPairing.js';
+import { config } from '../config.js';
+import { buildSlug, normalizeWebConfig } from '../services/webTargets.js';
 import {
   accessibleSharedGroupIds, connectionAccessWhere, descendantGroupIds, groupOwnedBy,
   editableSharedGroupIds, canWriteSharedGroup, isSharedGroup, isSharedConnection,
   allDescendantGroupIdsUnscoped, isInsideSharedGroup, sameSharedBranch,
 } from '../services/permissions.js';
 
-const ALL_PROTOCOLS = ['ssh', 'rdp', 'smb', 'vnc', 'moonlight', 'sftp', 'ftp', 'telnet', 'postgres', 'mysql'] as const;
+const ALL_PROTOCOLS = ['ssh', 'rdp', 'smb', 'vnc', 'moonlight', 'sftp', 'ftp', 'telnet', 'postgres', 'mysql', 'web'] as const;
 
 function createProtocols(): readonly string[] {
   return isMoonlightWebAvailable()
@@ -561,6 +563,20 @@ router.post('/', (req: Request, res: Response) => {
   if ('error' in inlineKey) { res.status(400).json({ error: inlineKey.error }); return; }
 
   const id = uuid();
+
+  // Web assets: validate the proxy config at write time (never in the proxy handler) so an
+  // invalid target cannot enter the registry, and persist the slug so the public URL stays
+  // stable across renames.
+  let storedExtra: Record<string, unknown> | null =
+    extraConfig && typeof extraConfig === 'object'
+      ? stripServerManagedExtra(extraConfig as Record<string, unknown>)
+      : null;
+  if (protocol === 'web') {
+    const validated = normalizeWebConfig({ ...(storedExtra ?? {}), host, port }, config.port);
+    if (!validated.ok) { res.status(400).json({ error: validated.error }); return; }
+    storedExtra = { ...validated.config, slug: buildSlug(name, id) };
+  }
+
   // A linked library credential replaces inline credentials entirely.
   const encryptedPassword = !credentialId && password ? encrypt(password) : null;
   const encryptedKey = inlineKey.key ? encrypt(inlineKey.key) : null;
@@ -572,7 +588,7 @@ router.post('/', (req: Request, res: Response) => {
     [
       id, ownerId, groupId || null, name, protocol, host, port,
       credentialId ? null : (username || null), encryptedPassword, encryptedKey,
-      extraConfig ? JSON.stringify(stripServerManagedExtra(extraConfig)) : null, 0,
+      storedExtra ? JSON.stringify(storedExtra) : null, 0,
       effectiveShared ? 1 : 0,
       tunnels ? JSON.stringify(tunnels) : null,
       tagsStr,
@@ -790,6 +806,33 @@ router.put('/:id', (req: Request, res: Response) => {
   const updates: string[] = [];
   const params: unknown[] = [];
 
+  // Web asset config is validated against the *resulting* row (host/port may come from either
+  // the patch or the stored row) and its slug is server-owned: a rename must not move the URL.
+  let webExtra: Record<string, unknown> | null = null;
+  if (existing.protocol === 'web' || protocol === 'web') {
+    let prevExtra: Record<string, unknown> = {};
+    try {
+      if (existing.extra_config_json) prevExtra = JSON.parse(existing.extra_config_json) as Record<string, unknown>;
+    } catch { /* ignore malformed legacy config */ }
+    const patchExtra = extraConfig && typeof extraConfig === 'object'
+      ? stripServerManagedExtra(extraConfig as Record<string, unknown>)
+      : {};
+    const validated = normalizeWebConfig(
+      {
+        ...prevExtra,
+        ...patchExtra,
+        host: host !== undefined ? host : existing.host,
+        port: port !== undefined ? port : existing.port,
+      },
+      config.port,
+    );
+    if (!validated.ok) { res.status(400).json({ error: validated.error }); return; }
+    const slug = typeof prevExtra.slug === 'string' && prevExtra.slug
+      ? prevExtra.slug
+      : buildSlug(existing.name, id);
+    webExtra = { ...validated.config, slug };
+  }
+
   if (name !== undefined) { updates.push('name = ?'); params.push(name); }
   if (protocol !== undefined) { updates.push('protocol = ?'); params.push(protocol); }
   if (host !== undefined) { updates.push('host = ?'); params.push(host); }
@@ -807,8 +850,10 @@ router.put('/:id', (req: Request, res: Response) => {
   if (shared !== undefined) { updates.push('shared = ?'); params.push(shared ? 1 : 0); }
   if (tunnels !== undefined) { updates.push('tunnels_json = ?'); params.push(tunnels ? JSON.stringify(tunnels) : null); }
   if (extraConfig !== undefined) {
-    let nextExtra = stripServerManagedExtra(extraConfig);
-    if (existing.protocol === 'moonlight' || protocol === 'moonlight') {
+    let nextExtra: Record<string, unknown> | null = webExtra
+      ? webExtra
+      : stripServerManagedExtra(extraConfig as Record<string, unknown>);
+    if (!webExtra && (existing.protocol === 'moonlight' || protocol === 'moonlight')) {
       let prev: Record<string, unknown> = {};
       try {
         if (existing.extra_config_json) prev = JSON.parse(existing.extra_config_json) as Record<string, unknown>;
@@ -822,6 +867,11 @@ router.put('/:id', (req: Request, res: Response) => {
     }
     updates.push('extra_config_json = ?');
     params.push(nextExtra ? JSON.stringify(nextExtra) : null);
+  }
+  if (extraConfig === undefined && webExtra) {
+    // Host/port changed without resending extraConfig: still persist the revalidated config.
+    updates.push('extra_config_json = ?');
+    params.push(JSON.stringify(webExtra));
   }
   if (extraConfig === undefined && protocol === 'moonlight' && existing.protocol !== 'moonlight' && existing.extra_config_json) {
     // Switching a row to moonlight without resending its config: drop any mlHostId it was holding.

@@ -1224,6 +1224,51 @@ function runMigrations() {
         );
       },
     },
+    {
+      // Web assets: a connections row with protocol = 'web' is reverse-proxied at /r/<slug>
+      // (see ws/webProxy.ts). SQLite can only widen a CHECK constraint by rebuilding the
+      // table, and the rebuild is derived from the live DDL rather than a hardcoded column
+      // list, so a column added by any earlier migration cannot be dropped here.
+      version: 28,
+      run: (database: Database) => {
+        const table = database.exec(
+          `SELECT sql FROM sqlite_master WHERE type='table' AND name='connections'`,
+        );
+        const createSql = table[0]?.values[0]?.[0] as string | undefined;
+        if (!createSql) return;
+        if (createSql.includes("'web'")) return; // already rebuilt
+
+        const rebuilt = createSql
+          .replace(/^CREATE TABLE\s+(IF NOT EXISTS\s+)?["'`]?connections["'`]?/i, 'CREATE TABLE connections_v28')
+          .replace(
+            /CHECK\s*\(\s*protocol\s+IN\s*\(([^)]*)\)\s*\)/i,
+            `CHECK(protocol IN ($1,'web'))`,
+          );
+        if (!rebuilt.includes("'web'")) {
+          throw new Error('v28: could not extend the connections protocol CHECK constraint');
+        }
+
+        database.run(rebuilt);
+        database.run('INSERT INTO connections_v28 SELECT * FROM connections');
+        database.run('DROP TABLE connections');
+        database.run('ALTER TABLE connections_v28 RENAME TO connections');
+        database.run('CREATE INDEX IF NOT EXISTS idx_connections_user ON connections(user_id)');
+
+        // protocols.web for the builtin roles; custom roles opt in from the Roles page.
+        for (const roleId of ['admin', 'user']) {
+          const row = database.exec(`SELECT permissions_json FROM roles WHERE id = '${roleId}'`);
+          if (!row.length || !row[0].values.length) continue;
+          let perms: string[] = [];
+          try { perms = JSON.parse(row[0].values[0][0] as string) as string[]; } catch { continue; }
+          if (perms.includes('protocols.web')) continue;
+          perms.push('protocols.web');
+          database.run(
+            `UPDATE roles SET permissions_json = ?, updated_at = datetime('now') WHERE id = '${roleId}'`,
+            [JSON.stringify(perms)],
+          );
+        }
+      },
+    },
   ];
 
   // Several migrations (v5, v13, v14, v18, v24) rebuild a table via CREATE-new/
