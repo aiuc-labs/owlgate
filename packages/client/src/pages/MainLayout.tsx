@@ -9,6 +9,7 @@ import { SettingsPanel } from '../components/settings/SettingsPanel';
 import { useSettings } from '../hooks/useSettings';
 import { useGeneralPrefs } from '../hooks/useGeneralPrefs';
 import { useAuth } from '../hooks/useAuth';
+import { confirmUnload, hasLiveTerminalSession, noteReloadShortcut } from '../lib/unloadGuard';
 import type { PaneNode } from '../types/panes';
 import { type Protocol, type SessionProtocol } from '../types/protocol.js';
 import {
@@ -233,6 +234,21 @@ export function MainLayout() {
   const activeViewIdRef = useRef<string | null>(activeViewId);
   useEffect(() => { viewsRef.current = views; }, [views]);
   useEffect(() => { activeViewIdRef.current = activeViewId; }, [activeViewId]);
+
+  // Ctrl+W (nano search) is reserved by the browser and would silently kill live terminal sessions.
+  const hasLiveTerminal = useMemo(() => hasLiveTerminalSession(tabs), [tabs]);
+  useEffect(() => {
+    if (!hasLiveTerminal) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => confirmUnload(e);
+    const onKeyDown = (e: KeyboardEvent) => noteReloadShortcut(e);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    // Bubble phase on purpose: a terminal that consumed the key has already called preventDefault()
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [hasLiveTerminal]);
 
   const { commandPaletteShortcut } = useGeneralPrefs();
 

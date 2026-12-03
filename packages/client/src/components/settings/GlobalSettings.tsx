@@ -35,13 +35,13 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
     <button
       type="button"
       onClick={() => onChange(!value)}
-      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
         value ? 'bg-accent' : 'bg-surface-hover border border-border'
       }`}
     >
       <span
-        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-          value ? 'translate-x-4' : 'translate-x-0.5'
+        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+          value ? 'translate-x-[18px]' : 'translate-x-0.5'
         }`}
       />
     </button>
@@ -58,6 +58,7 @@ export function GlobalSettings() {
   const [timezone, setTimezone] = useState('UTC');
   const [healthMonitorEnabled, setHealthMonitorEnabled] = useState(true);
   const [autoCloseDisconnected, setAutoCloseDisconnected] = useState(true);
+  const [sshMonitorEnabled, setSshMonitorEnabled] = useState(true);
   const [savingGeneral, setSavingGeneral] = useState(false);
 
   // Logo
@@ -94,6 +95,7 @@ export function GlobalSettings() {
     setAuditRetention(settings['audit.retention_days'] ?? '90');
     setHealthMonitorEnabled(settings['health_monitor.enabled'] !== 'false');
     setAutoCloseDisconnected(settings['session.auto_close_disconnected_enabled'] !== 'false');
+    setSshMonitorEnabled(settings['ssh.monitor_enabled'] !== 'false');
     setVersionAuditLog(settings['version.audit_log_checks'] !== 'false');
     setVersionToast(settings['version.toast_feedback'] !== 'false');
     setVersionNotify(settings['version.notify_on_update'] === 'true');
@@ -139,6 +141,7 @@ export function GlobalSettings() {
         'audit.retention_days': auditRetention,
         'health_monitor.enabled': String(healthMonitorEnabled),
         'session.auto_close_disconnected_enabled': String(autoCloseDisconnected),
+        'ssh.monitor_enabled': String(sshMonitorEnabled),
       });
       showToast(result.ok ? t('Saved.') : result.error!, result.ok ? 'success' : 'error');
     } catch {
@@ -305,6 +308,13 @@ export function GlobalSettings() {
             <div>
               <span className="text-sm text-text-secondary">{t('Auto-close disconnected sessions')}</span>
               <p className="text-xs text-text-secondary/60 mt-0.5">{t('Automatically closes a session tab 15 seconds after it disconnects. Disable to keep the tab open until the user closes it manually.')}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Toggle value={sshMonitorEnabled} onChange={setSshMonitorEnabled} />
+            <div>
+              <span className="text-sm text-text-secondary">SSH server stats footer</span>
+              <p className="text-xs text-text-secondary/60 mt-0.5">Default for all users: shows CPU, RAM, network, uptime and disk usage of Linux hosts below SSH terminals. Each user can override it under SSH Terminal settings.</p>
             </div>
           </div>
 

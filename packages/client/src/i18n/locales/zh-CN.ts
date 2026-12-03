@@ -1388,4 +1388,38 @@ export const zhCN: Record<string, string> = {
 
   'Folder share capability changed': '文件夹共享权限已变更',
   'Folder shares updated': '文件夹共享已更新',
+
+  // ---- 上游 1.2.3–1.2.5 新增 ----
+  'Monitoring': '监控',
+  'Server stats footer': '服务器状态栏',
+  'Shows CPU, RAM, network, uptime and disk usage of Linux hosts below the terminal.':
+    '在终端下方显示 Linux 主机的 CPU、内存、网络、运行时间与磁盘占用。',
+  'Unicode keyboard': 'Unicode 键盘',
+  'Send typed characters directly instead of key positions, so the remote keyboard layout does not matter (e.g. special characters in passwords on the logon screen). Shortcuts still use key positions.':
+    '直接发送输入的字符而非键位，因此不受远端键盘布局影响（例如登录界面密码中的特殊字符）。快捷键仍按键位发送。',
+  'Hostname': '主机名',
+  'Uptime': '运行时间',
+  'CPU usage (graph: last 2 minutes)': 'CPU 使用率（曲线：最近 2 分钟）',
+  'CPU graph, last 2 minutes': 'CPU 曲线，最近 2 分钟',
+  'Memory used / total': '已用内存 / 总内存',
+  'Upstream (sent by the host)': '上行（主机发出）',
+  'Downstream (received by the host)': '下行（主机接收）',
+  'Disk usage of /': '根目录磁盘占用',
+  '{days} day': '{days} 天',
+  '{days} days': '{days} 天',
+  '{hours}h {minutes}m': '{hours} 小时 {minutes} 分',
+  '{minutes}m': '{minutes} 分',
+  'Calculate': '计算',
+  'Recalculate': '重新计算',
+  'Calculating...': '计算中…',
+  '(partial)': '（部分）',
+  '{files} files, {folders} folders': '{files} 个文件，{folders} 个文件夹',
+  'Failed to calculate folder size': '计算文件夹大小失败',
+  'Failed to calculate folder size.': '计算文件夹大小失败。',
+  'connectionId, fileName, and direction (upload|download) are required':
+    'connectionId、fileName 与 direction（upload|download）均为必填',
+  'No active RDP session on this connection': '该连接上没有活动的 RDP 会话',
+  'Not an RDP session': '不是 RDP 会话',
+  'Session already ended': '会话已结束',
+  'Too many requests, please try again later': '请求过于频繁，请稍后再试',
 };

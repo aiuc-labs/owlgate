@@ -3,6 +3,7 @@ import type { Tab } from '../pages/MainLayout';
 import { getWsTicket } from '../lib/wsTicket';
 import { ADMIN_DISCONNECT_CODE, ADMIN_DISCONNECT_REASON } from '../lib/adminDisconnect';
 import { rdpKeyAction } from '../lib/rdpKeyboard';
+import { whenActive } from '../lib/rdpInputGate';
 import { DisconnectOverlay } from './DisconnectOverlay';
 import { RdpMobileKeyboard } from './RdpMobileKeyboard';
 import { RdpClipboardService } from '../services/rdpClipboard';
@@ -36,6 +37,7 @@ const RESIZE_DEBOUNCE_MS = 150;
 // This lets the browser forward shortcuts it would normally intercept
 // (Ctrl+Tab, Ctrl+W, Ctrl+T, F11, etc.) to our keydown handler instead.
 // OS-level shortcuts (Alt+Tab, Win+R, Win+D) remain with the OS regardless.
+const UNICODE_KEYBOARD_KEY = 'gatwy.rdp.unicodeKeyboard';
 const KEYBOARD_LOCK_KEYS = [
   'Tab', 'Escape', 'MetaLeft', 'MetaRight',
   'F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
@@ -47,13 +49,17 @@ function isMidActivationRedirectError(backtrace: string) {
 
 interface RdpSessionProps {
   tab: Tab;
+  isActive: boolean;
   onStatusChange: (tabId: string, status: Tab['status']) => void;
   onClose: (tabId: string) => void;
 }
 
-export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
+export function RdpSession({ tab, isActive, onStatusChange, onClose }: RdpSessionProps) {
   const t = useT();
   const outerRef = useRef<HTMLDivElement>(null);
+  // Read by the window-level input handlers, which are bound once per connection.
+  const isActiveRef = useRef(isActive);
+  const releaseInputsRef = useRef<(() => void) | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sessionRef = useRef<any>(null);
@@ -84,6 +90,28 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
   const fileTransferRef = useRef<RdpFileTransferHandle>(null);
   const autoCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const disableDisplayControlRef = useRef(false);
+  const [unicodeKeyboard, setUnicodeKeyboard] = useState(() => localStorage.getItem(UNICODE_KEYBOARD_KEY) === '1');
+  const unicodeKeyboardRef = useRef(unicodeKeyboard);
+  // Character each held key was sent as, so its release matches even if Shift or the mode changed meanwhile.
+  const heldUnicodeRef = useRef(new Map<string, string>());
+
+  useEffect(() => {
+    unicodeKeyboardRef.current = unicodeKeyboard;
+    localStorage.setItem(UNICODE_KEYBOARD_KEY, unicodeKeyboard ? '1' : '0');
+  }, [unicodeKeyboard]);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    // Don't leave keys held down on the session the user just switched away from
+    if (!isActive) {
+      releaseInputsRef.current?.();
+      setIsDraggingFiles(false);
+    } else {
+      // Drop focus left on a hidden tab's text input (e.g. an SSH terminal) so paste reaches this session
+      const stale = document.activeElement as HTMLElement | null;
+      if (stale && stale !== document.body && stale.getClientRects().length === 0) stale.blur();
+    }
+  }, [isActive]);
 
   // ── Fullscreen + Keyboard Lock ─────────────────────────────────────────────
   const toggleFullscreen = useCallback(() => {
@@ -708,7 +736,14 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
           // the matching keyup reports the new one and corrects it.
           syncLockKeys(e);
 
-          const action = rdpKeyAction(e);
+          let action = rdpKeyAction(e, unicodeKeyboardRef.current);
+          const held = heldUnicodeRef.current;
+          if (e.type === 'keyup' && held.has(e.code)) {
+            action = { kind: 'unicode', pressed: false, key: held.get(e.code)! };
+            held.delete(e.code);
+          } else if (action?.kind === 'unicode' && action.pressed) {
+            held.set(e.code, action.key);
+          }
           if (!action) return;
 
           const forward = () => {
@@ -745,6 +780,7 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
           heldKeysTimer = null;
           heldKeys = null;
           session.releaseAllInputs();
+          heldUnicodeRef.current.clear();
           lastLocks = ''; // re-sync on the next event — locks may change while away
         };
         const onContextMenu = (e: Event) => e.preventDefault();
@@ -788,15 +824,24 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
         canvas.addEventListener('mouseup', onMouseUp);
         canvas.addEventListener('wheel', onWheel, { passive: false });
         canvas.addEventListener('contextmenu', onContextMenu);
+        // Hidden tabs stay mounted, so only the active one may react to window-level input
+        const tabIsActive = () => isActiveRef.current;
+        const onKeyActive = whenActive(tabIsActive, onKey);
+        const onPasteActive = whenActive(tabIsActive, onPaste);
+        const onFileDragEnterActive = whenActive(tabIsActive, onFileDragEnter);
+        const onFileDragOverActive = whenActive(tabIsActive, onFileDragOver);
+        const onFileDragLeaveActive = whenActive(tabIsActive, onFileDragLeave);
+        const onFileDropActive = whenActive(tabIsActive, onFileDrop);
+        releaseInputsRef.current = onBlur;
         // Capture phase: our handler runs before the browser acts on shortcuts
-        window.addEventListener('keydown', onKey, true);
-        window.addEventListener('keyup', onKey, true);
-        window.addEventListener('paste', onPaste, false);
+        window.addEventListener('keydown', onKeyActive, true);
+        window.addEventListener('keyup', onKeyActive, true);
+        window.addEventListener('paste', onPasteActive, false);
         window.addEventListener('blur', onBlur, false);
-        window.addEventListener('dragenter', onFileDragEnter, false);
-        window.addEventListener('dragover', onFileDragOver, false);
-        window.addEventListener('dragleave', onFileDragLeave, false);
-        window.addEventListener('drop', onFileDrop, false);
+        window.addEventListener('dragenter', onFileDragEnterActive, false);
+        window.addEventListener('dragover', onFileDragOverActive, false);
+        window.addEventListener('dragleave', onFileDragLeaveActive, false);
+        window.addEventListener('drop', onFileDropActive, false);
 
         await session.run();
 
@@ -811,14 +856,15 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
         canvas.removeEventListener('mouseup', onMouseUp);
         canvas.removeEventListener('wheel', onWheel);
         canvas.removeEventListener('contextmenu', onContextMenu);
-        window.removeEventListener('keydown', onKey, true);
-        window.removeEventListener('keyup', onKey, true);
-        window.removeEventListener('paste', onPaste);
+        releaseInputsRef.current = null;
+        window.removeEventListener('keydown', onKeyActive, true);
+        window.removeEventListener('keyup', onKeyActive, true);
+        window.removeEventListener('paste', onPasteActive);
         window.removeEventListener('blur', onBlur);
-        window.removeEventListener('dragenter', onFileDragEnter);
-        window.removeEventListener('dragover', onFileDragOver);
-        window.removeEventListener('dragleave', onFileDragLeave);
-        window.removeEventListener('drop', onFileDrop);
+        window.removeEventListener('dragenter', onFileDragEnterActive);
+        window.removeEventListener('dragover', onFileDragOverActive);
+        window.removeEventListener('dragleave', onFileDragLeaveActive);
+        window.removeEventListener('drop', onFileDropActive);
 
         if (!cancelled) showDisconnect(adminDisconnected ? ADMIN_DISCONNECT_REASON : t('The remote session has ended.'));
       } catch (err) {
@@ -856,7 +902,12 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
               setStatus(t('Following remote desktop handoff...'));
               setReconnectCount((n) => n + 1);
               return;
-            } else if (kindNum === 0 && backtrace && backtrace.includes('invalid state') && !disableDisplayControlRef.current) {
+            } else if (
+              kindNum === 0 && backtrace && !disableDisplayControlRef.current
+              && (backtrace.includes('invalid state')
+                // Some servers send a truncated Deactivate All PDU when Display Control resizes
+                || (backtrace.includes('ShareControlHeader') && backtrace.includes('not enough bytes')))
+            ) {
               // Some non-Windows RDP servers reject the Display Control channel.
               // Retry without RDPEDISP, but keep CredSSP enabled because GNOME
               // remote desktop requires NLA during its handoff flow.
@@ -1044,6 +1095,24 @@ export function RdpSession({ tab, onStatusChange, onClose }: RdpSessionProps) {
                 <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
               </svg>{t('Fullscreen')}</>
           )}
+        </button>
+
+        {/* Unicode keyboard */}
+        <button
+          onClick={() => setUnicodeKeyboard(v => !v)}
+          role="switch"
+          aria-checked={unicodeKeyboard}
+          title={t('Send typed characters directly instead of key positions, so the remote keyboard layout does not matter (e.g. special characters in passwords on the logon screen). Shortcuts still use key positions.')}
+          className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-surface-hover text-text-primary text-sm transition-colors text-left w-full"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="2" y="6" width="20" height="12" rx="2" />
+            <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+          </svg>
+          <span className="flex-1">{t('Unicode keyboard')}</span>
+          <span className={`w-8 h-4 rounded-full relative shrink-0 transition-colors ${unicodeKeyboard ? 'bg-accent' : 'bg-border'}`}>
+            <span className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${unicodeKeyboard ? 'left-4' : 'left-0.5'}`} />
+          </span>
         </button>
 
         {/* Keyboard note */}

@@ -30,13 +30,13 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
     <button
       type="button"
       onClick={() => onChange(!value)}
-      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
         value ? 'bg-accent' : 'bg-surface-hover border border-border'
       }`}
     >
       <span
-        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-          value ? 'translate-x-4' : 'translate-x-0.5'
+        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+          value ? 'translate-x-[18px]' : 'translate-x-0.5'
         }`}
       />
     </button>
@@ -180,6 +180,7 @@ interface SshPrefs {
   cursorBlink: boolean;
   theme: SshThemeName;
   scrollback: string;
+  monitorEnabled?: boolean;
 }
 
 export function SshPrefsSettings() {
@@ -190,6 +191,7 @@ export function SshPrefsSettings() {
   const [cursorBlink, setCursorBlink] = useState(true);
   const [theme, setTheme] = useState<SshThemeName>(DEFAULT_THEME);
   const [scrollback, setScrollback] = useState('5000');
+  const [monitorEnabled, setMonitorEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -202,6 +204,7 @@ export function SshPrefsSettings() {
         setCursorBlink(d.cursorBlink !== false);
         setTheme((d.theme as SshThemeName) ?? DEFAULT_THEME);
         setScrollback(d.scrollback ?? '5000');
+        setMonitorEnabled(d.monitorEnabled !== false);
       })
       .catch(() => {});
   }, []);
@@ -221,6 +224,7 @@ export function SshPrefsSettings() {
           cursorBlink,
           theme,
           scrollback,
+          monitorEnabled,
         }),
       });
       if (res.ok) {
@@ -302,6 +306,17 @@ export function SshPrefsSettings() {
           </section>
 
           <section>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">{t('Monitoring')}</h3>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="text-sm font-medium text-text-secondary">{t('Server stats footer')}</span>
+                <p className="text-xs text-text-secondary/60 mt-0.5">{t('Shows CPU, RAM, network, uptime and disk usage of Linux hosts below the terminal.')}</p>
+              </div>
+              <Toggle value={monitorEnabled} onChange={setMonitorEnabled} />
+            </div>
+          </section>
+
+          <section>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">{t('Advanced')}</h3>
             <div>
               <label className="block text-sm font-medium text-text-secondary mb-1">{t('Scrollback Lines')}</label>
@@ -346,6 +361,7 @@ export function SshPrefsSettings() {
                     setCursorBlink(d.cursorBlink === true || d.cursorBlink === 'true');
                     setTheme((d.theme as SshThemeName) ?? DEFAULT_THEME);
                     setScrollback(String(d.scrollback ?? '5000'));
+                    setMonitorEnabled(d.monitorEnabled !== false);
                   }
                   showToast(t('Reset to global defaults.'), 'success');
                 } catch {

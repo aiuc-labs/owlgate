@@ -10,8 +10,9 @@ import { config } from '../config.js';
 import { decryptRecording, encryptRecordingFileInPlace, openRdpRecordingFile, type RdpRecordingWriter } from '../services/encryption.js';
 import { resolveClientIp } from '../services/ip.js';
 import { recordingSessionGuard } from '../middleware/preBodyGuards.js';
+import { sessionsReadLimiter, sessionsActionLimiter, recordingChunkLimiter } from '../middleware/rateLimit.js';
 import { connectionAccessWhere } from '../services/permissions.js';
-import { listActiveSessions, getActiveSession, endActiveSession, isTargetInUseByOthers, targetKey } from '../ws/activeSessions.js';
+import { listActiveSessions, getActiveSession, endActiveSession, hasActiveSession, isTargetInUseByOthers, targetKey } from '../ws/activeSessions.js';
 
 const router = Router();
 router.use(authRequired);
@@ -60,7 +61,7 @@ router.get('/active', requirePermission('sessions.view_active'), (_req: Request,
 
 // GET /rdp-in-use?connectionId=... — is someone else already connected to this RDP host? Advisory only:
 // it answers a yes or no for a connection the caller can open, and never says who or how many.
-router.get('/rdp-in-use', requirePermission('protocols.rdp'), (req: Request, res: Response) => {
+router.get('/rdp-in-use', sessionsReadLimiter, requirePermission('protocols.rdp'), (req: Request, res: Response) => {
   const connectionId = typeof req.query.connectionId === 'string' ? req.query.connectionId : '';
   if (!connectionId) { res.status(400).json({ error: 'connectionId required' }); return; }
   const access = connectionAccessWhere('connections', req.user!.userId, req.user!.role);
@@ -74,7 +75,7 @@ router.get('/rdp-in-use', requirePermission('protocols.rdp'), (req: Request, res
 
 // POST /active/:id/disconnect — end a live session (sessions.disconnect, admin-only by default).
 // The audit event is written before the session is ended so it is recorded even if teardown fails.
-router.post('/active/:id/disconnect', requirePermission('sessions.disconnect'), (req: Request, res: Response) => {
+router.post('/active/:id/disconnect', sessionsActionLimiter, requirePermission('sessions.disconnect'), (req: Request, res: Response) => {
   const id = String(req.params.id);
   const target = getActiveSession(id);
   if (!target) { res.status(404).json({ error: 'Session not found or already ended' }); return; }
@@ -268,17 +269,27 @@ router.post('/rdp-session', (req: Request, res: Response) => {
   res.json({ sessionId, shouldRecord: true });
 });
 
-// POST /rdp-file-transfer — audit log an RDP file transfer event (client-side CLIPRDR)
-router.post('/rdp-file-transfer', (req: Request, res: Response) => {
+// POST /rdp-file-transfer — audit log an RDP file transfer event (client-side CLIPRDR).
+// The server never sees the transfer itself, so this is a client report: it is accepted only from a
+// user who may use RDP, has a live RDP session on that connection, and can still open the connection.
+router.post('/rdp-file-transfer', requirePermission('protocols.rdp'), (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const { connectionId, fileName, fileSize, direction } = req.body as {
-    connectionId?: string;
-    fileName?: string;
-    fileSize?: number;
-    direction?: 'upload' | 'download';
+    connectionId?: unknown; fileName?: unknown; fileSize?: unknown; direction?: unknown;
   };
-  if (!connectionId || !fileName || !direction) {
-    res.status(400).json({ error: 'connectionId, fileName, and direction are required' });
+  if (typeof connectionId !== 'string' || !connectionId || typeof fileName !== 'string' || !fileName
+      || (direction !== 'upload' && direction !== 'download')) {
+    res.status(400).json({ error: 'connectionId, fileName, and direction (upload|download) are required' });
+    return;
+  }
+  const access = connectionAccessWhere('connections', userId, req.user!.role);
+  const conn = queryOne<{ id: string }>(
+    `SELECT id FROM connections WHERE id = ? AND protocol = 'rdp' AND ${access.where}`,
+    [connectionId, ...access.params],
+  );
+  if (!conn) { res.status(404).json({ error: 'Connection not found' }); return; }
+  if (!hasActiveSession('rdp', connectionId, userId)) {
+    res.status(403).json({ error: 'No active RDP session on this connection' });
     return;
   }
 
@@ -286,7 +297,11 @@ router.post('/rdp-file-transfer', (req: Request, res: Response) => {
     userId,
     eventType: `session.rdp.file_${direction}`,
     target: connectionId,
-    details: { fileName, fileSize: fileSize ?? 0, direction },
+    details: {
+      fileName: fileName.slice(0, 255),
+      fileSize: typeof fileSize === 'number' && Number.isFinite(fileSize) && fileSize >= 0 ? fileSize : 0,
+      direction,
+    },
     ipAddress: resolveClientIp(req),
   });
   res.json({ ok: true });
@@ -295,39 +310,44 @@ router.post('/rdp-file-transfer', (req: Request, res: Response) => {
 // POST /:id/recording/chunk — append a binary WebM chunk to the recording file
 // SECURITY: express.raw() here (not at the app level) so the body is only read after
 // router.use(authRequired) and recordingSessionGuard (ownership) have run.
-router.post('/:id/recording/chunk', recordingSessionGuard, express.raw({ limit: '100mb', type: '*/*' }), (req: Request, res: Response) => {
+router.post('/:id/recording/chunk', recordingChunkLimiter, recordingSessionGuard, express.raw({ limit: '100mb', type: '*/*' }), (req: Request, res: Response) => {
   if (!Buffer.isBuffer(req.body)) { res.status(400).json({ error: 'Invalid chunk body' }); return; }
   const userId = req.user!.userId;
-  const canViewAny = userCan(req, 'sessions.view_any');
   const id = req.params.id as string;
   // Validate UUID format to prevent path traversal in recording file path
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     res.status(400).json({ error: 'Invalid session id' }); return;
   }
 
-  const session = queryOne<{ recording_path: string | null; user_id: string }>(
-    'SELECT recording_path, user_id FROM sessions WHERE id = ?',
+  const session = queryOne<{ recording_path: string | null; user_id: string; protocol: string; ended_at: string | null }>(
+    'SELECT recording_path, user_id, protocol, ended_at FROM sessions WHERE id = ?',
     [id],
   );
   if (!session) { res.status(404).json({ error: 'Session not found' }); return; }
-  if (!canViewAny && session.user_id !== userId) { res.status(403).json({ error: 'Forbidden' }); return; }
+  if (session.user_id !== userId) { res.status(403).json({ error: 'Forbidden' }); return; }
+  // SSH and Telnet recordings are written by the server, never through this route.
+  if (session.protocol !== 'rdp') { res.status(400).json({ error: 'Not an RDP session' }); return; }
+  if (session.ended_at) { res.status(409).json({ error: 'Session already ended' }); return; }
 
-  let filePath = session.recording_path;
-  if (!filePath) {
+  // Path is derived from the validated id, never from the stored value
+  const filePath = path.join(config.recordingsDir, `${id}.webm`);
+  if (!session.recording_path) {
     fs.mkdirSync(config.recordingsDir, { recursive: true });
-    filePath = path.join(config.recordingsDir, `${id}.webm`);
     execute('UPDATE sessions SET recording_path = ? WHERE id = ?', [filePath, id]);
   }
 
   try {
     let writer = rdpWriters.get(id);
     if (!writer) {
-      // First chunk — create the encrypted file with header and a new cipher context
+      // First chunk — create the encrypted file with header and a new cipher context.
+      // Fails if the file already exists (writer lost to a restart) rather than truncating it.
       writer = openRdpRecordingFile(filePath);
       rdpWriters.set(id, writer);
     }
     writer.writeChunk(req.body);
   } catch {
+    // A failed append leaves the cipher out of step with the file, so later chunks must not reuse it
+    rdpWriters.delete(id);
     res.status(500).json({ error: 'Failed to write chunk' }); return;
   }
   res.json({ ok: true });
@@ -336,17 +356,18 @@ router.post('/:id/recording/chunk', recordingSessionGuard, express.raw({ limit: 
 // POST /:id/recording/finalize — mark RDP session as ended
 router.post('/:id/recording/finalize', (req: Request, res: Response) => {
   const userId = req.user!.userId;
-  const canViewAny = userCan(req, 'sessions.view_any');
   const id = req.params.id as string;
 
-  const session = queryOne<{ user_id: string }>(
-    'SELECT user_id FROM sessions WHERE id = ?',
+  const session = queryOne<{ user_id: string; protocol: string }>(
+    'SELECT user_id, protocol FROM sessions WHERE id = ?',
     [id],
   );
   if (!session) { res.status(404).json({ error: 'Session not found' }); return; }
-  if (!canViewAny && session.user_id !== userId) { res.status(403).json({ error: 'Forbidden' }); return; }
+  if (session.user_id !== userId) { res.status(403).json({ error: 'Forbidden' }); return; }
+  if (session.protocol !== 'rdp') { res.status(400).json({ error: 'Not an RDP session' }); return; }
 
-  execute("UPDATE sessions SET ended_at = datetime('now') WHERE id = ?", [id]);
+  // The client may finalize more than once (recorder stop and tab close), keep the first end time
+  execute("UPDATE sessions SET ended_at = COALESCE(ended_at, datetime('now')) WHERE id = ?", [id]);
   // Finalize the in-flight cipher (CTR final() is a no-op but closes cleanly)
   const writer = rdpWriters.get(id);
   if (writer) { writer.close(); rdpWriters.delete(id); }
@@ -446,21 +467,19 @@ export function purgeOldRecordings(): void {
     const days = parseInt(getSetting('session.recording_retention_days') ?? '90', 10);
     if (days > 0) {
       const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+      // Ended sessions only: a live one still has an open writer, and deleting its file under it
+      // leaves an orphan (RDP recreates it without the header) or an unreadable recording.
       const expired = queryAll<{ id: string; recording_path: string | null }>(
-        'SELECT id, recording_path FROM sessions WHERE recording_path IS NOT NULL AND started_at < ?',
+        'SELECT id, recording_path FROM sessions WHERE recording_path IS NOT NULL AND ended_at IS NOT NULL AND started_at < ?',
         [cutoff],
       );
       for (const row of expired) {
-        if (row.recording_path && fs.existsSync(row.recording_path)) {
-          try { fs.unlinkSync(row.recording_path); } catch { /* ignore */ }
-        }
-      }
-      if (expired.length > 0) {
-        execute(
-          `UPDATE sessions SET recording_path = NULL WHERE recording_path IS NOT NULL AND started_at < ?`,
-          [cutoff],
-        );
-        totalDeleted += expired.length;
+        // Drop the reference only once the file is gone, so a failed unlink is retried next run
+        try {
+          if (row.recording_path && fs.existsSync(row.recording_path)) fs.unlinkSync(row.recording_path);
+          execute('UPDATE sessions SET recording_path = NULL WHERE id = ?', [row.id]);
+          totalDeleted++;
+        } catch { /* ignore */ }
       }
     }
   }
@@ -479,7 +498,7 @@ export function purgeOldRecordings(): void {
 
       if (currentBytes > maxBytes) {
         const rows = queryAll<{ id: string; recording_path: string | null }>(
-          'SELECT id, recording_path FROM sessions WHERE recording_path IS NOT NULL ORDER BY started_at ASC',
+          'SELECT id, recording_path FROM sessions WHERE recording_path IS NOT NULL AND ended_at IS NOT NULL ORDER BY started_at ASC',
           [],
         );
         let sizeDeleted = 0;
