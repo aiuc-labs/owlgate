@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import type { Server } from 'http';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-recording-purge-live-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-recording-purge-live-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'recording-purge-live-session-test-secret';
 

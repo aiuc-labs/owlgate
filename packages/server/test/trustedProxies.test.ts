@@ -11,7 +11,7 @@ import path from 'node:path';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-trusted-proxies-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-trusted-proxies-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'trusted-proxies-test-secret';
 
@@ -163,8 +163,8 @@ describe('PUT /settings validates security.trusted_proxies', () => {
   });
 
   it('does not touch other settings', async () => {
-    const res = await put({ 'app.name': 'Gatwy test' });
+    const res = await put({ 'app.name': 'OwlGate test' });
     assert.equal(res.status, 200);
-    assert.equal(getSetting('app.name'), 'Gatwy test');
+    assert.equal(getSetting('app.name'), 'OwlGate test');
   });
 });

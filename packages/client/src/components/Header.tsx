@@ -88,7 +88,7 @@ export function Header({
     await refreshVersion();
   }
 
-  const appName = settings['app.name'] ?? 'Gatwy';
+  const appName = settings['app.name'] ?? 'OwlGate';
   const appLogo = settings['app.logo'] ?? '';
   const username = user?.username ?? '';
   const displayName = user?.displayName ?? username;
@@ -170,7 +170,7 @@ export function Header({
           <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 hidden group-hover:flex group-focus-within:flex flex-col bg-surface-alt border border-border rounded shadow-lg py-1 min-w-[160px]">
             <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-surface-alt border-l border-t border-border rotate-45" />
             <a
-              href="https://github.com/kotoxie/gatwy"
+              href="https://github.com/owlgate/owlgate"
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
@@ -180,7 +180,7 @@ export function Header({
                 <polyline points="9 22 9 12 15 12 15 22" />
               </svg>{t('View Project')}</a>
             <a
-              href="https://github.com/kotoxie/Gatwy/issues/new/choose"
+              href="https://github.com/kotoxie/OwlGate/issues/new/choose"
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
@@ -194,11 +194,11 @@ export function Header({
         </div>
         {/* Website link */}
         <a
-          href="https://gatwy.dev"
+          href="https://owlgate.dev"
           target="_blank"
           rel="noreferrer"
           className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"
-          title={t('Gatwy website')}
+          title={t('OwlGate website')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="10" />
@@ -207,11 +207,11 @@ export function Header({
         </a>
         {/* Documentation link */}
         <a
-          href="https://docs.gatwy.dev"
+          href="https://docs.owlgate.dev"
           target="_blank"
           rel="noreferrer"
           className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"
-          title={t('Gatwy documentation')}
+          title={t('OwlGate documentation')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />

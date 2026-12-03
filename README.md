@@ -1,31 +1,30 @@
 <div align="center">
 
-# Gatwy
+# OwlGate
 
 **English** | [简体中文](README.zh-CN.md)
-### ![alt text](https://github.com/kotoxie/Gatwy/blob/master/packages/client/public/favicon.png?raw=true) 
+### <img src="packages/client/public/favicon.png" width="96" alt="OwlGate">
 
 
-### Self-host your entire remote access stack in one Docker container — 10 protocols, one interface: RDP, SSH, VNC, Telnet, SMB, SFTP, FTP, MySQL & PostgreSQL (Optional - Moonlight).
+### Self-host your entire remote access stack in one Docker container — 11 protocols, one interface: RDP, SSH, VNC, Telnet, SMB, SFTP, FTP, MySQL, PostgreSQL & Web apps (optional Moonlight).
 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Image Size](https://img.shields.io/endpoint?url=https://gatwy-image-size.gatwy.dev)
-[![Latest Release](https://img.shields.io/github/v/release/kotoxie/gatwy?label=release)](https://github.com/kotoxie/gatwy/releases/latest)
-[![Docker Image](https://img.shields.io/badge/ghcr.io-kotoxie%2Fgatwy-blue?logo=docker)](https://ghcr.io/kotoxie/gatwy)
+[![Latest Release](https://img.shields.io/github/v/release/owlgate/owlgate?label=release)](https://github.com/owlgate/owlgate/releases/latest)
+[![Docker Image](https://img.shields.io/badge/ghcr.io-owlgate%2Fowlgate-blue?logo=docker)](https://ghcr.io/owlgate/owlgate)
 
 **No middleware. No Java. No server relay. WebAssembly-native RDP running directly in your browser — zero overhead across all protocols.**
 
-[Website](https://gatwy.dev) · [Documentation](https://docs.gatwy.dev) · [Gatwy vs Guacamole](https://docs.gatwy.dev/comparison)
+[Quick Start](#-quick-start) · [Configuration](#️-configuration) · [Deployment](docs/DEPLOYMENT.md)
 
 [Quick Start](#-quick-start) · [Configuration](#️-configuration)
 </div>
 
 ---
 
-## 🚀 Why Gatwy?
+## 🚀 Why OwlGate?
 
-Most browser-based remote access tools relay your display through a server-side engine, adding latency and complexity. Gatwy's RDP client runs **entirely in your browser** using WebAssembly — pixel-perfect, low-latency RDP with no middleware, no Java, and no extra containers.
+Most browser-based remote access tools relay your display through a server-side engine, adding latency and complexity. OwlGate's RDP client runs **entirely in your browser** using WebAssembly — pixel-perfect, low-latency RDP with no middleware, no Java, and no extra containers.
 
 > **One container. Zero dependencies.** Open your browser and connect.
 
@@ -35,7 +34,7 @@ Most browser-based remote access tools relay your display through a server-side 
 
 | | Feature | What you get |
 |:-:|---|---|
-|| **10 protocols** | RDP (WebAssembly), SSH, VNC, Telnet, SMB, SFTP, FTP, PostgreSQL, MySQL — plus optional Moonlight |
+|| **11 protocols** | RDP (WebAssembly), SSH, VNC, Telnet, SMB, SFTP, FTP, PostgreSQL, MySQL, Web apps (HTTP/WS reverse proxy) — plus optional Moonlight |
 || **Split-pane workspace** | Unlimited sessions side by side with drag-and-drop tabs |
 || **Session recording & audit** | Encrypted RDP video, SSH asciinema, command-level audit log with auto-redacted passwords, file activity tracking |
 || **Credential library** | Reusable username/password and SSH key credentials; rotate a password once and every connection follows |
@@ -44,7 +43,7 @@ Most browser-based remote access tools relay your display through a server-side 
 || **Alerting** | SMTP, Telegram, Slack, Webhook channels with a no-code rule builder |
 || **Encrypted backup & restore** | Single-file `.geb` backup with AES-256 encryption |
 
-👉 **[Full feature list →](https://docs.gatwy.dev/features/overview)**
+👉 **[Full feature list →](#-highlights)**
 
 ---
 
@@ -55,16 +54,16 @@ Most browser-based remote access tools relay your display through a server-side 
 ```yaml
 # docker-compose.yml
 services:
-  gatwy:
-    image: ghcr.io/kotoxie/gatwy:latest
-    container_name: gatwy
+  owlgate:
+    image: ghcr.io/owlgate/owlgate:latest
+    container_name: owlgate
     restart: unless-stopped
     ports:
       - '7443:7443'
     volumes:
       - ./data:/app/data
     environment:
-      - GATWY_ENCRYPTION_KEY=your-64-char-hex-key  # openssl rand -hex 32
+      - OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key  # openssl rand -hex 32
 ```
 
 ```bash
@@ -75,18 +74,18 @@ docker compose up -d
 
 ```bash
 docker run -d \
-  --name gatwy \
+  --name owlgate \
   --restart unless-stopped \
   -p 7443:7443 \
   -v ./data:/app/data \
-  -e GATWY_ENCRYPTION_KEY=your-64-char-hex-key \
-  ghcr.io/kotoxie/gatwy:latest
+  -e OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key \
+  ghcr.io/owlgate/owlgate:latest
 ```
 
 Then open **`https://<YOUR_IP>:7443`** and create your admin account on first launch.
 
 > [!NOTE]
-> The browser will warn about the self-signed certificate. Accept the exception to proceed, or [bring your own cert](https://docs.gatwy.dev/configuration#tls).
+> The browser will warn about the self-signed certificate. Accept the exception to proceed, or [bring your own cert](#️-configuration).
 
 ---
 
@@ -96,7 +95,7 @@ Then open **`https://<YOUR_IP>:7443`** and create your admin account on first la
 
 | Variable | Default | Description |
 |---|---|---|
-| `GATWY_ENCRYPTION_KEY` | *(auto-generated file)* | 64-char hex AES-256 key. ⚠️ **Set this in production.** Generate with `openssl rand -hex 32` |
+| `OWLGATE_ENCRYPTION_KEY` | *(auto-generated file)* | 64-char hex AES-256 key. ⚠️ **Set this in production.** Generate with `openssl rand -hex 32` |
 | `PORT` | `7443` | HTTPS port |
 | `DATA_DIR` | `/app/data` | Database, certs, recordings, and logs |
 | `TLS_CERT_PATH` / `TLS_KEY_PATH` | *(auto)* | Custom TLS certificate & key paths |
@@ -108,22 +107,22 @@ Then open **`https://<YOUR_IP>:7443`** and create your admin account on first la
 |---|---|---|
 | `OIDC_TOKEN_AUTH_METHOD` | `client_secret_basic` | OIDC token endpoint client auth: `client_secret_basic` (or `basic`) or `client_secret_post` (or `post`). |
 
-> **Note:** If no encryption key is set, Gatwy auto-generates one at `/app/data/encryption.key` and shows a warning banner. Fine for a home lab — not recommended for production.
+> **Note:** If no encryption key is set, OwlGate auto-generates one at `/app/data/encryption.key` and shows a warning banner. Fine for a home lab — not recommended for production.
 
-👉 **[Full configuration reference →](https://docs.gatwy.dev)**
+👉 **[Full configuration reference →](#️-configuration)**
 
 ---
 
 ## 🌙 Optional: Moonlight / Sunshine
 
-Moonlight is **off by default**. The helper it uses, [moonlight-web-stream](https://github.com/MrCreativ3001/moonlight-web-stream), is GPL-3.0 and is not bundled — Gatwy itself stays MIT.
+Moonlight is **off by default**. The helper it uses, [moonlight-web-stream](https://github.com/MrCreativ3001/moonlight-web-stream), is GPL-3.0 and is not bundled — OwlGate itself stays MIT.
 
 > [!TIP]
 > Enable it by setting `ENABLE_MOONLIGHT` to `1`, `true`, or `yes`.
 
 ```yaml
 services:
-  gatwy:
+  owlgate:
     environment:
       - ENABLE_MOONLIGHT=1
 ```
@@ -147,7 +146,7 @@ docker compose pull && docker compose up -d
 ## 🛠️ Building from Source
 
 ```bash
-git clone https://github.com/kotoxie/gatwy && cd gatwy
+git clone https://github.com/owlgate/owlgate && cd owlgate
 
 # With Docker
 docker compose up --build -d

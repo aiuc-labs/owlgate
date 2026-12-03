@@ -78,7 +78,7 @@ describe('slug and public path', () => {
 
   it('gives every asset its own cookie name', () => {
     assert.notEqual(webCookieName('a-1'), webCookieName('a-2'));
-    assert.match(webCookieName('a-1'), /^gatwy_web_[0-9a-f]{10}$/);
+    assert.match(webCookieName('a-1'), /^owlgate_web_[0-9a-f]{10}$/);
   });
 });
 
@@ -106,7 +106,7 @@ describe('header rewriting', () => {
   it('repoints Host at the upstream and never leaks OwlGate cookies', () => {
     const out = outgoingRequestHeaders({
       host: 'owl.example',
-      cookie: 'gatwy_token=secret; gatwy_web_ab=asset; app_session=keep',
+      cookie: 'owlgate_token=secret; owlgate_web_ab=asset; app_session=keep',
       authorization: 'Bearer user-token',
       connection: 'keep-alive',
       'content-length': '12',
@@ -123,7 +123,7 @@ describe('header rewriting', () => {
   });
 
   it('keeps only the upstream cookies it was given', () => {
-    assert.equal(filterCookies('a=1; gatwy_token=t; b=2'), 'a=1; b=2');
+    assert.equal(filterCookies('a=1; owlgate_token=t; b=2'), 'a=1; b=2');
     assert.equal(filterCookies(undefined), '');
   });
 

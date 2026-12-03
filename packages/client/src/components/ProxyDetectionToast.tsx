@@ -91,7 +91,7 @@ export function ProxyDetectionToast() {
               <div className="text-3xl mb-3">🛡️</div>
               <h2 className="text-lg font-semibold text-text-primary mb-2">{t('Add trusted proxy?')}</h2>
               <p className="text-sm text-text-secondary mb-1">{t('This will add')} <span className="font-mono font-medium text-text-primary">{proxyIp}</span> {t('to your trusted proxies list.')}</p>
-              <p className="text-xs text-text-secondary mb-4">{t('Trusted proxies are allowed to set the X-Forwarded-For header so Gatwy can identify real client IP addresses.')}</p>
+              <p className="text-xs text-text-secondary mb-4">{t('Trusted proxies are allowed to set the X-Forwarded-For header so OwlGate can identify real client IP addresses.')}</p>
             </div>
             <div className="flex gap-2">
               <button

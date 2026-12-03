@@ -640,7 +640,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
 
           {protocol === 'moonlight' && (
             <p className="text-xs text-text-secondary leading-relaxed"><Trans
-                id="Host is the Sunshine PC. Default port *47989* is the GameStream HTTP port. On first connect Gatwy shows a PIN to enter in the Sunshine web UI."
+                id="Host is the Sunshine PC. Default port *47989* is the GameStream HTTP port. On first connect OwlGate shows a PIN to enter in the Sunshine web UI."
               />
             </p>
           )}

@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import type { Server } from 'http';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-groupdeleteperm-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-groupdeleteperm-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'group-delete-permission-test-secret';
 

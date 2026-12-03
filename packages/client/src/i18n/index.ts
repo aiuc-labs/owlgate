@@ -27,7 +27,7 @@ export type Lang = 'en' | 'zh-CN';
 /** `auto` keeps the browser language in charge. */
 export type DefaultLang = 'auto' | Lang;
 
-export const STORAGE_KEY = 'gatwy-lang';
+export const STORAGE_KEY = 'owlgate-lang';
 export const FALLBACK_LANG: Lang = 'en';
 
 export const SUPPORTED_LANGS: ReadonlyArray<{ value: Lang; label: string; tag: string }> = [

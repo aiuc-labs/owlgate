@@ -3,15 +3,15 @@ import { wsCanAccess } from '../services/permissions.js';
 import { parseMoonlightExtra } from '../services/moonlightPairing.js';
 
 /**
- * moonlight-web has a single shared user, so it cannot tell Gatwy users apart:
+ * moonlight-web has a single shared user, so it cannot tell OwlGate users apart:
  * every host and every stream is reachable by anyone who gets a request through.
- * Gatwy therefore decides what may reach it, fail-closed:
+ * OwlGate therefore decides what may reach it, fail-closed:
  *   - the browser-facing surface is a small allowlist (static files, two read-only
  *     API calls, the stream WebSocket);
  *   - the stream WebSocket carries `host_id` in its first message, which is checked
  *     against the connections the user can access before anything reaches upstream.
  * Host management, pairing, wake, users, roles and WebRTC are never reachable
- * through /mlw (Gatwy manages hosts itself, server-side, via services/moonlightWeb.ts).
+ * through /mlw (OwlGate manages hosts itself, server-side, via services/moonlightWeb.ts).
  */
 
 const PREFIX = '/mlw';

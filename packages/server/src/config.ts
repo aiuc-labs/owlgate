@@ -23,18 +23,26 @@ export function normalizeBasePath(raw: string | undefined): string {
   return p;
 }
 
+const tlsDisabled = ['0', 'false', 'off', 'no'].includes((process.env.OWLGATE_TLS ?? process.env.TLS ?? 'on').trim().toLowerCase());
+
 export const config = {
   port: parseInt(process.env.PORT || '7443', 10),
+  /**
+   * Serve plain HTTP instead of HTTPS. Only for deployments where TLS is terminated in
+   * front of OwlGate (reverse proxy, NAS app platform) or on a trusted LAN.
+   * Set `OWLGATE_TLS=off`.
+   */
+  tlsEnabled: !tlsDisabled,
   dataDir: process.env.DATA_DIR || path.resolve(__dirname, '../../..', 'data'),
   tlsCertPath: process.env.TLS_CERT_PATH || '',
   tlsKeyPath: process.env.TLS_KEY_PATH || '',
   jwtSecret: process.env.JWT_SECRET || '',
   sessionTimeout: process.env.SESSION_TIMEOUT || '90d',
-  // Reverse-proxy path prefix Gatwy is served under, e.g. '/sys/ftp'. Defaults to '/' (root),
+  // Reverse-proxy path prefix OwlGate is served under, e.g. '/sys/ftp'. Defaults to '/' (root),
   basePath: normalizeBasePath(process.env.BASE_PATH),
 
   get dbPath() {
-    return path.join(this.dataDir, 'gatwy.db');
+    return path.join(this.dataDir, 'owlgate.db');
   },
   get certsDir() {
     return path.join(this.dataDir, 'certs');

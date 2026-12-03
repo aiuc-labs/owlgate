@@ -401,7 +401,7 @@ router.get('/export', (req: Request, res: Response) => {
       credentialId: c.credential_id, credentialName: c.credential_id ? credentialNames.get(c.credential_id) ?? null : null,
     })),
   };
-  res.setHeader('Content-Disposition', `attachment; filename="gatwy-connections-${Date.now()}.json"`);
+  res.setHeader('Content-Disposition', `attachment; filename="owlgate-connections-${Date.now()}.json"`);
   res.setHeader('Content-Type', 'application/json');
   res.json(payload);
 });

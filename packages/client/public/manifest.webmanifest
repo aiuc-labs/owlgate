@@ -1,6 +1,6 @@
 {
-  "name": "Gatwy",
-  "short_name": "Gatwy",
+  "name": "OwlGate",
+  "short_name": "OwlGate",
   "description": "Browser-based remote access",
   "start_url": "/",
   "scope": "/",

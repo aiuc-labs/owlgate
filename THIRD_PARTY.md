@@ -1,6 +1,6 @@
 # Third-party notices
 
-Gatwy is MIT-licensed. See [LICENSE](LICENSE).
+OwlGate is MIT-licensed. See [LICENSE](LICENSE).
 
 ## Bundled: terminal fonts
 

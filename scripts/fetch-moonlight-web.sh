@@ -1,7 +1,7 @@
 #!/bin/sh
 # Download a pinned moonlight-web-stream release after verifying SHA-256.
 #
-# moonlight-web-stream is GPL-3.0. Gatwy is MIT. This script is opt-in only.
+# moonlight-web-stream is GPL-3.0. OwlGate is MIT. This script is opt-in only.
 # The default Docker image does not run it and does not embed those binaries.
 # Checksums are pinned below. A mismatch or unknown target exits non-zero
 # (fail closed). There is no skip / ignore-checksum path.
@@ -9,7 +9,7 @@
 # Usage:
 #   fetch-moonlight-web [dest] [version] [arch]
 #
-# dest defaults to /opt/moonlight-web. The Gatwy entrypoint calls this when
+# dest defaults to /opt/moonlight-web. The OwlGate entrypoint calls this when
 # ENABLE_MOONLIGHT=1.
 #
 # arch: Docker TARGETARCH (amd64|arm64) or uname -m (x86_64|aarch64).
@@ -29,7 +29,7 @@ PINNED_SHA_aarch64_unknown_linux_musl=7cc619bb232410ec6f35e776b8c642dafd8983ae7c
 echo "moonlight-web-stream is licensed under GPL-3.0."
 echo "Source:  https://github.com/MrCreativ3001/moonlight-web-stream"
 echo "Release: https://github.com/MrCreativ3001/moonlight-web-stream/releases/tag/${VERSION}"
-echo "Gatwy remains MIT; this download is optional and is not part of the default image."
+echo "OwlGate remains MIT; this download is optional and is not part of the default image."
 echo
 
 if [ -z "$ARCH_HINT" ]; then
@@ -144,4 +144,4 @@ cp -a "$EXTRACT"/. "$DEST"/
 chmod +x "$DEST/web-server"
 
 echo "moonlight-web-stream installed at $DEST"
-echo "Gatwy looks for moonlight-web at /opt/moonlight-web."
+echo "OwlGate looks for moonlight-web at /opt/moonlight-web."

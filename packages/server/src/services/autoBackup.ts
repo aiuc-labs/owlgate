@@ -18,7 +18,7 @@ const MAX_BACKUP_BYTES = 4 * 1024 * 1024 * 1024; // 4 GB
 const RUN_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 const SCHEDULE_TICK_MS = 30_000;
 const HISTORY_RETENTION_DAYS = 90;
-const FILE_PREFIX = 'gatwy-auto-';
+const FILE_PREFIX = 'owlgate-auto-';
 const FILE_SUFFIX = '.geb';
 
 let schedulerStarted = false;
@@ -935,7 +935,7 @@ export async function testAutoBackupDestination(payload: {
 
   try {
     await ensureSmbDirs(smb, remoteDir);
-    await uploadBackup(smb, remoteFile, Buffer.from('gatwy-auto-backup-test', 'utf8'));
+    await uploadBackup(smb, remoteFile, Buffer.from('owlgate-auto-backup-test', 'utf8'));
     await smbOp(() => smb.unlink(remoteFile));
   } finally {
     smb.disconnect();

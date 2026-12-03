@@ -1,3 +1,4 @@
+import http from 'http';
 import https from 'https';
 import fs from 'fs';
 import path from 'path';
@@ -50,7 +51,7 @@ async function main() {
   }
 
   // Initialize services
-  console.log('[Gatwy] Initializing...');
+  console.log('[OwlGate] Initializing...');
   await initDb();
   initJwt();
   initEncryption();
@@ -69,7 +70,9 @@ async function main() {
     }
   }
 
-  const { cert, key } = ensureTlsCerts();
+  // TLS is optional: behind a reverse proxy or a NAS app gateway the front end already
+  // terminates TLS, and a self-signed cert inside the LAN only gets in the way.
+  const tls = config.tlsEnabled ? ensureTlsCerts() : null;
 
   // Reverse-proxy path prefix (e.g. '/sys/ftp'), '' at root. See config.ts#basePathPrefix.
   const bp = config.basePathPrefix;
@@ -110,7 +113,7 @@ async function main() {
       return next();
     }
     // Only apply to cookie-carrying requests
-    if (!req.cookies?.gatwy_token) return next();
+    if (!req.cookies?.owlgate_token) return next();
 
     const origin = req.headers.origin;
     const referer = req.headers.referer;
@@ -158,14 +161,16 @@ async function main() {
       if (!res.headersSent) res.status(err.status).json({ error: err.status === 413 ? 'Request body too large' : 'Bad request' });
       return;
     }
-    console.error('[Gatwy] Unhandled error:', err.message);
+    console.error('[OwlGate] Unhandled error:', err.message);
     if (!res.headersSent) {
       res.status(500).json({ error: 'Internal server error' });
     }
   });
 
   // HTTPS server (created before /mlw so the WS upgrade handler can attach)
-  const server = https.createServer({ cert, key }, app);
+  const server = tls
+    ? https.createServer({ cert: tls.cert, key: tls.key }, app)
+    : http.createServer(app);
 
   // IP rules also apply to every WebSocket upgrade (ssh/rdp/vnc/telnet//mlw) and to /mlw HTTP:
   // /api/v1 is the only Express mount covered by ipRulesMiddleware. Must come before the
@@ -200,7 +205,7 @@ async function main() {
     });
   } else {
     app.get(bp || '/', (_req, res) => {
-      res.json({ message: 'Gatwy API is running. Frontend not built yet.' });
+      res.json({ message: 'OwlGate API is running. Frontend not built yet.' });
     });
   }
 
@@ -212,11 +217,11 @@ async function main() {
 
   // Graceful shutdown
   function shutdown() {
-    console.log('\n[Gatwy] Shutting down gracefully...');
+    console.log('\n[OwlGate] Shutting down gracefully...');
     stopMoonlightWeb();
     persistDb();
     server.close(() => {
-      console.log('[Gatwy] Server closed.');
+      console.log('[OwlGate] Server closed.');
       process.exit(0);
     });
     setTimeout(() => process.exit(1), 10000);
@@ -227,7 +232,7 @@ async function main() {
 
   // Start
   server.listen(config.port, () => {
-    console.log(`[Gatwy] Running on https://localhost:${config.port}`);
+    console.log(`[OwlGate] Running on https://localhost:${config.port}`);
     if (isMoonlightWebAvailable()) {
       ensureMoonlightWeb().catch((err) => {
         console.error('[Moonlight] Failed to start:', err instanceof Error ? err.message : err);
@@ -237,6 +242,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[Gatwy] Fatal error:', err);
+  console.error('[OwlGate] Fatal error:', err);
   process.exit(1);
 });

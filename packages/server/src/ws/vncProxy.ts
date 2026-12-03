@@ -1,5 +1,5 @@
 import net from 'net';
-import type { Server } from 'https';
+import type { Server } from 'http';
 import { WebSocketServer } from 'ws';
 import { queryOne } from '../db/helpers.js';
 import { isSessionRevoked } from '../services/loginSession.js';

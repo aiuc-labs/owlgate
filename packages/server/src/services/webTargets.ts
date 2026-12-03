@@ -50,7 +50,7 @@ export const WEB_TICKET_PARAM = '__gwt';
  * moment two assets are open in the same browser.
  */
 export function webCookieName(slug: string): string {
-  return `gatwy_web_${crypto.createHash('sha256').update(slug).digest('hex').slice(0, 10)}`;
+  return `owlgate_web_${crypto.createHash('sha256').update(slug).digest('hex').slice(0, 10)}`;
 }
 
 /** Link-local / metadata ranges that must never be reachable through an asset. */
@@ -344,8 +344,8 @@ export function filterCookies(header: string | string[] | undefined): string {
     .filter((part) => {
       if (!part) return false;
       const name = part.split('=')[0].trim();
-      if (name === 'gatwy_token') return false;
-      if (/^gatwy_web_/.test(name)) return false;
+      if (name === 'owlgate_token') return false;
+      if (/^owlgate_web_/.test(name)) return false;
       return true;
     })
     .join('; ');

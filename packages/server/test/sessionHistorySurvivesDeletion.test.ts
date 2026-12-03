@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import type { Server } from 'http';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-session-history-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-session-history-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'session-history-survives-deletion-test-secret';
 

@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import http, { type Server } from 'http';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-prebody-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-prebody-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'prebody-test-secret';
 

@@ -131,7 +131,7 @@ router.post('/export', requirePermission('settings.backup'), (req: Request, res:
   try {
     const dbBytes = Buffer.from(exportDbBytes());
     const backupBuf = createBackup(password, dbBytes, includeRecordings);
-    const filename = `gatwy-backup-${new Date().toISOString().slice(0, 10)}.geb`;
+    const filename = `owlgate-backup-${new Date().toISOString().slice(0, 10)}.geb`;
     logAudit({
       userId: req.user!.userId,
       eventType: 'admin.backup.export',

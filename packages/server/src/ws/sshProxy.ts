@@ -1,6 +1,5 @@
-import type { IncomingMessage } from 'http';
+import type { IncomingMessage, Server } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import type https from 'https';
 import { Client as SshClient, type ClientChannel } from 'ssh2';
 import net from 'net';
 import fs from 'fs';
@@ -129,7 +128,7 @@ function wireClientWs(
   ws.on('error', () => { const s = getSession(clientSessionId); if (s) s.ws = null; });
 }
 
-export function setupSshProxy(server: https.Server, basePath = ''): void {
+export function setupSshProxy(server: Server, basePath = ''): void {
   const wss = new WebSocketServer({ noServer: true });
 
   server.on('upgrade', (req: IncomingMessage, socket, head) => {

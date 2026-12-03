@@ -6,7 +6,7 @@ import path from 'path';
 import type { Server } from 'http';
 
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-connshare-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-connshare-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'connections-share-permission-test-secret';
 

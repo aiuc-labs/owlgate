@@ -18,7 +18,7 @@ describe('moonlightBinariesPresent', () => {
     assert.equal(moonlightBinariesPresent(null), false);
     assert.equal(moonlightBinariesPresent(''), false);
 
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-mlw-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-mlw-'));
     try {
       assert.equal(moonlightBinariesPresent(dir), false);
     } finally {
@@ -27,7 +27,7 @@ describe('moonlightBinariesPresent', () => {
   });
 
   it('is true when web-server exists (v3 embeds streamer)', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-mlw-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-mlw-'));
     try {
       fs.writeFileSync(path.join(dir, 'web-server'), '');
       assert.equal(moonlightBinariesPresent(dir), true);

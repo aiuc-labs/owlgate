@@ -211,9 +211,10 @@ export function setupWebProxy(server: Server, app: Express, basePathPrefix = '')
         details: { connectionId: asset.id, name: asset.name },
         ipAddress: resolveClientIp(req),
       });
+      const secureFlag = config.tlsEnabled || req.protocol === 'https' ? '; Secure' : '';
       res.setHeader(
         'set-cookie',
-        `${cookieName}=${nextCookie}; Path=${base}/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_TICKET_TTL_SECONDS}`,
+        `${cookieName}=${nextCookie}; Path=${base}/; HttpOnly${secureFlag}; SameSite=Lax; Max-Age=${COOKIE_TICKET_TTL_SECONDS}`,
       );
       res.setHeader('cache-control', 'no-store');
       res.redirect(302, `${base}/${rest ? `?${rest}` : ''}`);

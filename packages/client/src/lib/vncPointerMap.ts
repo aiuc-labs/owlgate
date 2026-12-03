@@ -38,7 +38,7 @@ export function pointerScaleToPercent(factor: number): number {
 }
 
 type RfbDisplay = {
-  __gatwyPtrMap?: boolean;
+  __owlgatePtrMap?: boolean;
   _display?: {
     absX: (n: number) => number;
     absY: (n: number) => number;
@@ -50,11 +50,11 @@ export function applyVncPointerMap(rfb: object, extra: unknown): boolean {
   const map = parseVncPointerMap(extra);
   if (isIdentityPointerMap(map)) return false;
   const rec = rfb as RfbDisplay;
-  if (rec.__gatwyPtrMap || !rec._display?.absX || !rec._display?.absY) return false;
+  if (rec.__owlgatePtrMap || !rec._display?.absX || !rec._display?.absY) return false;
   const ax = rec._display.absX.bind(rec._display);
   const ay = rec._display.absY.bind(rec._display);
   rec._display.absX = (n) => Math.round(ax(n) * map.pointerScaleX);
   rec._display.absY = (n) => Math.round(ay(n) * map.pointerScaleY);
-  rec.__gatwyPtrMap = true;
+  rec.__owlgatePtrMap = true;
   return true;
 }

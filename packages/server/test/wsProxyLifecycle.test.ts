@@ -30,7 +30,7 @@ import ssh2 from 'ssh2';
 
 const SshServer = ssh2.Server;
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-ws-limits-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-ws-limits-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'ws-connection-limits-test-secret';
 

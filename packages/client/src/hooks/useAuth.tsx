@@ -94,10 +94,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
   const [idleWarnSecondsLeft, setIdleWarnSecondsLeft] = useState<number | null>(null);
-  const [proxyIp, setProxyIp] = useState<string | null>(() => sessionStorage.getItem('gatwy-proxy-ip'));
+  const [proxyIp, setProxyIp] = useState<string | null>(() => sessionStorage.getItem('owlgate-proxy-ip'));
 
   const clearProxyIp = useCallback(() => {
-    sessionStorage.removeItem('gatwy-proxy-ip');
+    sessionStorage.removeItem('owlgate-proxy-ip');
     setProxyIp(null);
   }, []);
 
@@ -171,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     if (data.proxyIp) {
-      sessionStorage.setItem('gatwy-proxy-ip', data.proxyIp);
+      sessionStorage.setItem('owlgate-proxy-ip', data.proxyIp);
       setProxyIp(data.proxyIp);
     }
 
@@ -190,7 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }) as { token: string; user: User; features?: RuntimeFeatures; proxyIp?: string };
 
     if (data.proxyIp) {
-      sessionStorage.setItem('gatwy-proxy-ip', data.proxyIp);
+      sessionStorage.setItem('owlgate-proxy-ip', data.proxyIp);
       setProxyIp(data.proxyIp);
     }
 
@@ -201,8 +201,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('Gatwy-token');
-    localStorage.removeItem('gatwy-sessions');
+    localStorage.removeItem('OwlGate-token');
+    localStorage.removeItem('owlgate-sessions');
     sessionStorage.clear();
     setToken(null);
     setUser(null);
@@ -223,8 +223,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Only act if we still have a token (avoid double-logout)
       if (token) logout();
     };
-    window.addEventListener('gatwy:unauthorized', handler);
-    return () => window.removeEventListener('gatwy:unauthorized', handler);
+    window.addEventListener('owlgate:unauthorized', handler);
+    return () => window.removeEventListener('owlgate:unauthorized', handler);
   }, [token, logout]);
 
   // Heartbeat — runs every 30 s.

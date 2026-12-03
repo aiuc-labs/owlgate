@@ -8,7 +8,7 @@ import type { AddressInfo } from 'net';
 import { once } from 'node:events';
 import { WebSocket, WebSocketServer } from 'ws';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-moonlight-idor-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-moonlight-idor-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'moonlight-idor-test-secret';
 
@@ -171,7 +171,7 @@ const OTHER = 'user-mlidor-other';
 const HOST_OWNER = 11;
 const HOST_SHARED = 12;
 const HOST_OTHER = 13;
-const HEADER = { name: 'X-Gatwy-Moonlight-User', value: 'gatwy' };
+const HEADER = { name: 'X-OwlGate-Moonlight-User', value: 'owlgate' };
 
 type Seen = { path: string; headers: http.IncomingHttpHeaders; messages: string[] };
 
@@ -283,7 +283,7 @@ describe('stream WebSocket bridge (the IDOR: host_id in the first message)', () 
 
     assert.equal(upstreamSeen.length, 1);
     assert.equal(upstreamSeen[0].path, MLW_STREAM_WS_PATH);
-    assert.equal(upstreamSeen[0].headers['x-gatwy-moonlight-user'], 'gatwy');
+    assert.equal(upstreamSeen[0].headers['x-owlgate-moonlight-user'], 'owlgate');
     assert.equal(upstreamSeen[0].messages.length, 2);
     assert.equal(JSON.parse(upstreamSeen[0].messages[0]).Request.host_id, HOST_OWNER);
     assert.deepEqual(JSON.parse(upstreamSeen[0].messages[1]), { Stats: { Ping: 5 } });

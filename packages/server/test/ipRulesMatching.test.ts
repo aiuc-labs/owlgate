@@ -10,7 +10,7 @@ import path from 'node:path';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-iprules-match-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-iprules-match-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'ip-rules-matching-test-secret';
 

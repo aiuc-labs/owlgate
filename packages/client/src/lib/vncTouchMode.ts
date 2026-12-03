@@ -1,6 +1,6 @@
 export type VncTouchMode = 'touchscreen' | 'touchpad';
 
-const STORAGE_KEY = 'gatwy.vnc.touchMode';
+const STORAGE_KEY = 'owlgate.vnc.touchMode';
 
 export function loadVncTouchMode(): VncTouchMode {
   try {

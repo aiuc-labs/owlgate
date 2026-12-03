@@ -146,7 +146,7 @@ function ManualBackupTab() {
       }
       const blob = await res.blob();
       const cd = res.headers.get('Content-Disposition') ?? '';
-      const fname = cd.match(/filename="([^"]+)"/)?.[1] ?? 'gatwy-backup.geb';
+      const fname = cd.match(/filename="([^"]+)"/)?.[1] ?? 'owlgate-backup.geb';
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

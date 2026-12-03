@@ -90,7 +90,7 @@ export function restoreBackup(rawData: Buffer, password: string): RestoreResult 
   const data = Buffer.isBuffer(rawData) ? rawData : Buffer.from(rawData);
   let offset = 0;
   const magic = data.subarray(offset, offset + BACKUP_MAGIC.length);
-  if (!magic.equals(BACKUP_MAGIC)) throw new Error('Invalid backup file — not an Gatwy backup');
+  if (!magic.equals(BACKUP_MAGIC)) throw new Error('Invalid backup file — not an OwlGate backup');
   offset += BACKUP_MAGIC.length;
 
   const version = data[offset++];

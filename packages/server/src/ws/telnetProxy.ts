@@ -1,6 +1,5 @@
-import type { IncomingMessage } from 'http';
+import type { IncomingMessage, Server } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import type https from 'https';
 import net from 'net';
 import fs from 'fs';
 import path from 'path';
@@ -262,7 +261,7 @@ function wireClientWs(
   ws.on('error', () => { const s = sessions.get(clientSessionId); if (s) s.ws = null; });
 }
 
-export function setupTelnetProxy(server: https.Server, basePath = ''): void {
+export function setupTelnetProxy(server: Server, basePath = ''): void {
   const wss = new WebSocketServer({ noServer: true });
 
   server.on('upgrade', (req: IncomingMessage, socket, head) => {

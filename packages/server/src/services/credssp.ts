@@ -306,7 +306,7 @@ export async function performCredSSP(
 
   const round1 = encodeTsRequest({
     version,
-    negoTokens: spnegoNegTokenInit(encodeNegotiate('GATWY', domain)),
+    negoTokens: spnegoNegTokenInit(encodeNegotiate('OWLGATE', domain)),
     clientNonce,
   });
   tlsSocket.write(round1);
@@ -315,7 +315,7 @@ export async function performCredSSP(
   const spnego2 = extractNegoTokenFromTsRequest(round2);
   const challenge = decodeChallenge(extractNtlmFromSpnegoResp(spnego2));
 
-  const { msg: ntlmAuth, exportedSessionKey } = encodeAuthenticateEx(user, domain, 'GATWY', password, challenge);
+  const { msg: ntlmAuth, exportedSessionKey } = encodeAuthenticateEx(user, domain, 'OWLGATE', password, challenge);
   const { signKey, sealKey } = deriveKeys(exportedSessionKey);
   const rc4 = rc4Init(sealKey);
 

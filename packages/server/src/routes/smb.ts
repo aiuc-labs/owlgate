@@ -154,7 +154,7 @@ router.get('/:connectionId/download', async (req: Request, res: Response) => {
 
   const rawName = filePath.split(/[/\\]/).pop() || 'download';
   const safeFileName = encodeURIComponent(rawName).replace(/['()]/g, encodeURIComponent);
-  const tmpFile = path.join(os.tmpdir(), `gatwy-smb-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const tmpFile = path.join(os.tmpdir(), `owlgate-smb-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   let smb: SMB2 | null = null;
 
   try {

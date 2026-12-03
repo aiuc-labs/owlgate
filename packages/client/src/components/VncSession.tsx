@@ -64,7 +64,7 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
     let rfb: import('@novnc/novnc').default | null = null;
     let resizeObserver: ResizeObserver | null = null;
     const onRevoked = () => { sessionRevoked = true; };
-    window.addEventListener('gatwy:unauthorized', onRevoked);
+    window.addEventListener('owlgate:unauthorized', onRevoked);
 
     async function connect() {
       try {
@@ -120,7 +120,7 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
         // Always pass username + password when available. macOS Screen Sharing
         // prefers Apple ARD auth (security type 30), which requires both. If we
         // only send password, noVNC fires credentialsrequired and waits forever
-        // because Gatwy never handled that event (infinite "Connecting...").
+        // because OwlGate never handled that event (infinite "Connecting...").
         const username = info.username ?? '';
         const password = info.password ?? '';
         const hasCreds = Boolean(username || password);
@@ -208,7 +208,7 @@ export function VncSession({ connectionId, connectionName, isActive, onStatusCha
 
     return () => {
       cancelled = true;
-      window.removeEventListener('gatwy:unauthorized', onRevoked);
+      window.removeEventListener('owlgate:unauthorized', onRevoked);
       resizeObserver?.disconnect();
       if (rfbRef.current) {
         try { rfbRef.current.disconnect(); } catch { /* ignore */ }

@@ -19,7 +19,7 @@ import {
 } from './moonlightGuard.js';
 import { logAudit } from '../services/audit.js';
 import { resolveClientIp } from '../services/ip.js';
-import { injectGatwyMoonlightChrome, shouldThemeMoonlightHtml } from './moonlightChrome.js';
+import { injectOwlGateMoonlightChrome, shouldThemeMoonlightHtml } from './moonlightChrome.js';
 
 const PREFIX = '/mlw';
 
@@ -68,8 +68,8 @@ function rawBuffer(data: RawData): Buffer {
 }
 
 /**
- * Terminate the stream WebSocket in Gatwy instead of piping raw bytes: moonlight-web reads
- * `host_id` from the first message and cannot tell Gatwy users apart, so Gatwy holds the
+ * Terminate the stream WebSocket in OwlGate instead of piping raw bytes: moonlight-web reads
+ * `host_id` from the first message and cannot tell OwlGate users apart, so OwlGate holds the
  * client until that message is validated against the user's accessible connections and
  * only then opens the upstream socket and forwards the re-serialized message.
  */
@@ -226,7 +226,7 @@ export function setupMoonlightProxy(server: Server, app: import('express').Expre
 
     const headers: http.OutgoingHttpHeaders = { ...req.headers, host: `${upstream.host}:${upstream.port}` };
     headers[header.name] = header.value;
-    // Don't forward Gatwy credentials to the third-party binary.
+    // Don't forward OwlGate credentials to the third-party binary.
     delete headers['authorization'];
     delete headers['cookie'];
     delete headers['content-length'];
@@ -247,7 +247,7 @@ export function setupMoonlightProxy(server: Server, app: import('express').Expre
 
         const contentType = String(proxyRes.headers['content-type'] || '');
         const encoding = String(proxyRes.headers['content-encoding'] || '');
-        // stream.html only: inject Gatwy HUD CSS/script before moonlight-web JS runs.
+        // stream.html only: inject OwlGate HUD CSS/script before moonlight-web JS runs.
         const themeHtml = shouldThemeMoonlightHtml(targetPath)
           && contentType.includes('text/html')
           && (!encoding || encoding === 'identity');
@@ -261,7 +261,7 @@ export function setupMoonlightProxy(server: Server, app: import('express').Expre
         const chunks: Buffer[] = [];
         proxyRes.on('data', (chunk) => chunks.push(chunk));
         proxyRes.on('end', () => {
-          const html = injectGatwyMoonlightChrome(Buffer.concat(chunks).toString('utf8'), basePath);
+          const html = injectOwlGateMoonlightChrome(Buffer.concat(chunks).toString('utf8'), basePath);
           const body = Buffer.from(html, 'utf8');
           outHeaders['content-length'] = body.length;
           res.writeHead(proxyRes.statusCode ?? 502, outHeaders);

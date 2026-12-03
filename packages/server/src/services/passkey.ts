@@ -19,7 +19,7 @@ import { getSetting } from './settings.js';
 function getRPConfig(origin: string): { rpName: string; rpID: string; expectedOrigin: string } {
   const url = new URL(origin);
   return {
-    rpName: 'Gatwy',
+    rpName: 'OwlGate',
     rpID: url.hostname,
     expectedOrigin: origin,
   };

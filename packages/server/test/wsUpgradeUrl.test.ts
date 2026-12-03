@@ -12,7 +12,7 @@ import http, { type Server } from 'node:http';
 import net, { type AddressInfo } from 'node:net';
 import { WebSocket } from 'ws';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-ws-upgrade-url-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-ws-upgrade-url-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'ws-upgrade-url-test-secret';
 

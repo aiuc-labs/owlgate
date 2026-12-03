@@ -1,5 +1,5 @@
 {
-  "name": "@gatwy/server",
+  "name": "@owlgate/server",
   "private": true,
   "engines": {
     "node": ">=22"

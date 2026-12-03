@@ -11,7 +11,7 @@ import path from 'node:path';
 import http, { type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-oidc-idtoken-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-oidc-idtoken-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'oidc-idtoken-test-secret';
 
@@ -19,7 +19,7 @@ const { initDb, stopAutoSave } = await import('../src/db/index.js');
 const { setSettings } = await import('../src/services/settings.js');
 const { buildOidcAuthUrl, handleOidcCallback, checkIdTokenClaims } = await import('../src/services/oidc.js');
 
-const CLIENT_ID = 'gatwy';
+const CLIENT_ID = 'owlgate';
 let idp: Server;
 let idpUrl: string;
 
@@ -66,7 +66,7 @@ before(async () => {
     'auth.oidc_enabled': 'true',
     'auth.oidc_provider_url': idpUrl,
     'auth.oidc_client_id': CLIENT_ID,
-    'auth.oidc_redirect_uri': 'https://gatwy.example/api/v1/auth/oidc/callback',
+    'auth.oidc_redirect_uri': 'https://owlgate.example/api/v1/auth/oidc/callback',
   });
 });
 

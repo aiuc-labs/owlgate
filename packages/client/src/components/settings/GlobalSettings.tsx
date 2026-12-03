@@ -54,7 +54,7 @@ export function GlobalSettings() {
   const [activeTab, setActiveTab] = useState<Tab>('general');
 
   // General
-  const [appName, setAppName] = useState('Gatwy');
+  const [appName, setAppName] = useState('OwlGate');
   const [timezone, setTimezone] = useState('UTC');
   const [healthMonitorEnabled, setHealthMonitorEnabled] = useState(true);
   const [autoCloseDisconnected, setAutoCloseDisconnected] = useState(true);
@@ -89,7 +89,7 @@ export function GlobalSettings() {
   const [storageBytes, setStorageBytes] = useState<number | null>(null);
 
   useEffect(() => {
-    setAppName(settings['app.name'] ?? 'Gatwy');
+    setAppName(settings['app.name'] ?? 'OwlGate');
     setTimezone(settings['app.timezone'] || 'UTC');
     setLogoPreview(settings['app.logo'] ?? '');
     setAuditRetention(settings['audit.retention_days'] ?? '90');

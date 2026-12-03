@@ -138,7 +138,7 @@ export function MainLayout() {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>(() => {
     if (isMobile) return 'hide';
-    const saved = localStorage.getItem('gatwy-sidebar-mode') as SidebarMode | null;
+    const saved = localStorage.getItem('owlgate-sidebar-mode') as SidebarMode | null;
     return saved ?? 'open';
   });
   const [hiddenSidebarOpen, setHiddenSidebarOpen] = useState(false);
@@ -160,7 +160,7 @@ export function MainLayout() {
   const autoBackupWelcomeDismissed = user?.dismissedWarnings?.includes(AUTO_BACKUP_WELCOME_KEY) ?? false;
   const showAutoBackupWelcome = __APP_VERSION__ === AUTO_BACKUP_WELCOME_VERSION && !autoBackupWelcomeDismissed;
   // Read directly from sessionStorage each render so logout (which clears the key) is reflected immediately
-  const remindLater = sessionStorage.getItem('gatwy-key-warn-later') === '1';
+  const remindLater = sessionStorage.getItem('owlgate-key-warn-later') === '1';
   const [, forceUpdate] = useState(0);
   const showKeyBanner = insecureKey && !permanentlyDismissed && !remindLater;
 
@@ -174,7 +174,7 @@ export function MainLayout() {
   };
 
   const remindKeyLater = () => {
-    sessionStorage.setItem('gatwy-key-warn-later', '1');
+    sessionStorage.setItem('owlgate-key-warn-later', '1');
     forceUpdate((n) => n + 1);
   };
 
@@ -192,7 +192,7 @@ export function MainLayout() {
   const cycleSidebarMode = useCallback(() => {
     setSidebarMode((prev) => {
       const next: SidebarMode = prev === 'open' ? 'hide' : prev === 'hide' ? 'closed' : 'open';
-      localStorage.setItem('gatwy-sidebar-mode', next);
+      localStorage.setItem('owlgate-sidebar-mode', next);
       return next;
     });
   }, []);
@@ -653,7 +653,7 @@ export function MainLayout() {
     if (!user || hasRestoredRef.current) return;
     hasRestoredRef.current = true;
 
-    const saved = localStorage.getItem('gatwy-sessions');
+    const saved = localStorage.getItem('owlgate-sessions');
     if (!saved) return;
 
     try {
@@ -695,7 +695,7 @@ export function MainLayout() {
         setActiveViewId(allNewViews[allNewViews.length - 1].id);
       }
     } catch {
-      localStorage.removeItem('gatwy-sessions');
+      localStorage.removeItem('owlgate-sessions');
     }
   }, [user, features.moonlight]);
 
@@ -703,7 +703,7 @@ export function MainLayout() {
   useEffect(() => {
     if (!hasRestoredRef.current) return;
     if (views.length === 0) {
-      localStorage.removeItem('gatwy-sessions');
+      localStorage.removeItem('owlgate-sessions');
       return;
     }
     const saved = views
@@ -721,9 +721,9 @@ export function MainLayout() {
       .filter((group) => group.length > 0);
 
     if (saved.length > 0) {
-      localStorage.setItem('gatwy-sessions', JSON.stringify(saved));
+      localStorage.setItem('owlgate-sessions', JSON.stringify(saved));
     } else {
-      localStorage.removeItem('gatwy-sessions');
+      localStorage.removeItem('owlgate-sessions');
     }
   }, [views, tabs]);
 
@@ -783,10 +783,10 @@ export function MainLayout() {
           <span className="text-lg shrink-0 mt-0.5">⚠</span>
           <div className="flex-1">
             <span className="font-bold">{t('Security Warning:')} </span>
-            <code className="bg-red-800 px-1 rounded text-xs">{t('GATWY_ENCRYPTION_KEY')}</code> is not set — the encryption key is stored alongside your data.
+            <code className="bg-red-800 px-1 rounded text-xs">{t('OWLGATE_ENCRYPTION_KEY')}</code> is not set — the encryption key is stored alongside your data.
             Set this environment variable before going to production.{' '}
             <a
-              href="https://docs.gatwy.dev/configuration#encryption-key"
+              href="https://docs.owlgate.dev/configuration#encryption-key"
               target="_blank"
               rel="noreferrer"
               className="underline opacity-80 hover:opacity-100"

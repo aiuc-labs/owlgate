@@ -6,10 +6,10 @@ import path from 'path';
 import crypto from 'crypto';
 import type { Server } from 'http';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-moonlight-planting-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-moonlight-planting-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'moonlight-planting-test-secret';
-process.env.GATWY_ENCRYPTION_KEY = crypto.randomBytes(32).toString('hex');
+process.env.OWLGATE_ENCRYPTION_KEY = crypto.randomBytes(32).toString('hex');
 
 // Routes treat Moonlight as unavailable unless the runtime binary exists at /opt/moonlight-web.
 // Pretend it does (that path only), so the real create/update handlers run on any machine.

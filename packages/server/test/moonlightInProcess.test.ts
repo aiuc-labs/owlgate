@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
-describe('Moonlight runs inside Gatwy at runtime, not a sidecar', () => {
+describe('Moonlight runs inside OwlGate at runtime, not a sidecar', () => {
   const entrypoint = fs.readFileSync(path.join(root, 'entrypoint.sh'), 'utf8');
   const dockerfile = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
   const service = fs.readFileSync(path.join(root, 'packages/server/src/services/moonlightWeb.ts'), 'utf8');
@@ -27,7 +27,7 @@ describe('Moonlight runs inside Gatwy at runtime, not a sidecar', () => {
     assert.equal(fs.existsSync(path.join(root, 'scripts/moonlight-web-entrypoint.sh')), false);
   });
 
-  it('compose has a single gatwy service with no moonlight-web sidecar', () => {
+  it('compose has a single owlgate service with no moonlight-web sidecar', () => {
     assert.doesNotMatch(compose, /moonlight-web:/);
     assert.doesNotMatch(compose, /Dockerfile\.moonlight-web/);
     assert.doesNotMatch(compose, /profiles:/);

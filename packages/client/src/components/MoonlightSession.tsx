@@ -229,7 +229,7 @@ export function MoonlightSession({
     function onMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
       const data = event.data as { source?: string; type?: string } | null;
-      if (data?.source === 'gatwy-mlw' && data.type === 'exit') {
+      if (data?.source === 'owlgate-mlw' && data.type === 'exit') {
         handleDisconnect();
       }
     }

@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 
 // config reads DATA_DIR at import time, so point it at a scratch dir first.
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-fk-after-save-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-fk-after-save-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'fk-after-save-test-secret';
 

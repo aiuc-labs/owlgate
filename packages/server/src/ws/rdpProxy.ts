@@ -1,8 +1,7 @@
 import net from 'net';
 import tls from 'tls';
-import type { IncomingMessage } from 'http';
+import type { IncomingMessage, Server } from 'http';
 import { WebSocketServer, WebSocket, type RawData } from 'ws';
-import type https from 'https';
 import { isSessionRevoked } from '../services/loginSession.js';
 import { registerWs, unregisterWs } from './wsRegistry.js';
 import { acquireConnection, releaseConnection } from './connectionLimits.js';
@@ -32,10 +31,10 @@ interface ConnectionRow {
   skip_cert_validation: number;
 }
 
-const RDP_TRACE_ENABLED = process.env.GATWY_RDP_TRACE === '1' || process.env.GATWY_RDP_TRACE === 'true';
-const RDP_TRACE_MAX_EVENTS = Number.parseInt(process.env.GATWY_RDP_TRACE_MAX_EVENTS ?? '300', 10);
+const RDP_TRACE_ENABLED = process.env.OWLGATE_RDP_TRACE === '1' || process.env.OWLGATE_RDP_TRACE === 'true';
+const RDP_TRACE_MAX_EVENTS = Number.parseInt(process.env.OWLGATE_RDP_TRACE_MAX_EVENTS ?? '300', 10);
 
-export function setupRdpProxy(server: https.Server, basePath = ''): void {
+export function setupRdpProxy(server: Server, basePath = ''): void {
   const wssRaw = new WebSocketServer({ noServer: true });
 
   server.on('upgrade', (req: IncomingMessage, socket, head) => {

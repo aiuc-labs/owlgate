@@ -1,7 +1,7 @@
 import { queryAll, execute } from '../db/helpers.js';
 
 const DEFAULTS: Record<string, string> = {
-  'app.name': 'Gatwy',
+  'app.name': 'OwlGate',
   'app.logo': '',
   'app.timezone': 'UTC',
   'app.default_language': 'auto',

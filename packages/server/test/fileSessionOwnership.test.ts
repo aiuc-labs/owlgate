@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import type { Request } from 'express';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-filesession-owner-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-filesession-owner-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'file-session-owner-test-secret';
 

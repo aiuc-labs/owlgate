@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, before, after } from 'node:test';
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-mfa-test-'));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-mfa-test-'));
 process.env.DATA_DIR = tmpDir;
 
 const { initDb, stopAutoSave } = await import('../src/db/index.js');

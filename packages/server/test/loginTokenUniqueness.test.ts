@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, before, after } from 'node:test';
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-token-uniq-test-'));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-token-uniq-test-'));
 process.env.DATA_DIR = tmpDir;
 process.env.JWT_SECRET = 'login-token-uniqueness-test-secret';
 

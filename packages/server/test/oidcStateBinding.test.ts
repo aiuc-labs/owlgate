@@ -1,7 +1,7 @@
 // Regression test for OIDC login-CSRF: the `state` used to live only in a server-side map,
 // not tied to the browser that started the flow. Anyone who completed the IdP login could hand
 // the resulting /oidc/callback?code=…&state=… link to a victim and get the victim's browser
-// logged in as the attacker. The callback now requires the gatwy_oidc_state cookie set by
+// logged in as the attacker. The callback now requires the owlgate_oidc_state cookie set by
 // /oidc/authorize to match the `state` query parameter.
 import assert from 'node:assert/strict';
 import { describe, it, before, after } from 'node:test';
@@ -11,7 +11,7 @@ import path from 'node:path';
 import http, { type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-oidc-state-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-oidc-state-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'oidc-state-binding-test-secret';
 
@@ -56,8 +56,8 @@ before(async () => {
   setSettings({
     'auth.oidc_enabled': 'true',
     'auth.oidc_provider_url': idpUrl,
-    'auth.oidc_client_id': 'gatwy',
-    'auth.oidc_redirect_uri': 'https://gatwy.example/api/v1/auth/oidc/callback',
+    'auth.oidc_client_id': 'owlgate',
+    'auth.oidc_redirect_uri': 'https://owlgate.example/api/v1/auth/oidc/callback',
   });
 
   const a = express();
@@ -95,7 +95,7 @@ async function callback(state: string, cookie?: string) {
 describe('OIDC state is bound to the browser that started the flow', () => {
   it('authorize sets an HttpOnly, Secure, SameSite=Lax cookie carrying the state', async () => {
     const { state, setCookie } = await startFlow();
-    assert.match(setCookie, new RegExp(`gatwy_oidc_state=${state}`));
+    assert.match(setCookie, new RegExp(`owlgate_oidc_state=${state}`));
     assert.match(setCookie, /HttpOnly/i);
     assert.match(setCookie, /Secure/i);
     assert.match(setCookie, /SameSite=Lax/i);
@@ -103,10 +103,10 @@ describe('OIDC state is bound to the browser that started the flow', () => {
 
   it('callback from the same browser (cookie matches) signs the user in', async () => {
     const { state } = await startFlow();
-    const res = await callback(state, `gatwy_oidc_state=${state}`);
+    const res = await callback(state, `owlgate_oidc_state=${state}`);
     assert.equal(res.status, 302);
     assert.equal(res.headers.get('location'), '/?sso=success');
-    assert.match(res.headers.get('set-cookie') ?? '', /gatwy_token=/);
+    assert.match(res.headers.get('set-cookie') ?? '', /owlgate_token=/);
   });
 
   it('callback without the cookie (link handed to a victim) is rejected before the code is exchanged', async () => {
@@ -114,21 +114,21 @@ describe('OIDC state is bound to the browser that started the flow', () => {
     const before = tokenCalls;
     const res = await callback(state);
     assert.equal(res.headers.get('location'), '/?sso_error=auth_failed');
-    assert.doesNotMatch(res.headers.get('set-cookie') ?? '', /gatwy_token=/);
+    assert.doesNotMatch(res.headers.get('set-cookie') ?? '', /owlgate_token=/);
     assert.equal(tokenCalls, before, 'authorization code must not be sent to the token endpoint');
   });
 
   it("callback with another flow's cookie is rejected", async () => {
     const victim = await startFlow();
     const attacker = await startFlow();
-    const res = await callback(attacker.state, `gatwy_oidc_state=${victim.state}`);
+    const res = await callback(attacker.state, `owlgate_oidc_state=${victim.state}`);
     assert.equal(res.headers.get('location'), '/?sso_error=auth_failed');
-    assert.doesNotMatch(res.headers.get('set-cookie') ?? '', /gatwy_token=/);
+    assert.doesNotMatch(res.headers.get('set-cookie') ?? '', /owlgate_token=/);
   });
 
   it('the state cookie is cleared by the callback even when the flow is rejected', async () => {
     const { state } = await startFlow();
-    const res = await callback(state, 'gatwy_oidc_state=not-the-state');
-    assert.match(res.headers.get('set-cookie') ?? '', /gatwy_oidc_state=;/);
+    const res = await callback(state, 'owlgate_oidc_state=not-the-state');
+    assert.match(res.headers.get('set-cookie') ?? '', /owlgate_oidc_state=;/);
   });
 });

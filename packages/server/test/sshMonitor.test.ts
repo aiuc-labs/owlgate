@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-ssh-monitor-test-'));
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-ssh-monitor-test-'));
 process.env.JWT_SECRET = 'ssh-monitor-test-secret';
 
 const { parseSample, StatsCalculator, CPU_HISTORY_LENGTH, startMonitor, MONITOR_INTERVAL_MS } = await import('../src/ws/sshMonitor.js');

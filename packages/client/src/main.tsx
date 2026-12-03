@@ -19,9 +19,9 @@ import './styles/globals.css';
 
 // Global fetch intercept:
 // (1) prefixes same-origin '/api/...' requests with BASE_PATH so every existing
-//     fetch('/api/v1/...') call site keeps working unmodified when Gatwy is served behind a
+//     fetch('/api/v1/...') call site keeps working unmodified when OwlGate is served behind a
 //     reverse-proxy path prefix (see lib/basePath.ts) — BASE_PATH is '' at root, a no-op.
-// (2) fires 'gatwy:unauthorized' whenever any API request comes back with 401.
+// (2) fires 'owlgate:unauthorized' whenever any API request comes back with 401.
 // Patched once at startup, never re-patched.
 const _origFetch = window.fetch.bind(window);
 window.fetch = async function patchedFetch(...args: Parameters<typeof fetch>) {
@@ -31,7 +31,7 @@ window.fetch = async function patchedFetch(...args: Parameters<typeof fetch>) {
   }
   const res = await _origFetch(...args);
   if (res.status === 401) {
-    window.dispatchEvent(new CustomEvent('gatwy:unauthorized'));
+    window.dispatchEvent(new CustomEvent('owlgate:unauthorized'));
   }
   return res;
 };
@@ -41,7 +41,7 @@ window.fetch = async function patchedFetch(...args: Parameters<typeof fetch>) {
 //     patch above — every existing `new WebSocket('./ws/...')` call site keeps working
 //     unmodified. '/mlw' (Moonlight) is mounted and returned by the server already prefixed, so
 //     it isn't rewritten again here.
-// (2) fires 'gatwy:unauthorized' when any WebSocket closes with code 4001 (session revoked by
+// (2) fires 'owlgate:unauthorized' when any WebSocket closes with code 4001 (session revoked by
 //     server).
 const _OrigWS = window.WebSocket;
 class PatchedWebSocket extends _OrigWS {
@@ -52,7 +52,7 @@ class PatchedWebSocket extends _OrigWS {
     super(url, protocols);
     this.addEventListener('close', (e: CloseEvent) => {
       if (e.code === 4001) {
-        window.dispatchEvent(new CustomEvent('gatwy:unauthorized'));
+        window.dispatchEvent(new CustomEvent('owlgate:unauthorized'));
       }
     });
   }

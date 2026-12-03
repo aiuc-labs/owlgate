@@ -13,10 +13,10 @@ case "$ml_flag" in
     dest="/opt/moonlight-web"
     mkdir -p "$dest"
     if [ ! -x "$dest/web-server" ]; then
-      echo "[Gatwy] ENABLE_MOONLIGHT=$ENABLE_MOONLIGHT: fetching moonlight-web-stream (GPL-3.0) into $dest"
+      echo "[OwlGate] ENABLE_MOONLIGHT=$ENABLE_MOONLIGHT: fetching moonlight-web-stream (GPL-3.0) into $dest"
       fetch-moonlight-web "$dest"
     else
-      echo "[Gatwy] ENABLE_MOONLIGHT set; moonlight-web already present at $dest"
+      echo "[OwlGate] ENABLE_MOONLIGHT set; moonlight-web already present at $dest"
     fi
     chmod +x "$dest/web-server"
     chown -R node:node "$dest"

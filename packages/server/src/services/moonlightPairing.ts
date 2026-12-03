@@ -40,7 +40,7 @@ export const MOONLIGHT_TOUCH_MODES = [
 
 export type MoonlightTouchMode = (typeof MOONLIGHT_TOUCH_MODES)[number];
 
-/** Gatwy default: better than MLW mouseRelative on tablets. */
+/** OwlGate default: better than MLW mouseRelative on tablets. */
 export const MOONLIGHT_TOUCH_MODE_DEFAULT: MoonlightTouchMode = 'pointAndDrag';
 
 const TOUCH_MODE_SET = new Set<string>(MOONLIGHT_TOUCH_MODES);

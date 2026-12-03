@@ -6,10 +6,10 @@ import path from 'path';
 import crypto from 'crypto';
 import type { Server } from 'http';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-editorcredretarget-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-editorcredretarget-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'editor-credential-retarget-test-secret';
-process.env.GATWY_ENCRYPTION_KEY = crypto.randomBytes(32).toString('hex');
+process.env.OWLGATE_ENCRYPTION_KEY = crypto.randomBytes(32).toString('hex');
 
 const { initDb, closeDb } = await import('../src/db/index.js');
 const { execute, queryOne } = await import('../src/db/helpers.js');

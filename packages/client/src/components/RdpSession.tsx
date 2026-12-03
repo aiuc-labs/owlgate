@@ -37,7 +37,7 @@ const RESIZE_DEBOUNCE_MS = 150;
 // This lets the browser forward shortcuts it would normally intercept
 // (Ctrl+Tab, Ctrl+W, Ctrl+T, F11, etc.) to our keydown handler instead.
 // OS-level shortcuts (Alt+Tab, Win+R, Win+D) remain with the OS regardless.
-const UNICODE_KEYBOARD_KEY = 'gatwy.rdp.unicodeKeyboard';
+const UNICODE_KEYBOARD_KEY = 'owlgate.rdp.unicodeKeyboard';
 const KEYBOARD_LOCK_KEYS = [
   'Tab', 'Escape', 'MetaLeft', 'MetaRight',
   'F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
@@ -194,7 +194,7 @@ export function RdpSession({ tab, isActive, onStatusChange, onClose }: RdpSessio
 
     // Suppress disconnect overlay when session is revoked (global handler redirects to login)
     const onRevoked = () => { sessionRevoked = true; };
-    window.addEventListener('gatwy:unauthorized', onRevoked);
+    window.addEventListener('owlgate:unauthorized', onRevoked);
 
     const showDisconnect = (msg: string) => {
       if (sessionRevoked) return;
@@ -932,7 +932,7 @@ export function RdpSession({ tab, isActive, onStatusChange, onClose }: RdpSessio
     return () => {
       cancelled = true;
       inUseResolveRef.current?.(false); // a pending heads-up must not keep the effect waiting
-      window.removeEventListener('gatwy:unauthorized', onRevoked);
+      window.removeEventListener('owlgate:unauthorized', onRevoked);
       resizeObserver?.disconnect();
       canvasStyleGuard?.disconnect();
       if (resizeTimer) clearTimeout(resizeTimer);

@@ -1,4 +1,4 @@
-// BASE_PATH support for running Gatwy behind a reverse-proxy path prefix (e.g. Traefik's
+// BASE_PATH support for running OwlGate behind a reverse-proxy path prefix (e.g. Traefik's
 // PathPrefix('/sys/ftp')). Without this, the built client's root-absolute asset references
 // (`src="/assets/index-<hash>.js"`) and the server's route mounts ignore the prefix, so a
 // browser requests the asset at the host root instead of under the prefix — 404, or the wrong
@@ -80,15 +80,15 @@ describe('moonlight under a prefix', () => {
 });
 
 describe('renderManifest', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-manifest-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-manifest-test-'));
   fs.writeFileSync(path.join(dir, 'manifest.webmanifest'), JSON.stringify({
-    name: 'Gatwy', start_url: '/', scope: '/', icons: [{ src: '/favicon.png', sizes: '512x512' }],
+    name: 'OwlGate', start_url: '/', scope: '/', icons: [{ src: '/favicon.png', sizes: '512x512' }],
   }));
   after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
   it('moves start_url, scope and icons under the prefix', () => {
     const m = JSON.parse(renderManifest(dir, '/sys/ftp')) as { name: string; start_url: string; scope: string; icons: { src: string }[] };
-    assert.equal(m.name, 'Gatwy');
+    assert.equal(m.name, 'OwlGate');
     assert.equal(m.start_url, '/sys/ftp/');
     assert.equal(m.scope, '/sys/ftp/');
     assert.equal(m.icons[0].src, '/sys/ftp/favicon.png');
@@ -110,7 +110,7 @@ describe('basePathPrefix', () => {
 });
 
 describe('renderIndexHtml', () => {
-  const clientDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-index-html-test-'));
+  const clientDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-index-html-test-'));
   const indexPath = path.join(clientDir, 'index.html');
   fs.writeFileSync(
     indexPath,
@@ -141,7 +141,7 @@ describe('renderIndexHtml', () => {
     assert.match(html, /href="\/assets\/index-abc123\.css"/);
     assert.match(html, /src="\/assets\/index-abc123\.js"/);
     assert.match(html, /<base href="\/" \/>/);
-    assert.match(html, /<meta name="gatwy-base-path" content="" \/>/);
+    assert.match(html, /<meta name="owlgate-base-path" content="" \/>/);
   });
 
   it('prefixes every root-absolute asset reference with BASE_PATH', () => {
@@ -151,6 +151,6 @@ describe('renderIndexHtml', () => {
     assert.match(html, /href="\/sys\/ftp\/assets\/index-abc123\.css"/);
     assert.match(html, /src="\/sys\/ftp\/assets\/index-abc123\.js"/);
     assert.match(html, /<base href="\/sys\/ftp\/" \/>/);
-    assert.match(html, /<meta name="gatwy-base-path" content="\/sys\/ftp" \/>/);
+    assert.match(html, /<meta name="owlgate-base-path" content="\/sys\/ftp" \/>/);
   });
 });

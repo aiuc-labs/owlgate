@@ -1,4 +1,4 @@
-// Regression test for two PR-review blockers found when Gatwy runs behind a reverse-proxy
+// Regression test for two PR-review blockers found when OwlGate runs behind a reverse-proxy
 // path prefix (BASE_PATH, see config.ts#normalizeBasePath):
 
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import http, { type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-oidc-basepath-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-oidc-basepath-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'oidc-basepath-test-secret';
 process.env.BASE_PATH = '/sys/ftp';
@@ -55,8 +55,8 @@ before(async () => {
   setSettings({
     'auth.oidc_enabled': 'true',
     'auth.oidc_provider_url': idpUrl,
-    'auth.oidc_client_id': 'gatwy',
-    'auth.oidc_redirect_uri': `https://gatwy.example${bp}/api/v1/auth/oidc/callback`,
+    'auth.oidc_client_id': 'owlgate',
+    'auth.oidc_redirect_uri': `https://owlgate.example${bp}/api/v1/auth/oidc/callback`,
   });
 
   // Mount exactly like index.ts does: every route lives under the BASE_PATH prefix.
@@ -99,14 +99,14 @@ describe('OIDC + session cookies under a reverse-proxy BASE_PATH prefix', () => 
 
   it('completes the flow when the cookie is sent back on the prefixed callback path (no silent drop)', async () => {
     const { state } = await startFlow();
-    const res = await callback(state, `gatwy_oidc_state=${state}`);
+    const res = await callback(state, `owlgate_oidc_state=${state}`);
     assert.equal(res.status, 302);
-    assert.match(res.headers.get('set-cookie') ?? '', /gatwy_token=/);
+    assert.match(res.headers.get('set-cookie') ?? '', /owlgate_token=/);
   });
 
   it('redirects success/error back under BASE_PATH, not the domain root', async () => {
     const ok = await startFlow();
-    const okRes = await callback(ok.state, `gatwy_oidc_state=${ok.state}`);
+    const okRes = await callback(ok.state, `owlgate_oidc_state=${ok.state}`);
     assert.equal(okRes.headers.get('location'), `${bp}/?sso=success`);
 
     const bad = await startFlow();
@@ -116,8 +116,8 @@ describe('OIDC + session cookies under a reverse-proxy BASE_PATH prefix', () => 
 
   it('scopes the session cookie Path to BASE_PATH, not Path=/ (would leak to every app on the domain)', async () => {
     const { state } = await startFlow();
-    const res = await callback(state, `gatwy_oidc_state=${state}`);
-    const tokenCookie = res.headers.getSetCookie().find((c) => c.startsWith('gatwy_token='));
+    const res = await callback(state, `owlgate_oidc_state=${state}`);
+    const tokenCookie = res.headers.getSetCookie().find((c) => c.startsWith('owlgate_token='));
     assert.ok(tokenCookie, 'session cookie is set');
     const attrs = tokenCookie.split(';').map((a) => a.trim());
     assert.ok(attrs.includes(`Path=${bp}`), tokenCookie);

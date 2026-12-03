@@ -102,9 +102,9 @@ function severityEmoji(eventType: string): string {
   return '🟢';
 }
 
-/** Get the configured app name (or fallback to "Gatwy") */
+/** Get the configured app name (or fallback to "OwlGate") */
 function appName(): string {
-  try { return getSetting('app.name') || 'Gatwy'; } catch { return 'Gatwy'; }
+  try { return getSetting('app.name') || 'OwlGate'; } catch { return 'OwlGate'; }
 }
 
 // Template variable substitution

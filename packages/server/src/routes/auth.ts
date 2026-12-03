@@ -95,11 +95,11 @@ setInterval(() => {
   }
 }, MFA_RATE_WINDOW_MS).unref();
 
-const TRUSTED_DEVICE_COOKIE = 'gatwy_trusted_device';
+const TRUSTED_DEVICE_COOKIE = 'owlgate_trusted_device';
 const TRUSTED_DEVICE_DAYS = 30;
 
-// Cookie Path attribute: scoped to the reverse-proxy prefix Gatwy is served under, '/' at
-// root. Never '/' under a prefix — that would hand the Gatwy session/trusted-device cookie
+// Cookie Path attribute: scoped to the reverse-proxy prefix OwlGate is served under, '/' at
+// root. Never '/' under a prefix — that would hand the OwlGate session/trusted-device cookie
 // to every other app sharing the domain
 function cookieScopePath(): string {
   return config.basePathPrefix || '/';
@@ -140,7 +140,7 @@ function setTrustedDevice(req: Request, res: Response, userId: string): void {
 
   res.cookie(TRUSTED_DEVICE_COOKIE, token, {
     httpOnly: true,
-    secure: true,
+    secure: config.tlsEnabled,
     sameSite: 'lax',
     maxAge: TRUSTED_DEVICE_DAYS * 24 * 60 * 60 * 1000,
     path: cookieScopePath(),
@@ -210,9 +210,9 @@ function setAuthCookie(res: Response, token: string, maxSessionMinutes?: number)
   const maxAgeMs = maxSessionMinutes
     ? maxSessionMinutes * 60 * 1000
     : parseConfiguredTimeoutMs();
-  res.cookie('gatwy_token', token, {
+  res.cookie('owlgate_token', token, {
     httpOnly: true,
-    secure: true,
+    secure: config.tlsEnabled,
     sameSite: 'strict',
     maxAge: maxAgeMs,
     path: cookieScopePath(),
@@ -725,7 +725,7 @@ router.post('/logout', authRequired, (req: Request, res: Response) => {
     target: req.user!.username,
     ipAddress: req.ip,
   });
-  res.clearCookie('gatwy_token', { path: cookieScopePath(), secure: true, sameSite: 'strict' });
+  res.clearCookie('owlgate_token', { path: cookieScopePath(), secure: config.tlsEnabled, sameSite: 'strict' });
   res.json({ ok: true });
 });
 
@@ -827,7 +827,7 @@ router.post('/login/ldap', async (req: Request, res: Response) => {
   });
 });
 
-const OIDC_STATE_COOKIE = 'gatwy_oidc_state';
+const OIDC_STATE_COOKIE = 'owlgate_oidc_state';
 const OIDC_STATE_COOKIE_PATH = `${config.basePathPrefix}/api/v1/auth/oidc`;
 
 function stateMatchesCookie(state: string, cookie: unknown): boolean {
@@ -855,7 +855,7 @@ router.get('/oidc/authorize', async (_req: Request, res: Response) => {
   // top-level navigation from the IdP, which Strict would not carry the cookie on.
   res.cookie(OIDC_STATE_COOKIE, result.state, {
     httpOnly: true,
-    secure: true,
+    secure: config.tlsEnabled,
     sameSite: 'lax',
     maxAge: 10 * 60 * 1000,
     path: OIDC_STATE_COOKIE_PATH,

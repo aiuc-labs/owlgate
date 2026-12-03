@@ -9,10 +9,10 @@ function fakeReq(headers: Record<string, string | undefined>): IncomingMessage {
 }
 
 describe('parseCookie', () => {
-  it('reads gatwy_token from a cookie header', () => {
-    assert.equal(parseCookie('a=1; gatwy_token=abc%2Fdef; b=2', 'gatwy_token'), 'abc/def');
-    assert.equal(parseCookie(undefined, 'gatwy_token'), null);
-    assert.equal(parseCookie('other=1', 'gatwy_token'), null);
+  it('reads owlgate_token from a cookie header', () => {
+    assert.equal(parseCookie('a=1; owlgate_token=abc%2Fdef; b=2', 'owlgate_token'), 'abc/def');
+    assert.equal(parseCookie(undefined, 'owlgate_token'), null);
+    assert.equal(parseCookie('other=1', 'owlgate_token'), null);
   });
 });
 

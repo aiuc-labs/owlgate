@@ -9,8 +9,8 @@ export type MoonlightAuthOk = { ok: true; userId: string };
 export type MoonlightAuthFail = { ok: false; status: 401 | 403 | 503; error: string };
 export type MoonlightAuthResult = MoonlightAuthOk | MoonlightAuthFail;
 
-/** Same cookie name as the rest of Gatwy (`authRequired` / login cookie). */
-export const MOONLIGHT_COOKIE = 'gatwy_token';
+/** Same cookie name as the rest of OwlGate (`authRequired` / login cookie). */
+export const MOONLIGHT_COOKIE = 'owlgate_token';
 
 export function parseCookie(header: string | undefined, name: string): string | null {
   if (!header) return null;

@@ -5,8 +5,8 @@ import https from 'https';
 import path from 'path';
 import { config } from '../config.js';
 
-const MLW_USER = 'gatwy';
-const MLW_HEADER = 'X-Gatwy-Moonlight-User';
+const MLW_USER = 'owlgate';
+const MLW_HEADER = 'X-OwlGate-Moonlight-User';
 const DEFAULT_BIND = '127.0.0.1:19080';
 const MLW_SEGMENT = '/mlw';
 const BINARY_DIR = '/opt/moonlight-web';
@@ -94,7 +94,7 @@ function writeConfig(dir: string): string {
     },
     moonlight: {
       default_http_port: 47989,
-      pair_device_name: 'Gatwy',
+      pair_device_name: 'OwlGate',
     },
     webrtc: {
       port_range: { min: WEBRTC_PORT_MIN, max: WEBRTC_PORT_MAX },
@@ -235,7 +235,7 @@ function scheduleCrashRestart(reason: string): void {
   if (restartTimer) return;
   if (crashRestarts >= MAX_CRASH_RESTARTS) {
     recordFailure(
-      `${reason}. Restart limit reached (${MAX_CRASH_RESTARTS}). Moonlight stays down until Gatwy restarts or a new session retries.`,
+      `${reason}. Restart limit reached (${MAX_CRASH_RESTARTS}). Moonlight stays down until OwlGate restarts or a new session retries.`,
     );
     return;
   }
@@ -280,7 +280,7 @@ function spawnMoonlightWeb(): Promise<void> {
     ],
     {
       cwd: binDir,
-      // Pass only what the binary needs — never expose Gatwy secrets to the child.
+      // Pass only what the binary needs — never expose OwlGate secrets to the child.
       env: {
         PATH: process.env.PATH,
         HOME: process.env.HOME,

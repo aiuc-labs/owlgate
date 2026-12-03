@@ -23,7 +23,7 @@ export function LoginPage() {
   const [loginMethod, setLoginMethod] = useState<'local' | 'ldap'>('local');
   const [insecureKey, setInsecureKey] = useState(false);
   const [keyWarnDismissed, setKeyWarnDismissed] = useState(false);
-  const [appName, setAppName] = useState('Gatwy');
+  const [appName, setAppName] = useState('OwlGate');
   const [appLogo, setAppLogo] = useState('');
 
   // MFA step
@@ -85,7 +85,7 @@ export function LoginPage() {
         });
         const data = await res.json() as { token?: string; user?: { id: string; username: string; displayName: string; role: 'admin' | 'user'; theme: string | null }; error?: string; proxyIp?: string };
         if (!res.ok) throw new Error(t(data?.error || 'Login failed'));
-        if (data.proxyIp) sessionStorage.setItem('gatwy-proxy-ip', data.proxyIp);
+        if (data.proxyIp) sessionStorage.setItem('owlgate-proxy-ip', data.proxyIp);
         // Reload to pick up cookie-based auth
         window.location.reload();
       } else {
@@ -378,9 +378,9 @@ export function LoginPage() {
           <span className="text-xl shrink-0 mt-0.5">⚠</span>
           <div className="flex-1 text-sm">
             <span className="font-bold">{t('Security Warning:')} </span>
-            GATWY_ENCRYPTION_KEY is not set. Encryption key is stored alongside encrypted data.
+            OWLGATE_ENCRYPTION_KEY is not set. Encryption key is stored alongside encrypted data.
             Set this environment variable for production use.{' '}
-            <a href="https://github.com/kotoxie/gatwy#encryption" target="_blank" rel="noreferrer" className="underline opacity-80 hover:opacity-100">{t('Learn more')}</a>
+            <a href="https://github.com/owlgate/owlgate#encryption" target="_blank" rel="noreferrer" className="underline opacity-80 hover:opacity-100">{t('Learn more')}</a>
           </div>
           <button onClick={() => setKeyWarnDismissed(true)} className="shrink-0 text-white/70 hover:text-white text-2xl leading-none mt-[-2px]">×</button>
         </div>

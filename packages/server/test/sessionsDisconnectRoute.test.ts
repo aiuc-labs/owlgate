@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import type { Server } from 'http';
 
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-sessions-disconnect-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-sessions-disconnect-test-'));
 process.env.DATA_DIR = dataDir;
 process.env.JWT_SECRET = 'sessions-disconnect-test-secret';
 

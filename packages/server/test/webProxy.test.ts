@@ -8,9 +8,9 @@ import { after, before, describe, it } from 'node:test';
 import { WebSocketServer, WebSocket } from 'ws';
 
 // config reads DATA_DIR at import time, so point it at a scratch dir first.
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatwy-webproxy-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owlgate-webproxy-test-'));
 process.env.DATA_DIR = dataDir;
-process.env.GATWY_ENCRYPTION_KEY = crypto.randomBytes(32).toString('hex');
+process.env.OWLGATE_ENCRYPTION_KEY = crypto.randomBytes(32).toString('hex');
 
 const { initDb, closeDb } = await import('../src/db/index.js');
 const { execute } = await import('../src/db/helpers.js');
@@ -209,7 +209,7 @@ describe('web asset reverse proxy (HTTP + WebSocket)', () => {
     assert.ok(cookie);
 
     const res = await request(proxyPort, `/r/${SLUG}/hello`, {
-      cookie: `${cookie}; upsess=abc; gatwy_token=${loginToken}`,
+      cookie: `${cookie}; upsess=abc; owlgate_token=${loginToken}`,
       'user-agent': 'web-proxy-test',
     });
     assert.equal(res.status, 200);
@@ -223,7 +223,7 @@ describe('web asset reverse proxy (HTTP + WebSocket)', () => {
     // OwlGate's own session cookie never reaches the upstream.
     const forwarded = seen[seen.length - 1].headers.cookie ?? '';
     assert.match(forwarded, /upsess=abc/);
-    assert.doesNotMatch(forwarded, /gatwy_token/);
+    assert.doesNotMatch(forwarded, /owlgate_token/);
   });
 
   it('streams large bodies and event streams without buffering them', async () => {

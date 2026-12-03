@@ -11,7 +11,7 @@ export function renderIndexHtml(clientDir: string, basePath: string): string {
   if (basePath) {
     html = html.replace(/((?:href|src)=")\//g, `$1${basePath}/`);
   }
-  const headInjection = `<base href="${basePath}/" />\n    <meta name="gatwy-base-path" content="${basePath}" />\n  </head>`;
+  const headInjection = `<base href="${basePath}/" />\n    <meta name="owlgate-base-path" content="${basePath}" />\n  </head>`;
   html = html.replace(/<\/head>/, headInjection);
   return html;
 }
