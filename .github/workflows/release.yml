@@ -133,9 +133,11 @@ jobs:
 
       - name: Install fnpack
         run: |
-          curl -fsSL -o /usr/local/bin/fnpack https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64
-          chmod +x /usr/local/bin/fnpack
-          fnpack --help | head -n 2
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/fnpack" https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64
+          chmod +x "$HOME/.local/bin/fnpack"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/fnpack" --help | head -n 2
 
       - name: Build .fpk
         run: bash scripts/package-fnos.sh "${{ needs.meta.outputs.version }}" dist-artifacts
@@ -184,7 +186,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && needs.meta.outputs.version || github.ref_name }}
           name: ${{ needs.meta.outputs.version }}
           prerelease: ${{ needs.meta.outputs.prerelease == 'true' }}
           body_path: body.md
