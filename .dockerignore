@@ -14,3 +14,7 @@ data
 # Editor / OS artifacts
 .DS_Store
 *.log
+
+# Release artefacts / fnOS staging
+dist-artifacts
+fnos

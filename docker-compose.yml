@@ -1,9 +1,25 @@
 services:
-  gatwy:
-    build: .
-    container_name: gatwy
+  owlgate:
+    # Pinned by OWLGATE_IMAGE in .env; `docker compose build` builds from this checkout.
+    image: ${OWLGATE_IMAGE:-ghcr.io/owlgate/owlgate:latest}
+    build:
+      context: .
+      args:
+        # Optional Alpine mirror for networks where dl-cdn.alpinelinux.org is blocked.
+        APK_MIRROR: ${APK_MIRROR:-}
+    container_name: owlgate
     restart: unless-stopped
     ports:
-      - "7443:7443"
+      - "${OWLGATE_PORT:-7443}:7443"
     volumes:
       - ./data:/app/data
+    environment:
+      OWLGATE_ENCRYPTION_KEY: ${OWLGATE_ENCRYPTION_KEY:-}
+      BASE_PATH: ${BASE_PATH:-/}
+      TZ: ${TZ:-UTC}
+    healthcheck:
+      test: ["CMD", "curl", "-fsk", "https://localhost:7443/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3

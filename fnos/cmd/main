@@ -1,0 +1,67 @@
+#!/bin/bash
+# cmd/main — OwlGate on its own TCP port (manifest.service_port)
+#
+# fnOS terminates nothing in front of this app, so OwlGate runs in plain-HTTP mode on the
+# port the platform assigned and keeps its own login/RBAC on top.
+set -u
+
+export PATH=/var/apps/nodejs_v22/target/bin:$PATH
+
+APPNAME="owlgate"
+LOG_FILE="${TRIM_PKGVAR}/app.log"
+PID_FILE="${TRIM_PKGVAR}/app.pid"
+SERVER_DIR="${TRIM_APPDEST}/server"
+DATA_DIR="${TRIM_PKGVAR}/data"
+PORT="${TRIM_SERVICE_PORT:-17443}"
+
+log_msg() { echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"; }
+
+running() {
+  [ -f "$PID_FILE" ] || return 1
+  local pid
+  pid="$(head -n 1 "$PID_FILE" | tr -d '[:space:]')"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+case "$1" in
+  start)
+    if running; then exit 0; fi
+    [ -d "$SERVER_DIR" ] || { echo "Server directory is missing." > "$TRIM_TEMP_LOGFILE"; exit 1; }
+    mkdir -p "$DATA_DIR" "$TRIM_PKGVAR/logs" || { echo "Cannot create data directory." > "$TRIM_TEMP_LOGFILE"; exit 1; }
+
+    log_msg "starting $APPNAME $TRIM_APPVER on port $PORT"
+    cd "$SERVER_DIR" || exit 1
+    PORT="$PORT" \
+    DATA_DIR="$DATA_DIR" \
+    NODE_ENV=production \
+    OWLGATE_TLS=off \
+    NODE_OPTIONS="--openssl-legacy-provider" \
+      node packages/server/dist/index.js >> "$LOG_FILE" 2>&1 &
+    echo "$!" > "$PID_FILE"
+
+    for _ in $(seq 1 30); do
+      if curl -fs "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then exit 0; fi
+      running || break
+      sleep 1
+    done
+    echo "Service is not responding on port $PORT (see $LOG_FILE)." > "$TRIM_TEMP_LOGFILE"
+    exit 1
+    ;;
+  stop)
+    if running; then
+      pid="$(head -n 1 "$PID_FILE" | tr -d '[:space:]')"
+      kill -TERM "$pid" 2>/dev/null
+      for _ in $(seq 1 10); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+      kill -KILL "$pid" 2>/dev/null
+    fi
+    rm -f "$PID_FILE"
+    exit 0
+    ;;
+  status)
+    running && exit 0 || exit 3
+    ;;
+  *)
+    echo "Unknown command: $1" > "$TRIM_TEMP_LOGFILE"
+    exit 1
+    ;;
+esac

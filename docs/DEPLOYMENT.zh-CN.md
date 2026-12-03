@@ -1,0 +1,105 @@
+# 部署与发版流水线
+
+OwlGate 的四个产物由同一个 Git tag 触发、在
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) 里一起构建：
+
+| 产物 | 文件 | 运行时 |
+|---|---|---|
+| Docker 镜像（多架构） | `ghcr.io/<owner>/<repo>:<version>` | 镜像内 Node 22 |
+| Linux 便携包 | `owlgate-<version>-linux-x64.tar.gz` | 内置 Node 22 |
+| Windows 便携包 | `owlgate-<version>-windows-x64.zip` | 内置 `node.exe` |
+| 飞牛 fnOS 应用 | `owlgate-<version>-fnos.fpk` | 平台运行时 `nodejs_v22` |
+
+CI（[`ci.yml`](../.github/workflows/ci.yml)）在每次 push / PR 时跑：构建 + 两套测试 +
+Docker 构建与 `/health` 冒烟测试。
+
+## 上传 GitHub 前要改的地方
+
+1. 把占位的 `owlgate/owlgate` 换成你自己的 `<owner>/<repo>`：出现在 `README.md`、
+   `README.zh-CN.md`、`packages/server/src/routes/version.ts`（也可用 `OWLGATE_GITHUB_REPO`
+   覆盖）以及侧边栏的 GitHub 链接。
+2. 仓库 → Settings → Actions → General：允许 Actions 创建 release / 推送 package
+   （工作流已声明 `contents: write` 与 `packages: write`）。
+3. 打 tag 发版：
+   ```bash
+   git tag 1.3.0 && git push origin 1.3.0
+   ```
+   或在 **Actions → Release → Run workflow** 填版本号手动触发。
+4. 首次发布后 GHCR 包默认私有：到 *Packages → owlgate → Package settings* 改为 public，
+   别人才能免登录拉取。
+
+## Docker
+
+```bash
+cp .env.example .env      # 设置 OWLGATE_ENCRYPTION_KEY（openssl rand -hex 32）
+docker compose up -d      # 拉取 OWLGATE_IMAGE；本地构建用 docker compose build
+```
+
+数据（SQLite、证书、录像、日志）在 `./data`。镜像默认在 7443 用自签名证书提供 HTTPS；
+挂载自己的证书：
+
+```yaml
+    environment:
+      TLS_CERT_PATH: /certs/fullchain.pem
+      TLS_KEY_PATH: /certs/privkey.pem
+    volumes:
+      - ./certs:/certs:ro
+```
+
+## Linux 便携包
+
+```bash
+tar -xzf owlgate-1.3.0-linux-x64.tar.gz
+cd owlgate-1.3.0-linux-x64
+./start.sh                        # https://<主机>:7443，数据在 ./data
+```
+
+做系统服务：把目录放到 `/opt/owlgate`，然后
+
+```bash
+sudo cp owlgate.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now owlgate
+```
+
+## Windows 便携包
+
+解压后双击 `start.cmd`（或在 cmd 里运行）。包内自带 `node.exe`，目标机不需要装 Node.js。
+数据在 `.\data`，界面是 `https://localhost:7443`。
+
+要做开机自启，可用 NSSM 或任务计划程序（“计算机启动时”，以专用账号运行）。
+
+## 飞牛 fnOS
+
+`.fpk` 安装到 `/var/apps/owlgate`，复用平台运行时 `nodejs_v22`。
+
+1. 应用中心 → 手动安装 → 选 `owlgate-<version>-fnos.fpk`。
+2. 首次启动会创建 `@appdata/owlgate/data`；日志在 `@appdata/owlgate/app.log`。
+3. 桌面图标打开 `http://<NAS>:17443/`（浏览器新标签页）。因为 fnOS 走 LAN 端口直连，
+   应用以纯 HTTP 运行（`OWLGATE_TLS=off`）；需要对外暴露时请在 OwlGate 设置里启用 HTTPS，
+   或自己在前面加反向代理。
+
+本地打 fpk（需要 [fnpack](https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64)）：
+
+```bash
+npm ci && npm run build
+bash scripts/package-fnos.sh 1.3.0 dist-artifacts
+```
+
+## 反向代理（TLS 在代理层终止）
+
+```yaml
+environment:
+  OWLGATE_TLS: "off"      # 纯 HTTP，Cookie 不再带 Secure
+  BASE_PATH: /remote      # 可选子路径
+```
+
+代理指向 `http://owlgate:7443`，并转发 `Host`、`X-Forwarded-For`、`X-Forwarded-Proto`
+（RDP/SSH/VNC/Telnet/Web 应用需要放行 WebSocket upgrade）。
+
+## 打包脚本
+
+| 脚本 | 作用 |
+|---|---|
+| `scripts/package-runtime.sh <dir>` | 汇总已构建的前端/后端 + 生产依赖 |
+| `scripts/package-portable.sh linux\|windows <version> <dist>` | 生成内置 Node 的便携包 |
+| `scripts/package-fnos.sh <version> <dist>` | 把运行时塞进 `fnos/` 并执行 `fnpack build` |

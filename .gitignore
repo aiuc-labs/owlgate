@@ -8,3 +8,11 @@ data/
 .DS_Store
 Thumbs.db
 .claude
+# release artifacts
+dist-artifacts/
+fnos/app/server/
+fnos/*.fpk
+fnos/manifest.bak
+
+# keep the documented example
+!.env.example

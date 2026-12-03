@@ -1,0 +1,108 @@
+# Deployment & release pipeline
+
+OwlGate ships four artefacts from one Git tag, all built by
+[`.github/workflows/release.yml`](../.github/workflows/release.yml):
+
+| Artefact | File | Runtime |
+|---|---|---|
+| Docker image (multi-arch) | `ghcr.io/<owner>/<repo>:<version>` | Node 22 in the image |
+| Linux portable tarball | `owlgate-<version>-linux-x64.tar.gz` | bundled Node 22 |
+| Windows portable zip | `owlgate-<version>-windows-x64.zip` | bundled `node.exe` |
+| fnOS package | `owlgate-<version>-fnos.fpk` | platform `nodejs_v22` |
+
+CI ([`ci.yml`](../.github/workflows/ci.yml)) runs on every push/PR: build, both test suites,
+and a Docker build + `/health` smoke test.
+
+## Before publishing to GitHub
+
+1. Replace the placeholder `owlgate/owlgate` with your own `<owner>/<repo>` — it appears in
+   `README.md`, `README.zh-CN.md`, `packages/server/src/routes/version.ts` (also overridable
+   with `OWLGATE_GITHUB_REPO`) and the sidebars' “GitHub” links.
+2. Repo → Settings → Actions → General: allow Actions to create releases and packages
+   (default `GITHUB_TOKEN` with `contents: write`, `packages: write` is already requested by
+   the workflow).
+3. Push a tag:
+   ```bash
+   git tag 1.3.0 && git push origin 1.3.0
+   ```
+   or run **Actions → Release → Run workflow** with a version input.
+4. First publish makes the GHCR package private — flip it to public under
+   *Packages → owlgate → Package settings* if you want anonymous pulls.
+
+## Docker
+
+```bash
+cp .env.example .env      # set OWLGATE_ENCRYPTION_KEY (openssl rand -hex 32)
+docker compose up -d      # pulls OWLGATE_IMAGE, or `docker compose build` for local
+```
+
+Data (SQLite DB, certs, recordings, logs) lives in `./data`. The image serves HTTPS on 7443
+with a self-signed certificate unless you mount your own:
+
+```yaml
+    environment:
+      TLS_CERT_PATH: /certs/fullchain.pem
+      TLS_KEY_PATH: /certs/privkey.pem
+    volumes:
+      - ./certs:/certs:ro
+```
+
+## Linux (portable)
+
+```bash
+tar -xzf owlgate-1.3.0-linux-x64.tar.gz
+cd owlgate-1.3.0-linux-x64
+./start.sh                        # https://<host>:7443, data in ./data
+```
+
+As a service: copy the tree to `/opt/owlgate`, then
+
+```bash
+sudo cp owlgate.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now owlgate
+```
+
+## Windows (portable)
+
+Unpack the zip and double-click `start.cmd` (or run it from `cmd`). The bundle contains
+`node.exe`; no Node.js installation is needed. Data goes to `.\data`, UI on
+`https://localhost:7443`.
+
+For a service, wrap `start.cmd` with NSSM or Task Scheduler (“At startup”, run as a dedicated
+user).
+
+## fnOS (飞牛)
+
+The `.fpk` installs to `/var/apps/owlgate` and reuses the platform runtime `nodejs_v22`.
+
+1. 应用中心 → 手动安装 → choose `owlgate-<version>-fnos.fpk`.
+2. First start creates `@appdata/owlgate/data`; logs: `@appdata/owlgate/app.log`.
+3. Desktop icon opens `http://<NAS>:17443/` in a browser tab. The app runs in plain HTTP
+   (`OWLGATE_TLS=off`) because fnOS exposes it on a LAN port; enable HTTPS inside OwlGate
+   settings if you expose it further, or front it with your own reverse proxy.
+
+Build locally (needs [fnpack](https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64)):
+
+```bash
+npm ci && npm run build
+bash scripts/package-fnos.sh 1.3.0 dist-artifacts
+```
+
+## Behind a reverse proxy (TLS terminated elsewhere)
+
+```yaml
+environment:
+  OWLGATE_TLS: "off"      # serve plain HTTP; cookies stop carrying Secure
+  BASE_PATH: /remote      # optional sub-path
+```
+
+Point the proxy at `http://owlgate:7443` and forward `Host`, `X-Forwarded-For`,
+`X-Forwarded-Proto` (WebSocket upgrade must be allowed for RDP/SSH/VNC/Telnet/Web apps).
+
+## Packaging scripts
+
+| Script | Purpose |
+|---|---|
+| `scripts/package-runtime.sh <dir>` | Stage built client + server + production `node_modules` |
+| `scripts/package-portable.sh linux\|windows <version> <dist>` | Portable bundle with bundled Node |
+| `scripts/package-fnos.sh <version> <dist>` | Stage runtime into `fnos/` and run `fnpack build` |
