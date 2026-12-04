@@ -69,8 +69,9 @@ docker pull ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0
 docker tag  ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0 ghcr.io/aiuc-labs/owlgate:1.3.0
 ```
 
-实测（飞牛 NAS，千兆内网）：直连 `ghcr.io` 卡在某一层无限重试；走加速站 319 MB 镜像约 8 分钟拉完。
-同期测试 `docker.1ms.run`、`docker.1panel.live`、`ghcr.m.daocloud.io` 均拒绝该镜像。
+实测（国内飞牛 NAS）：直连 `ghcr.io` 卡在 36 MB 那层无限重试；走 `ghcr.dockerproxy.net` 约 8 分钟拉完 319 MB 镜像。
+同时可用：`ghcr.1ms.run`、`ghcr.chenby.cn`（把上面两条命令里的域名换掉即可）。
+`ghcr.m.daocloud.io`（有白名单）、`docker.1panel.live` 会拒绝该镜像。
 
 ## Windows 便携包
 

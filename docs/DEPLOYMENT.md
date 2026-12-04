@@ -72,10 +72,10 @@ docker pull ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0
 docker tag  ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0 ghcr.io/aiuc-labs/owlgate:1.3.0
 ```
 
-Measured on a fnOS NAS over a 100 Mbit line: direct `ghcr.io` pull retries forever on one
-layer, the accelerator completes the 319 MB image in ~8 minutes. Other mirrors
-(`docker.1ms.run`, `docker.1panel.live`, `ghcr.m.daocloud.io`) refused this image at the time
-of testing.
+Verified on a fnOS NAS in mainland China: a direct `ghcr.io` pull retried forever on one
+36 MB layer; `ghcr.dockerproxy.net` completed the 319 MB image in ~8 minutes. Also working at
+the time of testing: `ghcr.1ms.run`, `ghcr.chenby.cn` (exchange the host in the two commands
+above). `ghcr.m.daocloud.io` (allowlist) and `docker.1panel.live` refused the image.
 
 ## Windows (portable)
 
