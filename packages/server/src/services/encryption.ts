@@ -58,13 +58,15 @@ export function initEncryption(): void {
   console.error(`${R}║       !!  SECURITY WARNING — INSECURE KEY STORAGE  !!            ║${X}`);
   console.error(`${R}║                                                                  ║${X}`);
   console.error(`${R}║  OWLGATE_ENCRYPTION_KEY env variable is NOT set.                  ║${X}`);
-  console.error(`${R}║  Using auto-generated key stored in /app/data/encryption.key     ║${X}`);
+  console.error(`${R}║  Using an auto-generated key stored next to the database.         ║${X}`);
+  console.error(`${R}║    ${keyPath}`);
   console.error(`${R}║                                                                  ║${X}`);
-  console.error(`${R}║  The key is co-located with encrypted data — anyone with the     ║${X}`);
-  console.error(`${R}║  /data volume gets both the key and ciphertext.                  ║${X}`);
+  console.error(`${R}║  The key is co-located with encrypted data — anyone who can read  ║${X}`);
+  console.error(`${R}║  the data directory gets both the key and the ciphertext.         ║${X}`);
   console.error(`${R}║                                                                  ║${X}`);
-  console.error(`${R}║  Fix: set in docker-compose.yml environment:                     ║${X}`);
-  console.error(`${R}║    OWLGATE_ENCRYPTION_KEY: $(openssl rand -hex 32)                ║${X}`);
+  console.error(`${R}║  Fix: export it before starting OwlGate (Docker: -e, compose:    ║${X}`);
+  console.error(`${R}║  environment, systemd: Environment=):                            ║${X}`);
+  console.error(`${R}║    OWLGATE_ENCRYPTION_KEY=$(openssl rand -hex 32)`);
   console.error(`${R}╚══════════════════════════════════════════════════════════════════╝${X}`);
   console.error('');
 }
