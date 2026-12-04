@@ -154,13 +154,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
 
+      # Download by name: `merge-multiple` also pulls the buildx GHA cache artifact,
+      # which is not a normal archive and makes the download step fail.
       - uses: actions/download-artifact@v4
         with:
+          name: portable
           path: artifacts
-          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fnos
+          path: artifacts
 
       - name: Compose release body
         run: |
