@@ -1,0 +1,53 @@
+name: Verify image
+
+# Pull the published image from GHCR and boot it — proves the pushed artefact (not just a
+# local build) is runnable. Manual trigger, or called after a release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag to verify'
+        required: true
+        default: '1.3.0'
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull published image
+        run: docker pull ghcr.io/${{ github.repository }}:${{ inputs.tag || '1.3.0' }}
+
+      - name: Boot and probe
+        run: |
+          IMG=ghcr.io/${{ github.repository }}:${{ inputs.tag || '1.3.0' }}
+          docker run -d --name owlgate-verify -p 7443:7443 \
+            -e OWLGATE_ENCRYPTION_KEY=$(openssl rand -hex 32) "$IMG"
+          for i in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -k https://localhost:7443/health || true)
+            if [ "$code" = "200" ]; then
+              echo "health: $code"
+              curl -sk https://localhost:7443/health; echo
+              docker exec owlgate-verify node -p "require('./package.json').version"
+              docker logs owlgate-verify 2>&1 | tail -5
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs owlgate-verify || true
+          exit 1
