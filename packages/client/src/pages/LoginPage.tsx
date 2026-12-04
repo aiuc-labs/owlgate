@@ -380,7 +380,7 @@ export function LoginPage() {
             <span className="font-bold">{t('Security Warning:')} </span>
             OWLGATE_ENCRYPTION_KEY is not set. Encryption key is stored alongside encrypted data.
             Set this environment variable for production use.{' '}
-            <a href="https://github.com/owlgate/owlgate#encryption" target="_blank" rel="noreferrer" className="underline opacity-80 hover:opacity-100">{t('Learn more')}</a>
+            <a href="https://github.com/aiuc-labs/owlgate#encryption" target="_blank" rel="noreferrer" className="underline opacity-80 hover:opacity-100">{t('Learn more')}</a>
           </div>
           <button onClick={() => setKeyWarnDismissed(true)} className="shrink-0 text-white/70 hover:text-white text-2xl leading-none mt-[-2px]">×</button>
         </div>

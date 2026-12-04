@@ -232,7 +232,7 @@ async function main() {
 
   // Start
   server.listen(config.port, () => {
-    console.log(`[OwlGate] Running on https://localhost:${config.port}`);
+    console.log(`[OwlGate] Running on ${tls ? 'https' : 'http'}://localhost:${config.port}`);
     if (isMoonlightWebAvailable()) {
       ensureMoonlightWeb().catch((err) => {
         console.error('[Moonlight] Failed to start:', err instanceof Error ? err.message : err);

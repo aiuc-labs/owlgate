@@ -10,8 +10,8 @@
 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Latest Release](https://img.shields.io/github/v/release/owlgate/owlgate?label=release)](https://github.com/owlgate/owlgate/releases/latest)
-[![Docker Image](https://img.shields.io/badge/ghcr.io-owlgate%2Fowlgate-blue?logo=docker)](https://ghcr.io/owlgate/owlgate)
+[![Latest Release](https://img.shields.io/github/v/release/aiuc-labs/owlgate?label=release)](https://github.com/aiuc-labs/owlgate/releases/latest)
+[![Docker Image](https://img.shields.io/badge/ghcr.io-aiuc-labs%2Fowlgate-blue?logo=docker)](https://ghcr.io/aiuc-labs/owlgate)
 
 **No middleware. No Java. No server relay. WebAssembly-native RDP running directly in your browser — zero overhead across all protocols.**
 
@@ -55,7 +55,7 @@ Most browser-based remote access tools relay your display through a server-side 
 # docker-compose.yml
 services:
   owlgate:
-    image: ghcr.io/owlgate/owlgate:latest
+    image: ghcr.io/aiuc-labs/owlgate:latest
     container_name: owlgate
     restart: unless-stopped
     ports:
@@ -79,7 +79,7 @@ docker run -d \
   -p 7443:7443 \
   -v ./data:/app/data \
   -e OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key \
-  ghcr.io/owlgate/owlgate:latest
+  ghcr.io/aiuc-labs/owlgate:latest
 ```
 
 Then open **`https://<YOUR_IP>:7443`** and create your admin account on first launch.
@@ -146,7 +146,7 @@ docker compose pull && docker compose up -d
 ## 🛠️ Building from Source
 
 ```bash
-git clone https://github.com/owlgate/owlgate && cd owlgate
+git clone https://github.com/aiuc-labs/owlgate && cd owlgate
 
 # With Docker
 docker compose up --build -d

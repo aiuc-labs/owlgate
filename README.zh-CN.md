@@ -9,8 +9,8 @@
 ### 一个 Docker 容器自托管整套远程访问能力 —— 11 种协议，一个界面：RDP、SSH、VNC、Telnet、SMB、SFTP、FTP、MySQL、PostgreSQL 与 Web 应用反向代理（可选 Moonlight）。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Latest Release](https://img.shields.io/github/v/release/owlgate/owlgate?label=release)](https://github.com/owlgate/owlgate/releases/latest)
-[![Docker Image](https://img.shields.io/badge/ghcr.io-owlgate%2Fowlgate-blue?logo=docker)](https://ghcr.io/owlgate/owlgate)
+[![Latest Release](https://img.shields.io/github/v/release/aiuc-labs/owlgate?label=release)](https://github.com/aiuc-labs/owlgate/releases/latest)
+[![Docker Image](https://img.shields.io/badge/ghcr.io-aiuc-labs%2Fowlgate-blue?logo=docker)](https://ghcr.io/aiuc-labs/owlgate)
 
 **无需中间件、无需 Java、无需服务端转码中继。WebAssembly 原生 RDP 直接在浏览器中运行 —— 所有协议零额外开销。**
 
@@ -52,7 +52,7 @@
 # docker-compose.yml
 services:
   owlgate:
-    image: ghcr.io/owlgate/owlgate:latest
+    image: ghcr.io/aiuc-labs/owlgate:latest
     container_name: owlgate
     restart: unless-stopped
     ports:
@@ -76,7 +76,7 @@ docker run -d \
   -p 7443:7443 \
   -v ./data:/app/data \
   -e OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key \
-  ghcr.io/owlgate/owlgate:latest
+  ghcr.io/aiuc-labs/owlgate:latest
 ```
 
 随后打开 **`https://<你的IP>:7443`**，首次启动时创建管理员账号。
@@ -143,7 +143,7 @@ docker compose pull && docker compose up -d
 ## 🛠️ 从源码构建
 
 ```bash
-git clone https://github.com/owlgate/owlgate && cd owlgate
+git clone https://github.com/aiuc-labs/owlgate && cd owlgate
 
 # 使用 Docker
 docker compose up --build -d

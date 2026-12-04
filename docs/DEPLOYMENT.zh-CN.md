@@ -15,9 +15,8 @@ Docker 构建与 `/health` 冒烟测试。
 
 ## 上传 GitHub 前要改的地方
 
-1. 把占位的 `owlgate/owlgate` 换成你自己的 `<owner>/<repo>`：出现在 `README.md`、
-   `README.zh-CN.md`、`packages/server/src/routes/version.ts`（也可用 `OWLGATE_GITHUB_REPO`
-   覆盖）以及侧边栏的 GitHub 链接。
+1. 仓库地址已统一为 `aiuc-labs/owlgate`（`README*.md`、`packages/server/src/routes/version.ts`、
+   侧边栏 GitHub 链接）。更新检查可用 `OWLGATE_GITHUB_REPO=<owner>/<repo>` 在运行时覆盖。
 2. 仓库 → Settings → Actions → General：允许 Actions 创建 release / 推送 package
    （工作流已声明 `contents: write` 与 `packages: write`）。
 3. 打 tag 发版：

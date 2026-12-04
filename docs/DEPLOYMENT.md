@@ -15,9 +15,9 @@ and a Docker build + `/health` smoke test.
 
 ## Before publishing to GitHub
 
-1. Replace the placeholder `owlgate/owlgate` with your own `<owner>/<repo>` — it appears in
-   `README.md`, `README.zh-CN.md`, `packages/server/src/routes/version.ts` (also overridable
-   with `OWLGATE_GITHUB_REPO`) and the sidebars' “GitHub” links.
+1. The repository slug is already wired to `aiuc-labs/owlgate` (`README*.md`,
+   `packages/server/src/routes/version.ts`, sidebar GitHub links). The update check can be
+   pointed elsewhere at runtime with `OWLGATE_GITHUB_REPO=<owner>/<repo>`.
 2. Repo → Settings → Actions → General: allow Actions to create releases and packages
    (default `GITHUB_TOKEN` with `contents: write`, `packages: write` is already requested by
    the workflow).

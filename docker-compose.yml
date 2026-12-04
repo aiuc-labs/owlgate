@@ -1,7 +1,7 @@
 services:
   owlgate:
     # Pinned by OWLGATE_IMAGE in .env; `docker compose build` builds from this checkout.
-    image: ${OWLGATE_IMAGE:-ghcr.io/owlgate/owlgate:latest}
+    image: ${OWLGATE_IMAGE:-ghcr.io/aiuc-labs/owlgate:latest}
     build:
       context: .
       args:

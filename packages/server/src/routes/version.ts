@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const rootPkg = require(path.resolve(__dirname, '../../../../package.json')) as { version: string };
 const CURRENT_VERSION: string = rootPkg.version;
 
-const GITHUB_REPO = 'kotoxie/owlgate';
+const GITHUB_REPO = process.env.OWLGATE_GITHUB_REPO ?? 'aiuc-labs/owlgate';
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 interface CacheEntry {
