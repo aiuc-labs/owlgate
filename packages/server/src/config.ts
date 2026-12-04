@@ -25,8 +25,29 @@ export function normalizeBasePath(raw: string | undefined): string {
 
 const tlsDisabled = ['0', 'false', 'off', 'no'].includes((process.env.OWLGATE_TLS ?? process.env.TLS ?? 'on').trim().toLowerCase());
 
+function envFlag(raw: string | undefined): boolean {
+  return ['1', 'true', 'on', 'yes'].includes((raw ?? '').trim().toLowerCase());
+}
+
+/**
+ * Trusted-proxy auth (`owlgate-trusted-auth@1`): the embedding host (Roost) authenticates the
+ * user and forwards it in a header. Only loopback peers are accepted, so the listener defaults
+ * to loopback in this mode instead of 0.0.0.0 — set HOST explicitly to override.
+ */
+const trustedAuthEnabled = envFlag(process.env.OWLGATE_TRUSTED_AUTH);
+
 export const config = {
   port: parseInt(process.env.PORT || '7443', 10),
+  /** Listen address. Defaults to loopback when trusted auth is on (the proxy is local). */
+  host: process.env.HOST || (trustedAuthEnabled ? '127.0.0.1' : '0.0.0.0'),
+  /** `OWLGATE_TRUSTED_AUTH=1`: accept loopback requests carrying the host's identity header. */
+  trustedAuthEnabled,
+  /** Local account the trusted header maps to. Provisioned at startup (admin, random password). */
+  trustedUser: (process.env.OWLGATE_TRUSTED_USER || 'roost-admin').trim(),
+  /** Optional HMAC key file for the signed `X-Roost-Trusted` variant (see services/trustedAuth.ts). */
+  trustedSecretFile: process.env.OWLGATE_TRUSTED_SECRET_FILE || '',
+  /** True when the UI is served inside another app and must not render its own login page. */
+  embedded: trustedAuthEnabled || envFlag(process.env.OWLGATE_EMBEDDED),
   /**
    * Serve plain HTTP instead of HTTPS. Only for deployments where TLS is terminated in
    * front of OwlGate (reverse proxy, NAS app platform) or on a trusted LAN.

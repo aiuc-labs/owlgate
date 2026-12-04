@@ -60,6 +60,18 @@ sudo cp owlgate.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now owlgate
 ```
 
+## 国内网络
+
+从国内直连 `ghcr.io` 拉取大层经常被限速（36 MB 的层可能一直重试）。用 GHCR 加速站拉取后再改 tag：
+
+```bash
+docker pull ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0
+docker tag  ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0 ghcr.io/aiuc-labs/owlgate:1.3.0
+```
+
+实测（飞牛 NAS，千兆内网）：直连 `ghcr.io` 卡在某一层无限重试；走加速站 319 MB 镜像约 8 分钟拉完。
+同期测试 `docker.1ms.run`、`docker.1panel.live`、`ghcr.m.daocloud.io` 均拒绝该镜像。
+
 ## Windows 便携包
 
 解压后双击 `start.cmd`（或在 cmd 里运行）。包内自带 `node.exe`，目标机不需要装 Node.js。

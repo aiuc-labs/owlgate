@@ -44,7 +44,7 @@ export function Header({
   onOpenSettings,
 }: HeaderProps) {
   const t = useT();
-  const { user, logout } = useAuth();
+  const { user, logout, embedded } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { settings } = useSettings();
   const { current: appVersion, updateAvailable, latest, releaseUrl, fetchError, checking, refresh: refreshVersion } = useVersionCheck();
@@ -279,10 +279,13 @@ export function Header({
 
         <div className="flex items-center gap-1 text-sm">
           <span className="text-text-secondary">{displayName}</span>
-          <button
-            onClick={logout}
-            className="px-2 py-1 text-text-secondary hover:text-text-primary hover:bg-surface-hover rounded text-sm"
-          >{t('Sign Out')}</button>
+          {/* Embedded in Roost: the identity belongs to the host, there is no local session to end. */}
+          {!embedded && (
+            <button
+              onClick={logout}
+              className="px-2 py-1 text-text-secondary hover:text-text-primary hover:bg-surface-hover rounded text-sm"
+            >{t('Sign Out')}</button>
+          )}
         </div>
       </div>
     </header>

@@ -8,7 +8,7 @@ import { useT } from './i18n';
 
 export function App() {
   const t = useT();
-  const { user, loading, needsSetup } = useAuth();
+  const { user, loading, needsSetup, embedded } = useAuth();
   const { search } = useLocation();
 
   if (loading || needsSetup === null) {
@@ -16,6 +16,35 @@ export function App() {
       <div className="flex items-center justify-center h-screen bg-surface">
         <div className="text-text-secondary text-lg">{t('Loading...')}</div>
       </div>
+    );
+  }
+
+  // Embedded in Roost: the host owns authentication. Never render the login/setup pages; if the
+  // identity header is missing the instance is unreachable from the host's iframe, so say so.
+  if (embedded) {
+    if (!user) {
+      return (
+        <div className="flex items-center justify-center h-screen bg-surface">
+          <div className="max-w-md mx-4 text-center">
+            <h1 className="text-lg font-semibold text-text-primary mb-2">
+              {t('Unable to connect to Roost workspace')}
+            </h1>
+            <p className="text-sm text-text-secondary">
+              {t('OwlGate is embedded in Roost but no authenticated host session was found. Reopen the Hosts section from Roost.')}
+            </p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <>
+        <ProxyDetectionToast />
+        <Routes>
+          {/* No local login: sending /login back to the app keeps the URL clean. */}
+          <Route path="/login" element={<Navigate to="/" replace />} />
+          <Route path="/*" element={<MainLayout />} />
+        </Routes>
+      </>
     );
   }
 

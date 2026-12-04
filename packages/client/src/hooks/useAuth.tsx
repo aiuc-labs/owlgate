@@ -21,13 +21,16 @@ interface LoginResult {
 
 interface RuntimeFeatures {
   moonlight: boolean;
+  /** Served inside another application (Roost): no login page, identity comes from the host. */
+  embedded: boolean;
 }
 
-const FEATURES_OFF: RuntimeFeatures = { moonlight: false };
+const FEATURES_OFF: RuntimeFeatures = { moonlight: false, embedded: false };
 
 function parseFeatures(raw: unknown): RuntimeFeatures {
   const moonlight = Boolean((raw as { moonlight?: unknown } | undefined)?.moonlight);
-  return { moonlight };
+  const embedded = Boolean((raw as { embedded?: unknown } | undefined)?.embedded);
+  return { moonlight, embedded };
 }
 
 interface AuthContextValue {
@@ -40,6 +43,8 @@ interface AuthContextValue {
   logout: () => void;
   setup: (username: string, password: string, displayName: string) => Promise<void>;
   needsSetup: boolean | null;
+  /** True when the host application owns authentication (trusted-proxy mode). */
+  embedded: boolean;
   refreshUser: () => Promise<void>;
   proxyIp: string | null;
   clearProxyIp: () => void;
@@ -93,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [features, setFeatures] = useState<RuntimeFeatures>(FEATURES_OFF);
   const [loading, setLoading] = useState(true);
   const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
+  const [embedded, setEmbedded] = useState(false);
   const [idleWarnSecondsLeft, setIdleWarnSecondsLeft] = useState<number | null>(null);
   const [proxyIp, setProxyIp] = useState<string | null>(() => sessionStorage.getItem('owlgate-proxy-ip'));
 
@@ -109,9 +115,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const { needsSetup: ns } = await apiFetch('/auth/status');
-        setNeedsSetup(ns);
-        if (!ns) {
+        const { needsSetup: ns, embedded: isEmbedded } = await apiFetch('/auth/status') as {
+          needsSetup?: boolean;
+          embedded?: boolean;
+        };
+        const hostAuth = Boolean(isEmbedded);
+        setEmbedded(hostAuth);
+        // In embedded mode there is nothing to set up and no login page to show; a missing user
+        // means the host proxy is not injecting identity, which App renders as an error panel.
+        setNeedsSetup(hostAuth ? false : Boolean(ns));
+        if (hostAuth || !ns) {
           try {
             const { user: u, features: f } = await apiFetch('/auth/me');
             setUser(u);
@@ -317,7 +330,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, features, login, completeMfaLogin, logout, setup, needsSetup, refreshUser, proxyIp, clearProxyIp }}>
+    <AuthContext.Provider value={{ user, token, loading, features, login, completeMfaLogin, logout, setup, needsSetup, embedded, refreshUser, proxyIp, clearProxyIp }}>
       {children}
       {idleWarnSecondsLeft !== null && (
         <IdleWarningDialog secondsLeft={idleWarnSecondsLeft} onStayActive={handleStayActive} />

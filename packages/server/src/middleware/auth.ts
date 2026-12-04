@@ -5,6 +5,8 @@ import { verifyToken, type JwtPayload } from '../services/jwt.js';
 import { checkAndTouchSession, revokeSessionByHash } from '../services/loginSession.js';
 import { roleHasPermission, type PermissionKey } from '../services/permissions.js';
 import { queryOne } from '../db/helpers.js';
+import { config } from '../config.js';
+import { resolveTrustedIdentity } from '../services/trustedAuth.js';
 
 declare global {
   namespace Express {
@@ -15,6 +17,21 @@ declare global {
 }
 
 export function authRequired(req: Request, res: Response, next: NextFunction): void {
+  // Embedded mode: the local reverse proxy has already authenticated the user. A trusted header
+  // that does not verify is answered with 401 here and never falls back to JWT (fail closed).
+  if (config.trustedAuthEnabled) {
+    const trusted = resolveTrustedIdentity(req);
+    if (trusted.kind === 'identity') {
+      req.user = trusted.identity;
+      next();
+      return;
+    }
+    if (trusted.kind === 'rejected') {
+      res.status(401).json({ error: trusted.error });
+      return;
+    }
+  }
+
   const header = req.headers.authorization;
   const bearerToken = header?.startsWith('Bearer ') ? header.slice(7) : null;
   const cookieToken = req.cookies?.['owlgate_token'] as string | undefined;

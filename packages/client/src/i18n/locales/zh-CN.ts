@@ -20,6 +20,9 @@ export const zhCN: Record<string, string> = {
   Search: '搜索',
   'Loading...': '加载中…',
   'Loading…': '加载中…',
+  'Unable to connect to Roost workspace': '无法连接 Roost 工作区',
+  'OwlGate is embedded in Roost but no authenticated host session was found. Reopen the Hosts section from Roost.':
+    'OwlGate 已内嵌在 Roost 中，但未找到已认证的宿主会话。请从 Roost 重新打开「主机管理」板块。',
   'Network error.': '网络错误。',
   'Failed to save.': '保存失败。',
   'Something went wrong.': '出错了。',

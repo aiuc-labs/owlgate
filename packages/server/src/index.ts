@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { initDb, persistDb } from './db/index.js';
 import { initJwt } from './services/jwt.js';
+import { initTrustedAuth, isLoopbackHost } from './services/trustedAuth.js';
 import { initEncryption } from './services/encryption.js';
 import { ensureTlsCerts } from './services/tls.js';
 import { setupRdpProxy } from './ws/rdpProxy.js';
@@ -54,6 +55,9 @@ async function main() {
   console.log('[OwlGate] Initializing...');
   await initDb();
   initJwt();
+  // Trusted-proxy mode needs the DB (it provisions the mapped account), and must run before
+  // the listener accepts requests. No-op unless OWLGATE_TRUSTED_AUTH is on.
+  initTrustedAuth();
   initEncryption();
   startAutoBackupScheduler();
 
@@ -94,6 +98,10 @@ async function main() {
         mediaSrc: ["'self'", "blob:"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'"],
+        // Only meaningful over HTTPS. With OWLGATE_TLS=off the page is served over plain HTTP
+        // (TLS terminated in front, or embedded in a same-host app), where this directive would
+        // rewrite the SPA's own asset requests to https:// and break them.
+        upgradeInsecureRequests: tls ? [] : null,
       },
     },
   }));
@@ -224,6 +232,9 @@ async function main() {
       console.log('[OwlGate] Server closed.');
       process.exit(0);
     });
+    // Keep-alive sockets from a reverse proxy would otherwise hold the close callback for the
+    // full 10s timeout, delaying a supervisor restart (and the port being reusable).
+    server.closeIdleConnections();
     setTimeout(() => process.exit(1), 10000);
   }
 
@@ -231,8 +242,13 @@ async function main() {
   process.on('SIGINT', shutdown);
 
   // Start
-  server.listen(config.port, () => {
-    console.log(`[OwlGate] Running on ${tls ? 'https' : 'http'}://localhost:${config.port}`);
+  server.listen(config.port, config.host, () => {
+    console.log(`[OwlGate] Running on ${tls ? 'https' : 'http'}://${config.host}:${config.port}`);
+    if (config.trustedAuthEnabled && !isLoopbackHost(config.host)) {
+      console.warn(
+        `[OwlGate] trusted auth is enabled but the listener is bound to ${config.host}; only loopback peers can authenticate`,
+      );
+    }
     if (isMoonlightWebAvailable()) {
       ensureMoonlightWeb().catch((err) => {
         console.error('[Moonlight] Failed to start:', err instanceof Error ? err.message : err);

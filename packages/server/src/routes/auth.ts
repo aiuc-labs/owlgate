@@ -269,11 +269,23 @@ function parseDismissedWarnings(json: string | null): string[] {
 router.get('/status', (_req: Request, res: Response) => {
   const row = queryOne<{ 'COUNT(*)': number }>('SELECT COUNT(*) FROM users');
   const count = row ? row['COUNT(*)'] : 0;
-  res.json({ needsSetup: count === 0 });
+  // Embedded (trusted-auth) mode provisions its own admin at startup and has no login page.
+  res.json({ needsSetup: config.trustedAuthEnabled ? false : count === 0, embedded: config.embedded });
 });
+
+// Local login is disabled while the embedding host owns authentication.
+function rejectWhenEmbedded(res: Response): boolean {
+  if (!config.trustedAuthEnabled) return false;
+  res.status(403).json({
+    error: 'LOGIN_DISABLED',
+    message: 'Login is disabled: this instance is embedded and authenticated by the host application.',
+  });
+  return true;
+}
 
 // Initial setup — create admin
 router.post('/setup', async (req: Request, res: Response) => {
+  if (rejectWhenEmbedded(res)) return;
   const row = queryOne<{ 'COUNT(*)': number }>('SELECT COUNT(*) FROM users');
   const count = row ? row['COUNT(*)'] : 0;
   if (count > 0) {
@@ -320,6 +332,7 @@ router.post('/setup', async (req: Request, res: Response) => {
 
 // Login
 router.post('/login', async (req: Request, res: Response) => {
+  if (rejectWhenEmbedded(res)) return;
   const { username, password } = req.body;
   if (!username || !password) {
     res.status(400).json({ error: 'Username and password are required' });
@@ -458,6 +471,7 @@ router.post('/login', async (req: Request, res: Response) => {
 
 // POST /login/mfa — complete MFA login
 router.post('/login/mfa', async (req: Request, res: Response) => {
+  if (rejectWhenEmbedded(res)) return;
   const { mfaToken, code, trustDevice } = req.body as { mfaToken?: string; code?: string; trustDevice?: boolean };
 
   if (!mfaToken || !code) {
@@ -540,6 +554,7 @@ router.post('/login/mfa', async (req: Request, res: Response) => {
 
 // POST /login/passkey/options — get passkey authentication options for a user
 router.post('/login/passkey/options', async (req: Request, res: Response) => {
+  if (rejectWhenEmbedded(res)) return;
   const { mfaToken, username } = req.body as { mfaToken?: string; username?: string };
 
   // Check if passkeys are enabled globally
@@ -597,6 +612,7 @@ router.post('/login/passkey/options', async (req: Request, res: Response) => {
 
 // POST /login/passkey — verify passkey authentication
 router.post('/login/passkey', async (req: Request, res: Response) => {
+  if (rejectWhenEmbedded(res)) return;
   const { mfaToken, challengeId, response, trustDevice } = req.body as {
     mfaToken?: string;
     challengeId?: string;
@@ -712,6 +728,18 @@ setInterval(() => {
 
 // Logout — revoke the current session token
 router.post('/logout', authRequired, (req: Request, res: Response) => {
+  if (config.trustedAuthEnabled) {
+    // The identity belongs to the embedding host; clearing local cookies cannot end it.
+    logAudit({
+      userId: req.user!.userId,
+      eventType: 'auth.logout',
+      target: req.user!.username,
+      ipAddress: req.ip,
+      details: { ignored: 'trusted-auth' },
+    });
+    res.status(204).end();
+    return;
+  }
   const tokenHash = req.user!.tokenHash;
   if (tokenHash) {
     execute('UPDATE login_sessions SET revoked = 1 WHERE token_hash = ?', [tokenHash]);
@@ -761,12 +789,13 @@ router.get('/me', authRequired, (req: Request, res: Response) => {
       permissions: getPermissionsForRole(user.role),
       dismissedWarnings: parseDismissedWarnings(user.dismissed_warnings_json),
     },
-    features: runtimeFeatures(),
+    features: { ...runtimeFeatures(), embedded: config.embedded },
   });
 });
 
 // POST /login/ldap — authenticate via LDAP/Active Directory
 router.post('/login/ldap', async (req: Request, res: Response) => {
+  if (rejectWhenEmbedded(res)) return;
   if (getSetting('auth.ldap_enabled') !== 'true') {
     res.status(400).json({ error: 'LDAP authentication is not enabled' });
     return;

@@ -62,6 +62,21 @@ sudo cp owlgate.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now owlgate
 ```
 
+## China / restricted networks
+
+`ghcr.io` blob downloads are often throttled from mainland China (a 36 MB layer can stall
+indefinitely). Pull through a GHCR accelerator and retag:
+
+```bash
+docker pull ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0
+docker tag  ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0 ghcr.io/aiuc-labs/owlgate:1.3.0
+```
+
+Measured on a fnOS NAS over a 100 Mbit line: direct `ghcr.io` pull retries forever on one
+layer, the accelerator completes the 319 MB image in ~8 minutes. Other mirrors
+(`docker.1ms.run`, `docker.1panel.live`, `ghcr.m.daocloud.io`) refused this image at the time
+of testing.
+
 ## Windows (portable)
 
 Unpack the zip and double-click `start.cmd` (or run it from `cmd`). The bundle contains
