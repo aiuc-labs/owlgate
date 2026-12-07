@@ -82,6 +82,8 @@ docker tag  ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0 ghcr.io/aiuc-labs/owlga
 
 ## 飞牛 fnOS
 
+飞牛上就用 `.fpk`，这是它的正式部署方式；Docker 镜像给其它机器用，在 NAS 上再跑一份只是重复。
+
 `.fpk` 安装到 `/var/apps/owlgate`，复用平台运行时 `nodejs_v22`。
 
 1. 应用中心 → 手动安装 → 选 `owlgate-<version>-fnos.fpk`。

@@ -88,6 +88,9 @@ user).
 
 ## fnOS (飞牛)
 
+On fnOS use the `.fpk` — it is the supported deployment there. The Docker image is for
+other hosts; running it on the NAS only adds a second, redundant copy.
+
 The `.fpk` installs to `/var/apps/owlgate` and reuses the platform runtime `nodejs_v22`.
 
 1. 应用中心 → 手动安装 → choose `owlgate-<version>-fnos.fpk`.
