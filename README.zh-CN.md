@@ -48,6 +48,17 @@
 
 ### Docker Compose
 
+**第一步 —— 先生成加密密钥。** OwlGate 用它加密所有存储的凭据，首次启动前就必须存在：
+
+```bash
+# 生成一个全新的 64 位十六进制密钥并写入 .env
+printf 'OWLGATE_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" > .env
+```
+
+密钥统一放在密码管理器里管理？先 `openssl rand -hex 32` 生成一次，再把这串 64 位字符填到 `.env` 的 `OWLGATE_ENCRYPTION_KEY=`（`.env` 切勿提交到仓库）。`docker compose` 会自动读取该文件。
+
+**第二步 —— 创建 `docker-compose.yml`：**
+
 ```yaml
 # docker-compose.yml
 services:
@@ -60,8 +71,10 @@ services:
     volumes:
       - ./data:/app/data
     environment:
-      - OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key  # openssl rand -hex 32
+      - OWLGATE_ENCRYPTION_KEY=${OWLGATE_ENCRYPTION_KEY}   # 来自 .env
 ```
+
+**第三步 —— 启动：**
 
 ```bash
 docker compose up -d
@@ -70,14 +83,22 @@ docker compose up -d
 ### Docker Run
 
 ```bash
+# 密钥只生成一次并保留文件 —— 每次重启必须用同一个值
+printf 'OWLGATE_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" > owlgate.env
+
 docker run -d \
   --name owlgate \
   --restart unless-stopped \
   -p 7443:7443 \
   -v ./data:/app/data \
-  -e OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key \
+  --env-file owlgate.env \
   ghcr.io/aiuc-labs/owlgate:latest
 ```
+
+> [!IMPORTANT]
+> **务必备份这个密钥。** 它是解密 `./data` 中凭据的唯一手段 —— 丢失或改动后，所有已保存的密码与 SSH 密钥都将无法解密，只能重新录入。请单独存放在密码管理器等地方，不要与 `./data` 放在一起。
+>
+> 不设置也能启动：容器会自动生成 `/app/data/encryption.key` 并在日志里打一条红色的 `SECURITY WARNING — INSECURE KEY STORAGE`。此时密钥和密文同处一个卷，任何能读到 `./data` 的人都能解密全部内容 —— 只适合临时测试，不要用于生产。取值必须是 64 位十六进制（或 32 字节 base64），否则容器会以 `FATAL: Invalid OWLGATE_ENCRYPTION_KEY` 退出。
 
 随后打开 **`https://<你的IP>:7443`**，首次启动时创建管理员账号。
 
@@ -92,7 +113,7 @@ docker run -d \
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `OWLGATE_ENCRYPTION_KEY` | *（自动生成文件）* | 64 位十六进制的 AES-256 密钥。⚠️ **生产环境务必设置。** 用 `openssl rand -hex 32` 生成 |
+| `OWLGATE_ENCRYPTION_KEY` | *（自动生成文件）* | 用于加密存储凭据的 64 位十六进制 AES-256 密钥。**首次启动前就要生成**（`openssl rand -hex 32`）并妥善保管，每次重启都必须使用同一个值。详见[快速开始](#-快速开始)。 |
 | `PORT` | `7443` | HTTPS 端口 |
 | `DATA_DIR` | `/app/data` | 数据库、证书、录制文件与日志目录 |
 | `TLS_CERT_PATH` / `TLS_KEY_PATH` | *（自动）* | 自定义 TLS 证书与私钥路径 |

@@ -29,10 +29,19 @@ Docker 构建与 `/health` 冒烟测试。
 
 ## Docker
 
+首次启动**之前**先生成加密密钥，再启动：
+
 ```bash
-cp .env.example .env      # 设置 OWLGATE_ENCRYPTION_KEY（openssl rand -hex 32）
+KEY=$(openssl rand -hex 32)                       # 64 位十六进制，务必留存
+sed "s/^OWLGATE_ENCRYPTION_KEY=.*/OWLGATE_ENCRYPTION_KEY=$KEY/" \
+  .env.example > .env                             # .env 中已写入密钥
 docker compose up -d      # 拉取 OWLGATE_IMAGE；本地构建用 docker compose build
 ```
+
+`OWLGATE_ENCRYPTION_KEY` 是 OwlGate 加密所有存储凭据的 AES-256 密钥，每次重启都必须
+使用同一个值，所以要存在 `./data` 之外（丢了密钥，所有已存密码与 SSH 密钥都得重新录入）。
+留空也能启动，但容器会回退到与密文同目录的 `/app/data/encryption.key`，并在日志里打
+`SECURITY WARNING — INSECURE KEY STORAGE` —— 只适合临时测试，不要用于生产。
 
 数据（SQLite、证书、录像、日志）在 `./data`。镜像默认在 7443 用自签名证书提供 HTTPS；
 挂载自己的证书：

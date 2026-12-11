@@ -51,6 +51,17 @@ Most browser-based remote access tools relay your display through a server-side 
 
 ### Docker Compose
 
+**Step 1 — generate the encryption key first.** OwlGate encrypts every stored credential with it, so it must exist before the first start:
+
+```bash
+# generate a fresh 64-hex-char key and store it in .env
+printf 'OWLGATE_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" > .env
+```
+
+Keep secrets elsewhere? Run `openssl rand -hex 32` once, then paste the 64-char output into `OWLGATE_ENCRYPTION_KEY=` in `.env` (never commit `.env`). `docker compose` reads that file automatically.
+
+**Step 2 — create `docker-compose.yml`:**
+
 ```yaml
 # docker-compose.yml
 services:
@@ -63,8 +74,10 @@ services:
     volumes:
       - ./data:/app/data
     environment:
-      - OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key  # openssl rand -hex 32
+      - OWLGATE_ENCRYPTION_KEY=${OWLGATE_ENCRYPTION_KEY}   # from .env
 ```
+
+**Step 3 — start it:**
 
 ```bash
 docker compose up -d
@@ -73,14 +86,22 @@ docker compose up -d
 ### Docker Run
 
 ```bash
+# generate the key once, keep the file — every restart must reuse the same value
+printf 'OWLGATE_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" > owlgate.env
+
 docker run -d \
   --name owlgate \
   --restart unless-stopped \
   -p 7443:7443 \
   -v ./data:/app/data \
-  -e OWLGATE_ENCRYPTION_KEY=your-64-char-hex-key \
+  --env-file owlgate.env \
   ghcr.io/aiuc-labs/owlgate:latest
 ```
+
+> [!IMPORTANT]
+> **Keep this key.** It is the only way to decrypt the credentials in `./data` — if you lose it or change it, every saved password and SSH key becomes unreadable and must be re-entered. Back it up somewhere safe (e.g. a password manager), separately from `./data`.
+>
+> If you skip it, the container still starts but generates `/app/data/encryption.key` next to the database and logs a red `SECURITY WARNING — INSECURE KEY STORAGE`. The key then lives in the same volume as the ciphertext, so anyone who can read `./data` can decrypt everything: acceptable for a throwaway test, not for production. The value must be 64 hex chars (or 32 bytes base64) — anything else makes the container exit with `FATAL: Invalid OWLGATE_ENCRYPTION_KEY`.
 
 Then open **`https://<YOUR_IP>:7443`** and create your admin account on first launch.
 
@@ -95,7 +116,7 @@ Then open **`https://<YOUR_IP>:7443`** and create your admin account on first la
 
 | Variable | Default | Description |
 |---|---|---|
-| `OWLGATE_ENCRYPTION_KEY` | *(auto-generated file)* | 64-char hex AES-256 key. ⚠️ **Set this in production.** Generate with `openssl rand -hex 32` |
+| `OWLGATE_ENCRYPTION_KEY` | *(auto-generated file)* | 64-char hex AES-256 key used to encrypt stored credentials. **Generate it before the first start** with `openssl rand -hex 32` and keep it — the same value must be present on every restart. See [Quick Start](#-quick-start). |
 | `PORT` | `7443` | HTTPS port |
 | `DATA_DIR` | `/app/data` | Database, certs, recordings, and logs |
 | `TLS_CERT_PATH` / `TLS_KEY_PATH` | *(auto)* | Custom TLS certificate & key paths |

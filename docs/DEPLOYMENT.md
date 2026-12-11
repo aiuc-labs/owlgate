@@ -31,10 +31,20 @@ and a Docker build + `/health` smoke test.
 
 ## Docker
 
+Generate the encryption key **before** the first start, then start the stack:
+
 ```bash
-cp .env.example .env      # set OWLGATE_ENCRYPTION_KEY (openssl rand -hex 32)
+KEY=$(openssl rand -hex 32)                       # 64 hex chars — keep this value
+sed "s/^OWLGATE_ENCRYPTION_KEY=.*/OWLGATE_ENCRYPTION_KEY=$KEY/" \
+  .env.example > .env                             # .env now carries the key
 docker compose up -d      # pulls OWLGATE_IMAGE, or `docker compose build` for local
 ```
+
+`OWLGATE_ENCRYPTION_KEY` is the AES-256 key for every credential OwlGate stores; the same
+value must be present on every restart, so save it outside `./data` (lost key = every saved
+password and SSH key has to be re-entered). Leaving it empty still boots, but the container
+falls back to `/app/data/encryption.key` sitting next to the ciphertext and logs
+`SECURITY WARNING — INSECURE KEY STORAGE` — fine for a throwaway test, not for production.
 
 Data (SQLite DB, certs, recordings, logs) lives in `./data`. The image serves HTTPS on 7443
 with a self-signed certificate unless you mount your own:
