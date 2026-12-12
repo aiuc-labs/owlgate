@@ -105,15 +105,17 @@ The `.fpk` installs to `/var/apps/owlgate` and reuses the platform runtime `node
 
 1. 应用中心 → 手动安装 → choose `owlgate-<version>-fnos.fpk`.
 2. First start creates `@appdata/owlgate/data`; logs: `@appdata/owlgate/app.log`.
-3. Desktop icon opens `http://<NAS>:17443/` in a browser tab. The app runs in plain HTTP
-   (`OWLGATE_TLS=off`) because fnOS exposes it on a LAN port; enable HTTPS inside OwlGate
-   settings if you expose it further, or front it with your own reverse proxy.
+3. The desktop icon serves the app through the fnOS unified gateway at
+   `https://<NAS>:<port>/app/owlgate` (works on the LAN and over FN Connect). The app listens on
+   `127.0.0.1:19080` only, in plain HTTP with `BASE_PATH=/app/owlgate`, and `gateway/gateway.js`
+   proxies HTTP and WebSocket upgrades from `${TRIM_APPDEST}/app.sock`. No 17443 port and no
+   direct LAN URL any more.
 
 Build locally (needs [fnpack](https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64)):
 
 ```bash
 npm ci && npm run build
-bash scripts/package-fnos.sh 1.3.0 dist-artifacts
+bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 ```
 
 ## Behind a reverse proxy (TLS terminated elsewhere)

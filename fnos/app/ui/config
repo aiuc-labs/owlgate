@@ -1,13 +1,14 @@
 {
-  ".url": {
-    "owlgate.main": {
-      "title": "OwlGate",
-      "icon": "images/icon_{0}.png",
-      "type": "url",
-      "protocol": "http",
-      "port": "17443",
-      "url": "/",
-      "allUsers": true
+    ".url": {
+        "owlgate.main": {
+            "title": "OwlGate",
+            "icon": "images/icon_{0}.png",
+            "type": "iframe",
+            "protocol": "",
+            "gatewayPrefix": "/app/owlgate",
+            "gatewaySocket": "app.sock",
+            "url": "/app/owlgate",
+            "allUsers": true
+        }
     }
-  }
 }

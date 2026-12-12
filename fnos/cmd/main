@@ -1,73 +1,132 @@
 #!/bin/bash
-# cmd/main — OwlGate on its own TCP port (manifest.service_port)
+# cmd/main — OwlGate behind the fnOS unified gateway (/app/owlgate)
 #
-# fnOS terminates nothing in front of this app, so OwlGate runs in plain-HTTP mode on the
-# port the platform assigned and keeps its own login/RBAC on top.
+# fnOS nginx serves every app on https://<host>:<port>/app/<appname>/ and forwards the request
+# (prefix intact) to ${TRIM_APPDEST}/app.sock. So:
+#   - OwlGate itsself listens on loopback only, in plain HTTP, with BASE_PATH=/app/owlgate;
+#   - a small gateway front end owns app.sock and proxies HTTP + WebSocket to it.
+# The app keeps its own login/RBAC on top; nothing is exposed on a LAN port any more.
 set -u
 
 export PATH=/var/apps/nodejs_v22/target/bin:$PATH
 
 APPNAME="owlgate"
+BASE_PATH="/app/owlgate"
+PORT=19080
 LOG_FILE="${TRIM_PKGVAR}/app.log"
+GATEWAY_LOG="${TRIM_PKGVAR}/gateway.log"
 PID_FILE="${TRIM_PKGVAR}/app.pid"
+GATEWAY_PID_FILE="${TRIM_PKGVAR}/gateway.pid"
 SERVER_DIR="${TRIM_APPDEST}/server"
+GATEWAY_JS="${TRIM_APPDEST}/gateway/gateway.js"
 DATA_DIR="${TRIM_PKGVAR}/data"
-PORT="${TRIM_SERVICE_PORT:-17443}"
+SOCKET_FILE="${TRIM_APPDEST}/app.sock"
 
 log_msg() { echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"; }
 
-running() {
-  [ -f "$PID_FILE" ] || return 1
-  local pid
-  pid="$(head -n 1 "$PID_FILE" | tr -d '[:space:]')"
+pid_alive() {
+  local file="$1" pid
+  [ -f "$file" ] || return 1
+  pid="$(head -n 1 "$file" 2>/dev/null | tr -d '[:space:]')"
   [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+node_up() { pid_alive "$PID_FILE"; }
+gateway_up() { pid_alive "$GATEWAY_PID_FILE"; }
+app_healthy() { curl -fs --max-time 2 "http://127.0.0.1:${PORT}${BASE_PATH}/health" >/dev/null 2>&1; }
+
+stop_pid() {
+  local file="$1" pid
+  pid="$(head -n 1 "$file" 2>/dev/null | tr -d '[:space:]')"
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null
+    for _ in $(seq 1 10); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+    kill -KILL "$pid" 2>/dev/null
+  fi
+  rm -f "$file"
+}
+
+start_node() {
+  if node_up && app_healthy; then
+    log_msg "node already running"
+    return 0
+  fi
+  [ -d "$SERVER_DIR" ] || { echo "Server directory is missing." > "$TRIM_TEMP_LOGFILE"; exit 1; }
+  mkdir -p "$DATA_DIR" "$TRIM_PKGVAR/logs" || { echo "Cannot create data directory." > "$TRIM_TEMP_LOGFILE"; exit 1; }
+
+  log_msg "starting $APPNAME $TRIM_APPVER on 127.0.0.1:$PORT base=$BASE_PATH"
+  cd "$SERVER_DIR" || exit 1
+  PORT="$PORT" \
+  HOST=127.0.0.1 \
+  BASE_PATH="$BASE_PATH" \
+  DATA_DIR="$DATA_DIR" \
+  NODE_ENV=production \
+  OWLGATE_TLS=off \
+  OWLGATE_TRUSTED_ORIGINS="*.fnos.net,*.5ddd.com" \
+  NODE_OPTIONS="--openssl-legacy-provider" \
+    node packages/server/dist/index.js >> "$LOG_FILE" 2>&1 &
+  echo "$!" > "$PID_FILE"
+
+  for _ in $(seq 1 30); do
+    if app_healthy; then
+      log_msg "node ready on 127.0.0.1:$PORT"
+      return 0
+    fi
+    node_up || break
+    sleep 1
+  done
+  echo "OwlGate service is not responding on 127.0.0.1:${PORT}${BASE_PATH}/health (see $LOG_FILE)." > "$TRIM_TEMP_LOGFILE"
+  return 1
+}
+
+start_gateway() {
+  if gateway_up && [ -S "$SOCKET_FILE" ]; then
+    log_msg "gateway already running"
+    return 0
+  fi
+  [ -f "$GATEWAY_JS" ] || { echo "Gateway front end is missing ($GATEWAY_JS)." > "$TRIM_TEMP_LOGFILE"; return 1; }
+
+  rm -f "$SOCKET_FILE" 2>/dev/null
+  log_msg "starting gateway front end on $SOCKET_FILE -> 127.0.0.1:$PORT$BASE_PATH"
+  OWLGATE_GATEWAY_SOCKET="$SOCKET_FILE" \
+  OWLGATE_GATEWAY_PREFIX="$BASE_PATH" \
+  OWLGATE_GATEWAY_UPSTREAM="127.0.0.1:$PORT" \
+    node "$GATEWAY_JS" >> "$GATEWAY_LOG" 2>&1 &
+  echo "$!" > "$GATEWAY_PID_FILE"
+
+  for _ in $(seq 1 15); do
+    if [ -S "$SOCKET_FILE" ]; then
+      log_msg "gateway socket ready"
+      return 0
+    fi
+    gateway_up || break
+    sleep 1
+  done
+  echo "Gateway socket ${SOCKET_FILE} was not created (see $GATEWAY_LOG)." > "$TRIM_TEMP_LOGFILE"
+  return 1
 }
 
 case "$1" in
   start)
-    if running; then exit 0; fi
-    [ -d "$SERVER_DIR" ] || { echo "Server directory is missing." > "$TRIM_TEMP_LOGFILE"; exit 1; }
-    mkdir -p "$DATA_DIR" "$TRIM_PKGVAR/logs" || { echo "Cannot create data directory." > "$TRIM_TEMP_LOGFILE"; exit 1; }
-
-    log_msg "starting $APPNAME $TRIM_APPVER on port $PORT"
-    cd "$SERVER_DIR" || exit 1
-    PORT="$PORT" \
-    DATA_DIR="$DATA_DIR" \
-    NODE_ENV=production \
-    OWLGATE_TLS=off \
-    NODE_OPTIONS="--openssl-legacy-provider" \
-      node packages/server/dist/index.js >> "$LOG_FILE" 2>&1 &
-    echo "$!" > "$PID_FILE"
-
-    for _ in $(seq 1 30); do
-      if command -v curl >/dev/null 2>&1; then
-        curl -fs "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1 && exit 0
-      else
-        # No curl in the package runtime: fall back to "process still alive" after boot.
-        sleep 3
-        running && exit 0
-      fi
-      running || break
-      sleep 1
-    done
-    echo "Service is not responding on port $PORT (see $LOG_FILE)." > "$TRIM_TEMP_LOGFILE"
-    exit 1
+    start_node || exit 1
+    start_gateway || exit 1
+    exit 0
     ;;
   stop)
-    if running; then
-      pid="$(head -n 1 "$PID_FILE" | tr -d '[:space:]')"
-      kill -TERM "$pid" 2>/dev/null
-      for _ in $(seq 1 10); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-      kill -KILL "$pid" 2>/dev/null
-    fi
-    rm -f "$PID_FILE"
+    stop_pid "$GATEWAY_PID_FILE"
+    rm -f "$SOCKET_FILE" 2>/dev/null
+    stop_pid "$PID_FILE"
+    log_msg "stopped"
     exit 0
     ;;
   status)
-    running && exit 0 || exit 3
+    if node_up && gateway_up && [ -S "$SOCKET_FILE" ]; then
+      exit 0
+    fi
+    exit 3
     ;;
   *)
-    echo "Unknown command: $1" > "$TRIM_TEMP_LOGFILE"
+    echo "Unknown command: ${1:-}" > "$TRIM_TEMP_LOGFILE"
     exit 1
     ;;
 esac

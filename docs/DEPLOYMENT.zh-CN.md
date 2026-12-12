@@ -97,15 +97,16 @@ docker tag  ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0 ghcr.io/aiuc-labs/owlga
 
 1. 应用中心 → 手动安装 → 选 `owlgate-<version>-fnos.fpk`。
 2. 首次启动会创建 `@appdata/owlgate/data`；日志在 `@appdata/owlgate/app.log`。
-3. 桌面图标打开 `http://<NAS>:17443/`（浏览器新标签页）。因为 fnOS 走 LAN 端口直连，
-   应用以纯 HTTP 运行（`OWLGATE_TLS=off`）；需要对外暴露时请在 OwlGate 设置里启用 HTTPS，
-   或自己在前面加反向代理。
+3. 桌面图标走飞牛统一网关 `https://<NAS>:<端口>/app/owlgate`，局域网和 FN Connect 远程都能打开。
+   应用只监听 `127.0.0.1:19080`，以纯 HTTP + `BASE_PATH=/app/owlgate` 运行；`gateway/gateway.js`
+   在 `${TRIM_APPDEST}/app.sock` 上把请求（含 WebSocket upgrade）反代进去，不再占用 17443 端口，
+   也没有局域网直连地址。
 
 本地打 fpk（需要 [fnpack](https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64)）：
 
 ```bash
 npm ci && npm run build
-bash scripts/package-fnos.sh 1.3.0 dist-artifacts
+bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 ```
 
 ## 反向代理（TLS 在代理层终止）

@@ -113,9 +113,11 @@ async function main() {
   app.use(createGlobalJsonParser(bp));
   app.use(cookieParser());
 
-  // CSRF protection: for state-changing API requests that carry a session cookie,
-  // validate the Origin or Referer header matches the server host.
-  // This satisfies the double-submit / origin-check CSRF mitigation pattern.
+  // CSRF protection: for state-changing API requests that carry a session cookie, validate the
+  // Origin/Referer host against the request host. This satisfies the double-submit / origin-check
+  // CSRF mitigation pattern. Behind the fnOS app gateway the browser's origin host arrives in
+  // X-Forwarded-Host (or is identical to Host), and additional hosts can be allowed through
+  // OWLGATE_TRUSTED_ORIGINS; cross-site origins are still rejected.
   app.use(`${bp}/api/v1`, (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
       return next();
@@ -125,13 +127,37 @@ async function main() {
 
     const origin = req.headers.origin;
     const referer = req.headers.referer;
-    const host = req.headers.host;
-    if (!host) return next(); // no Host header — can't validate, allow through
+    const source = origin ?? (typeof referer === 'string' ? referer : undefined);
+    if (!source) return next();
 
-    // Build expected origin from Host header
-    const expectedOrigin = `https://${host}`;
-    const source = origin ?? (referer ? new URL(referer).origin : undefined);
-    if (source && source !== expectedOrigin) {
+    let sourceHost: string;
+    try {
+      sourceHost = new URL(source).hostname.toLowerCase();
+    } catch {
+      return next(); // malformed Origin/Referer — nothing to compare against
+    }
+
+    const allowed = new Set<string>();
+    for (const header of [req.headers.host, req.headers['x-forwarded-host']]) {
+      if (typeof header !== 'string') continue;
+      for (const part of header.split(',')) {
+        const host = part.trim().toLowerCase();
+        if (!host) continue;
+        allowed.add(host);
+        allowed.add(host.replace(/:\d+$/, ''));
+      }
+    }
+    for (const entry of (process.env.OWLGATE_TRUSTED_ORIGINS || '').split(',')) {
+      const raw = entry.trim();
+      if (!raw) continue;
+      try {
+        allowed.add(new URL(raw.includes('://') ? raw : `https://${raw}`).hostname.toLowerCase());
+      } catch {
+        // ignore malformed entries
+      }
+    }
+
+    if (allowed.size > 0 && !allowed.has(sourceHost)) {
       res.status(403).json({ error: 'CSRF check failed' });
       return;
     }
