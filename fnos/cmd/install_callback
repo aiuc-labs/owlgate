@@ -1,5 +1,108 @@
 #!/bin/bash
+# cmd/install_callback — 安装完成后：准备数据目录、按安装向导创建管理员、导出加密密钥副本。
+# 以 root 运行且必须幂等；不覆盖已有用户，也不改已有加密密钥。
+set -u
 
-### This script is called after the user installs the application.
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [install] $*" >> "${TRIM_PKGVAR}/install.log"; }
+
+DATA="${TRIM_PKGVAR}/data"
+BASE="http://127.0.0.1:19080/app/owlgate"
+KEY_COPY="${TRIM_PKGVAR}/ENCRYPTION-KEY.txt"
+
+mkdir -p "$DATA" "$TRIM_PKGVAR/logs" 2>/dev/null || true
+chown -R "${TRIM_UID:-0}:${TRIM_GID:-0}" "$DATA" 2>/dev/null || true
+log "installed ${TRIM_APPNAME:-owlgate} ${TRIM_APPVER:-?} (dest=${TRIM_APPDEST:-?} var=${TRIM_PKGVAR:-?})"
+
+# 1) 拉起应用（安装回调期间应用中心还没开始它，而建管理员/导出密钥都要靠它的本地 API）。
+#    以包用户身份跑，避免 root 写出 root 属主的数据库；cmd/main 自身幂等，应用中心稍后再 start 也不会重复。
+MAIN="$(dirname "$0")/main"
+[ -f "$MAIN" ] || MAIN="${TRIM_APPDEST}/../cmd/main"
+PKG_USER="${TRIM_USERNAME:-owlgate}"
+if [ -f "$MAIN" ]; then
+  if [ "$(id -u)" = "0" ] && id "$PKG_USER" >/dev/null 2>&1; then
+    su -s /bin/bash "$PKG_USER" -c "TRIM_APPDEST='${TRIM_APPDEST}' TRIM_PKGVAR='${TRIM_PKGVAR}' TRIM_APPNAME='${TRIM_APPNAME:-owlgate}' TRIM_APPVER='${TRIM_APPVER:-?}' bash '${MAIN}' start" \
+      >>"${TRIM_PKGVAR}/install.log" 2>&1 || log "WARN: starting the app as ${PKG_USER} returned non-zero"
+  else
+    TRIM_APPDEST="${TRIM_APPDEST}" TRIM_PKGVAR="${TRIM_PKGVAR}" bash "$MAIN" start \
+      >>"${TRIM_PKGVAR}/install.log" 2>&1 || log "WARN: starting the app returned non-zero"
+  fi
+else
+  log "WARN: cmd/main not found, cannot start the app from the install callback"
+fi
+
+# 2) 等应用自身的本地 API 起来
+api_up=0
+for _ in $(seq 1 120); do
+  if curl -fs --max-time 2 "$BASE/api/v1/auth/status" >/dev/null 2>&1; then
+    api_up=1
+    break
+  fi
+  sleep 1
+done
+if [ "$api_up" = "0" ]; then
+  log "WARN: API not reachable at ${BASE}; admin bootstrap and key export skipped (the UI will offer the setup page)"
+fi
+
+# 3) 向导填了管理员口令且库里还没有任何用户 → 直接建号，用户打开就是登录页
+USERNAME="${wizard_admin_username:-}"
+PASSWORD="${wizard_admin_password:-}"
+DISPLAY="${wizard_admin_display_name:-}"
+[ -n "$USERNAME" ] || USERNAME="admin"
+[ -n "$DISPLAY" ] || DISPLAY="$USERNAME"
+
+if [ "$api_up" = "1" ] && [ -n "$PASSWORD" ]; then
+  status_json="$(curl -fs --max-time 3 "$BASE/api/v1/auth/status" 2>/dev/null || true)"
+  case "$status_json" in
+    *'"needsSetup":true'*)
+      esc() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+      body="{\"username\":\"$(esc "$USERNAME")\",\"password\":\"$(esc "$PASSWORD")\",\"displayName\":\"$(esc "$DISPLAY")\"}"
+      code="$(curl -s -o "${TRIM_PKGVAR}/.setup.json" -w '%{http_code}' --max-time 10 \
+        -H 'Content-Type: application/json' -X POST -d "$body" \
+        "$BASE/api/v1/auth/setup" 2>/dev/null || echo 000)"
+      if [ "$code" = "200" ]; then
+        log "admin '${USERNAME}' created from the install wizard (password set by the user)"
+      else
+        log "WARN: admin setup returned ${code}: $(head -c 200 "${TRIM_PKGVAR}/.setup.json" 2>/dev/null)"
+      fi
+      rm -f "${TRIM_PKGVAR}/.setup.json"
+      ;;
+    *'"needsSetup":false'*)
+      log "users already exist, keeping them"
+      ;;
+    *)
+      log "WARN: unexpected auth status: ${status_json:-<empty>}"
+      ;;
+  esac
+elif [ "$api_up" = "1" ] && [ -z "$PASSWORD" ]; then
+  log "no wizard password, the UI will ask to create the admin account on first visit"
+fi
+
+# 4) 加密密钥副本：首次启动时应用自动生成 data/encryption.key（0600，hex），
+#    这里给用户一份可以直接下载保存的副本。
+if [ "$api_up" = "1" ]; then
+  for _ in $(seq 1 30); do
+    [ -s "$DATA/encryption.key" ] && break
+    sleep 1
+  done
+fi
+
+if [ -s "$DATA/encryption.key" ]; then
+  key="$(tr -d '[:space:]' < "$DATA/encryption.key")"
+  {
+    echo "OwlGate 加密密钥（用于解密已保存的连接凭据）"
+    echo "生成时间：$(date '+%Y-%m-%d %H:%M:%S')"
+    echo "设备内路径：${DATA}/encryption.key"
+    echo
+    echo "OWLGATE_ENCRYPTION_KEY=${key}"
+    echo
+    echo "请把上面这一行复制到密码管理器或离线保存。"
+    echo "密钥丢失后，数据库里已加密的凭据无法恢复（等于要重新录入所有连接凭据）。"
+  } > "$KEY_COPY"
+  chmod 600 "$KEY_COPY" 2>/dev/null || true
+  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$KEY_COPY" 2>/dev/null || true
+  log "encryption key exported to ${KEY_COPY}"
+else
+  log "WARN: encryption.key not found, export skipped (start the app once, then it is regenerated)"
+fi
 
 exit 0

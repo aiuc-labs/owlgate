@@ -1,0 +1,60 @@
+[
+  {
+    "stepTitle": "许可、管理员账号与访问入口",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "【开源许可】OwlGate 以 MIT 许可发布：Copyright (c) 2026 kotoxie（上游 Gatwy）与 OwlGate contributors；完整条款随包附带 LICENSE，第三方组件许可见 THIRD_PARTY.md。本应用是 Gatwy 的二次开发，保留上游版权与许可声明。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_admin_username",
+        "label": "管理员用户名",
+        "initValue": "admin",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写管理员用户名"
+          },
+          {
+            "pattern": "^[A-Za-z0-9_.-]{3,32}$",
+            "message": "3-32 位，仅字母/数字/下划线/点/短横线"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_admin_display_name",
+        "label": "显示名（可留空，默认与用户名相同）",
+        "initValue": "Administrator"
+      },
+      {
+        "type": "password",
+        "field": "wizard_admin_password",
+        "label": "管理员口令（至少 8 位）",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写管理员口令"
+          },
+          {
+            "min": 8,
+            "message": "至少 8 位"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "安装完成后直接用这个账号登录。若安装时应用还没起来建号没成功，首次打开会退回「创建管理员」页面，用同样的信息填一次即可；升级不会覆盖已有用户。"
+      },
+      {
+        "type": "tips",
+        "helpText": "【访问入口与端口】本应用走飞牛统一网关：https://设备IP或域名:5667/app/owlgate ，局域网与 FN Connect 远程都能打开，不需要也不支持单独设置端口（桌面 OwlGate 图标直接指向该路径，旧的 17443 端口已取消）。"
+      },
+      {
+        "type": "tips",
+        "helpText": "【加密密钥】首次启动会生成加密密钥（应用数据目录 data/encryption.key，权限 0600），用于解密你保存的连接凭据。安装完成后会在数据目录同级生成 ENCRYPTION-KEY.txt（同样 0600）：请用「文件管理 → @appdata/owlgate」把它下载下来离线保存。密钥丢失后，已保存的凭据无法恢复。"
+      }
+    ]
+  }
+]

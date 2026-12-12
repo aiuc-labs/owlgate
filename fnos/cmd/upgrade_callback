@@ -1,5 +1,33 @@
 #!/bin/bash
+# cmd/upgrade_callback — 升级后：保留用户与数据，仅在密钥副本缺失时补一份。
+set -u
 
-### This script is called after the user upgrades the application.
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [upgrade] $*" >> "${TRIM_PKGVAR}/upgrade.log"; }
+
+DATA="${TRIM_PKGVAR}/data"
+KEY_COPY="${TRIM_PKGVAR}/ENCRYPTION-KEY.txt"
+
+log "upgrade ${TRIM_OLD_APPVER:-?} -> ${TRIM_APPVER:-?}"
+mkdir -p "$DATA" 2>/dev/null || true
+chown -R "${TRIM_UID:-0}:${TRIM_GID:-0}" "$DATA" 2>/dev/null || true
+
+if [ ! -s "$KEY_COPY" ] && [ -s "$DATA/encryption.key" ]; then
+  key="$(tr -d '[:space:]' < "$DATA/encryption.key")"
+  {
+    echo "OwlGate 加密密钥（用于解密已保存的连接凭据）"
+    echo "生成时间：$(date '+%Y-%m-%d %H:%M:%S')"
+    echo "设备内路径：${DATA}/encryption.key"
+    echo
+    echo "OWLGATE_ENCRYPTION_KEY=${key}"
+    echo
+    echo "请把上面这一行复制到密码管理器或离线保存。"
+    echo "密钥丢失后，数据库里已加密的凭据无法恢复。"
+  } > "$KEY_COPY"
+  chmod 600 "$KEY_COPY" 2>/dev/null || true
+  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$KEY_COPY" 2>/dev/null || true
+  log "encryption key copy re-exported to ${KEY_COPY}"
+else
+  log "users and encryption key left untouched"
+fi
 
 exit 0
