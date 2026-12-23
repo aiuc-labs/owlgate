@@ -29,7 +29,15 @@ chmod +x fnos/cmd/*
 
 mkdir -p "$DIST"
 rm -f fnos/*.fpk
-(cd fnos && fnpack build --directory .)
+# 发布包用开发者证书签名（fnpack 1.3.4+）：
+#   FNPACK_KEY=~/Dev/.pki/developer.key FNPACK_CERT=~/Dev/.pki/developer.crt bash scripts/package-fnos.sh <version> dist-artifacts
+if [ -n "${FNPACK_KEY:-}" ] && [ -n "${FNPACK_CERT:-}" ]; then
+  echo "Signing with ${FNPACK_CERT}"
+  (cd fnos && fnpack build --directory . --key "$FNPACK_KEY" --cert "$FNPACK_CERT")
+else
+  echo "WARNING: FNPACK_KEY/FNPACK_CERT not set - building an UNSIGNED package (local debugging only)"
+  (cd fnos && fnpack build --directory .)
+fi
 
 FPK=$(ls fnos/*.fpk 2>/dev/null | head -n 1)
 [ -n "$FPK" ] || { echo "fnpack produced no .fpk" >&2; exit 1; }

@@ -128,6 +128,20 @@ bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 - 不勾选：只发会话 cookie（关掉浏览器即失效），令牌只存在 sessionStorage；
 - 管理员在安全设置里配置的「最长会话时长」仍是上限，且「记住」不会绕过它。
 
+## 发布签名（fnOS）
+
+- 工具：`fnpack` 1.3.4+（`https://developer.fnnas.com/docs/cli/fnpack/`）；旧版本没有 `fnpack cert`，签名包打不出来。
+- 私钥/证书放在本地隐藏目录 `~/Dev/.pki/`（`developer.key` 600、`developer.crt`、证书与私钥需配对），只在本地留存。
+- 导入与构建：
+  ```bash
+  fnpack cert import -key ~/Dev/.pki/developer.key -crt ~/Dev/.pki/developer.crt
+  fnpack cert status
+  FNPACK_KEY=~/Dev/.pki/developer.key FNPACK_CERT=~/Dev/.pki/developer.crt \
+    bash scripts/package-fnos.sh <version> dist-artifacts
+  ```
+- 签名包里有 `META-INF/signature.json`（RSA-SHA256 + 证书指纹）；`fnpack build --nosign` 只能本地调试，不能上架。
+- 证书有效期一年，过期重新签发后只需 `fnpack cert import -crt <新证书>`。
+
 ## 反向代理（TLS 在代理层终止）
 
 ```yaml

@@ -139,6 +139,20 @@ The login page has a "Remember me for 7 days on this device" switch (on by defau
   stays in sessionStorage;
 - the administrator's "maximum session length" setting remains the upper bound.
 
+## Release signing (fnOS)
+
+- Tool: `fnpack` 1.3.4+ (https://developer.fnnas.com/docs/cli/fnpack/); older builds have no `fnpack cert` and cannot sign.
+- Key/certificate live in the local hidden directory `~/Dev/.pki/` (`developer.key` 600, `developer.crt`; they must pair).
+- Import and build:
+  ```bash
+  fnpack cert import -key ~/Dev/.pki/developer.key -crt ~/Dev/.pki/developer.crt
+  fnpack cert status
+  FNPACK_KEY=~/Dev/.pki/developer.key FNPACK_CERT=~/Dev/.pki/developer.crt \
+    bash scripts/package-fnos.sh <version> dist-artifacts
+  ```
+- A signed package carries `META-INF/signature.json` (RSA-SHA256 + certificate fingerprint); `--nosign` is for local debugging only and cannot be published.
+- The certificate is valid for one year; after renewal just `fnpack cert import -crt <new cert>`.
+
 ## Behind a reverse proxy (TLS terminated elsewhere)
 
 ```yaml
