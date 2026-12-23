@@ -5,7 +5,7 @@ set -u
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [config] $*" >> "${TRIM_PKGVAR}/config.log"; }
 
-APPNAME="${TRIM_APPNAME:-owlgate}"
+APPNAME="${TRIM_APPNAME:-cc.aiuc.owlgate}"
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 PORTS_LIB="${SELF_DIR}/ports.sh"
 [ -f "$PORTS_LIB" ] || PORTS_LIB="$(cd "${TRIM_APPDEST}/../cmd" 2>/dev/null && pwd)/ports.sh"

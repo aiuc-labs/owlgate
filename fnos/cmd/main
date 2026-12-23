@@ -1,17 +1,17 @@
 #!/bin/bash
-# cmd/main — OwlGate behind the fnOS unified gateway (/app/owlgate)
+# cmd/main — OwlGate behind the fnOS unified gateway (/app/cc.aiuc.owlgate)
 #
 # fnOS nginx serves every app on https://<host>:<port>/app/<appname>/ and forwards the request
 # (prefix intact) to ${TRIM_APPDEST}/app.sock. So:
-#   - OwlGate itsself listens on loopback only, in plain HTTP, with BASE_PATH=/app/owlgate;
+#   - OwlGate itsself listens on loopback only, in plain HTTP, with BASE_PATH=/app/cc.aiuc.owlgate;
 #   - a small gateway front end owns app.sock and proxies HTTP + WebSocket to it.
 # The app keeps its own login/RBAC on top; nothing is exposed on a LAN port any more.
 set -u
 
 export PATH=/var/apps/nodejs_v22/target/bin:$PATH
 
-APPNAME="owlgate"
-BASE_PATH="/app/owlgate"
+APPNAME="cc.aiuc.owlgate"
+BASE_PATH="/app/cc.aiuc.owlgate"
 PORT=19080
 LOG_FILE="${TRIM_PKGVAR}/app.log"
 GATEWAY_LOG="${TRIM_PKGVAR}/gateway.log"

@@ -104,13 +104,13 @@ other hosts; running it on the NAS only adds a second, redundant copy.
 The `.fpk` installs to `/var/apps/owlgate` and reuses the platform runtime `nodejs_v22`.
 
 1. 应用中心 → 手动安装 → choose `owlgate-<version>-fnos.fpk`.
-2. First start creates `@appdata/owlgate/data`; logs: `@appdata/owlgate/app.log`.
+2. First start creates `@appdata/cc.aiuc.owlgate/data`; logs: `@appdata/cc.aiuc.owlgate/app.log`.
 3. Two entries are registered:
-   - unified gateway (default): `https://<NAS>:<port>/app/owlgate` — LAN and FN Connect, reuses the NAS session;
-   - optional LAN port: `http://<NAS>:<port>/app/owlgate/`, default `18200`, allowed 1024-65535,
+   - unified gateway (default): `https://<NAS>:<port>/app/cc.aiuc.owlgate` — LAN and FN Connect, reuses the NAS session;
+   - optional LAN port: `http://<NAS>:<port>/app/cc.aiuc.owlgate/`, default `18200`, allowed 1024-65535,
      configurable in the install wizard and in 应用设置 → 访问端口 (blank keeps the value; an occupied
      port is rejected with the owning process). Plain HTTP, no NAS session — OwlGate asks for its own login.
-   The app itself listens on `127.0.0.1:19080` only (plain HTTP, `BASE_PATH=/app/owlgate`);
+   The app itself listens on `127.0.0.1:19080` only (plain HTTP, `BASE_PATH=/app/cc.aiuc.owlgate`);
    `gateway/gateway.js` owns `${TRIM_APPDEST}/app.sock` (gateway) plus the optional
    `0.0.0.0:<port>` listener and proxies HTTP and WebSocket upgrades.
 
@@ -124,9 +124,9 @@ bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 ### Where the key file is / diagnostics
 
 - key material: `@appdata/<app>/encryption.env` (0600), exposed to the service as `OWLGATE_ENCRYPTION_KEY`;
-- downloadable copy: **文件管理 → 应用文件 → owlgate → `OWLGATE-ENCRYPTION-KEY.txt`**, plus `@appdata/owlgate/ENCRYPTION-KEY.txt`;
+- downloadable copy: **文件管理 → 应用文件 → owlgate → `OWLGATE-ENCRYPTION-KEY.txt`**, plus `@appdata/cc.aiuc.owlgate/ENCRYPTION-KEY.txt`;
 - copies are refreshed on every start; if one is deleted the same key is recovered from another copy — only when all are gone does a new key get generated (which makes existing encrypted credentials unreadable);
-- diagnostics: `bash /vol1/@appcenter/owlgate/scripts/fnos-doctor.sh` prints version, key locations, listeners, account lock state and port config; `fnos-reset-admin.sh` resets a password / unlocks.
+- diagnostics: `bash /vol1/@appcenter/cc.aiuc.owlgate/scripts/fnos-doctor.sh` prints version, key locations, listeners, account lock state and port config; `fnos-reset-admin.sh` resets a password / unlocks.
 
 ### Login sessions
 

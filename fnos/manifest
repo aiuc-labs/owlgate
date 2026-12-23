@@ -1,8 +1,8 @@
 # fnOS app manifest — https://developer.fnnas.com
-appname              = owlgate
-version              = 1.3.9
+appname              = cc.aiuc.owlgate
+version              = 1.3.10
 display_name         = OwlGate
-desc                 = OwlGate：在飞牛上自建远程访问入口，支持 RDP / SSH / VNC / Telnet / SMB / SFTP / FTP / MySQL / PostgreSQL 等协议，在浏览器里直接连内网主机，无需安装客户端。界面默认简体中文，可在设置中切换。走飞牛统一网关 /app/owlgate（局域网与 FN Connect 远程都能打开），不再占用独立端口。基于 Gatwy 二次开发，遵循 MIT 许可。
+desc                 = OwlGate：在飞牛上自建远程访问入口，支持 RDP / SSH / VNC / Telnet / SMB / SFTP / FTP / MySQL / PostgreSQL 等协议，在浏览器里直接连内网主机，无需安装客户端。界面默认简体中文，可在设置中切换。走飞牛统一网关 /app/cc.aiuc.owlgate（局域网与 FN Connect 远程都能打开），不再占用独立端口。基于 Gatwy 二次开发，遵循 MIT 许可。
 source               = thirdparty
 platform             = all
 maintainer           = aiuc-labs
@@ -10,10 +10,10 @@ maintainer_url       = https://github.com/aiuc-labs
 distributor          = aiuc-labs
 distributor_url      = https://github.com/aiuc-labs
 desktop_uidir        = ui
-desktop_applaunchname = owlgate.main
+desktop_applaunchname = cc.aiuc.owlgate.main
 os_min_version       = 1.2.1200
 install_dep_apps     = nodejs_v22
 ctl_stop             = true
 checkport            = false
 disable_authorization_path = true
-changelog            = 1.3.9：用平台签发的正确开发者证书重新签名（1.3.8 的签名包证书文件有误，开发者中心提示“证书无效”）；功能与 1.3.8 相同（网页资产=书签，新标签页打开）。1.3.8：网页资产改为「书签」——资产类型标注为网页书签，添加时只填 分组/名称/链接 三个框，点击直接用新标签页打开链接，不再走内置反代（避免上游根绝对路径导致只显示首页）。1.3.7：浏览器标签/添加到主屏图标改为与应用图标一致；本版起用飞牛开发者证书签名发布（fnOS App Center CA 签发，代码签名用途）。1.3.6：重装在残留数据上时，安装向导里的管理员口令会真正生效（同名账号重置口令并解锁，缺失则新建），不再出现“向导设的账号登不进”；密钥副本改为每次启动都刷新到「应用文件 → owlgate」和数据目录，之前写入失败/被清理也能自动补回。1.3.5：登录页新增「7 天内免登录（记住本设备）」开关（默认开）——勾选后令牌与 cookie 有效期 7 天，并在本机 localStorage 保存令牌，浏览器/WebView 不保留 cookie 的环境（如飞牛 App）也能 7 天内免登录；不勾选沿用全局会话策略。1.3.4：新增非网关入口——局域网直连端口（默认 18200，安装向导与「应用设置 → 访问端口」可改，端口越界/被占用会拒绝并写明占用进程）；同一条目走 http://设备IP:端口/app/owlgate/ ，HTTPS 仍请走网关 https://设备:5667/app/owlgate/ 。1.3.3：加密密钥改为以环境变量方式交付（安装/启动时生成或从 data/encryption.key 迁移到 ${TRIM_PKGVAR}/encryption.env，应用不再以“OWLGATE_ENCRYPTION_KEY 未设置”模式运行，界面安全警告消失）；密钥副本同时写入「文件管理 → 应用文件 → owlgate/OWLGATE-ENCRYPTION-KEY.txt」；卸载重装会清空账号锁定（不动口令和用户）；随包附 scripts/fnos-reset-admin.sh 用于解锁/重置口令；开发者与发布人统一为 aiuc-labs。1.3.2：安装向导补齐首次部署所需信息——展示 MIT 许可与上游 Gatwy 声明、创建管理员账号（用户名/显示名/口令）、说明访问入口走飞牛统一网关（不再需要端口）、并在安装后导出加密密钥副本 ENCRYPTION-KEY.txt 供用户离线保存；附 LICENSE 与 THIRD_PARTY.md。1.3.1：访问方式回到飞牛统一网关：应用只在 127.0.0.1 上跑明文 HTTP（BASE_PATH=/app/owlgate），由 app.sock 前端把 https://<设备>/app/owlgate 反代进来，局域网与 FN Connect 远程都能打开，不再依赖 17443 端口；图标换回 1.1.3 版本。1.3.0：升级到 OwlGate 1.3.0。
+changelog            = 1.3.10：包名改为 cc.aiuc.owlgate（开发者中心要求，安装包标识必须与商店应用一致）；功能同 1.3.9。1.3.9：用平台签发的正确开发者证书重新签名（1.3.8 的签名包证书文件有误，开发者中心提示“证书无效”）；功能与 1.3.8 相同（网页资产=书签，新标签页打开）。1.3.8：网页资产改为「书签」——资产类型标注为网页书签，添加时只填 分组/名称/链接 三个框，点击直接用新标签页打开链接，不再走内置反代（避免上游根绝对路径导致只显示首页）。1.3.7：浏览器标签/添加到主屏图标改为与应用图标一致；本版起用飞牛开发者证书签名发布（fnOS App Center CA 签发，代码签名用途）。1.3.6：重装在残留数据上时，安装向导里的管理员口令会真正生效（同名账号重置口令并解锁，缺失则新建），不再出现“向导设的账号登不进”；密钥副本改为每次启动都刷新到「应用文件 → owlgate」和数据目录，之前写入失败/被清理也能自动补回。1.3.5：登录页新增「7 天内免登录（记住本设备）」开关（默认开）——勾选后令牌与 cookie 有效期 7 天，并在本机 localStorage 保存令牌，浏览器/WebView 不保留 cookie 的环境（如飞牛 App）也能 7 天内免登录；不勾选沿用全局会话策略。1.3.4：新增非网关入口——局域网直连端口（默认 18200，安装向导与「应用设置 → 访问端口」可改，端口越界/被占用会拒绝并写明占用进程）；同一条目走 http://设备IP:端口/app/cc.aiuc.owlgate/ ，HTTPS 仍请走网关 https://设备:5667/app/cc.aiuc.owlgate/ 。1.3.3：加密密钥改为以环境变量方式交付（安装/启动时生成或从 data/encryption.key 迁移到 ${TRIM_PKGVAR}/encryption.env，应用不再以“OWLGATE_ENCRYPTION_KEY 未设置”模式运行，界面安全警告消失）；密钥副本同时写入「文件管理 → 应用文件 → owlgate/OWLGATE-ENCRYPTION-KEY.txt」；卸载重装会清空账号锁定（不动口令和用户）；随包附 scripts/fnos-reset-admin.sh 用于解锁/重置口令；开发者与发布人统一为 aiuc-labs。1.3.2：安装向导补齐首次部署所需信息——展示 MIT 许可与上游 Gatwy 声明、创建管理员账号（用户名/显示名/口令）、说明访问入口走飞牛统一网关（不再需要端口）、并在安装后导出加密密钥副本 ENCRYPTION-KEY.txt 供用户离线保存；附 LICENSE 与 THIRD_PARTY.md。1.3.1：访问方式回到飞牛统一网关：应用只在 127.0.0.1 上跑明文 HTTP（BASE_PATH=/app/cc.aiuc.owlgate），由 app.sock 前端把 https://<设备>/app/cc.aiuc.owlgate 反代进来，局域网与 FN Connect 远程都能打开，不再依赖 17443 端口；图标换回 1.1.3 版本。1.3.0：升级到 OwlGate 1.3.0。

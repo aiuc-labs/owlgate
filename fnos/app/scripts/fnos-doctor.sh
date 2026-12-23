@@ -1,17 +1,17 @@
 #!/bin/bash
 # fnos-doctor.sh — 一眼看清 OwlGate 在飞牛上的关键位置和状态（只读，不改任何东西）
 #
-# 用法（NAS 上 root）：bash /vol1/@appcenter/owlgate/scripts/fnos-doctor.sh
+# 用法（NAS 上 root）：bash /vol1/@appcenter/cc.aiuc.owlgate/scripts/fnos-doctor.sh
 set -u
 
-APP="${OWLGATE_APP_DIR:-/vol1/@appcenter/owlgate}"
-VAR="${OWLGATE_VAR_DIR:-/vol1/@appdata/owlgate}"
-HOME_DIR="${OWLGATE_HOME_DIR:-/vol1/@apphome/owlgate}"
+APP="${OWLGATE_APP_DIR:-/vol1/@appcenter/cc.aiuc.owlgate}"
+VAR="${OWLGATE_VAR_DIR:-/vol1/@appdata/cc.aiuc.owlgate}"
+HOME_DIR="${OWLGATE_HOME_DIR:-/vol1/@apphome/cc.aiuc.owlgate}"
 NODE="${OWLGATE_NODE:-/var/apps/nodejs_v22/target/bin/node}"
 
 echo "== 版本 =="
-grep -E '^version' /var/apps/owlgate/manifest 2>/dev/null || echo "(未安装)"
-appcenter-cli status owlgate 2>/dev/null || true
+grep -E '^version' /var/apps/cc.aiuc.owlgate/manifest 2>/dev/null || echo "(未安装)"
+appcenter-cli status cc.aiuc.owlgate 2>/dev/null || true
 
 echo
 echo "== 加密密钥 =="
@@ -32,7 +32,7 @@ fi
 echo
 echo "== 监听 =="
 ss -ltnp 2>/dev/null | grep -E ':19080|:18200' || echo "(没有 19080/18200 监听)"
-ls -l /var/apps/owlgate/target/app.sock 2>/dev/null || echo "(缺 app.sock)"
+ls -l /var/apps/cc.aiuc.owlgate/target/app.sock 2>/dev/null || echo "(缺 app.sock)"
 
 echo
 echo "== 账号 =="

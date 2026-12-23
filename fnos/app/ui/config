@@ -1,22 +1,22 @@
 {
     ".url": {
-        "owlgate.main": {
+        "cc.aiuc.owlgate.main": {
             "title": "OwlGate",
             "icon": "images/icon_{0}.png",
             "type": "iframe",
             "protocol": "",
-            "gatewayPrefix": "/app/owlgate",
+            "gatewayPrefix": "/app/cc.aiuc.owlgate",
             "gatewaySocket": "app.sock",
-            "url": "/app/owlgate",
+            "url": "/app/cc.aiuc.owlgate",
             "allUsers": true
         },
-        "owlgate.lan": {
+        "cc.aiuc.owlgate.lan": {
             "title": "OwlGate（局域网端口）",
             "icon": "images/icon_{0}.png",
             "type": "url",
             "protocol": "http",
             "port": "${wizard_lan_port}",
-            "url": "/app/owlgate/",
+            "url": "/app/cc.aiuc.owlgate/",
             "allUsers": true
         }
     }

@@ -8,8 +8,8 @@
 # 脚本会先停应用（sql.js 运行中会用内存快照覆盖库文件），改库后重新启动。
 set -u
 
-APP="${OWLGATE_APP_DIR:-/vol1/@appcenter/owlgate}"
-VAR="${OWLGATE_VAR_DIR:-/vol1/@appdata/owlgate}"
+APP="${OWLGATE_APP_DIR:-/vol1/@appcenter/cc.aiuc.owlgate}"
+VAR="${OWLGATE_VAR_DIR:-/vol1/@appdata/cc.aiuc.owlgate}"
 NODE="${OWLGATE_NODE:-/var/apps/nodejs_v22/target/bin/node}"
 U="${1:-}"
 P="${2:-}"
@@ -25,7 +25,7 @@ DB="${VAR}/data/owlgate.db"
 [ -x "$NODE" ] || { echo "找不到 node 运行时 ${NODE}" >&2; exit 1; }
 
 echo "停止应用 ..."
-appcenter-cli stop owlgate >/dev/null 2>&1 || true
+appcenter-cli stop cc.aiuc.owlgate >/dev/null 2>&1 || true
 sleep 2
 
 U="$U" P="$P" APP="$APP" DB="$DB" "$NODE" -e '
@@ -60,7 +60,7 @@ if [ $rc -ne 0 ]; then
 fi
 
 echo "启动应用 ..."
-appcenter-cli start owlgate >/dev/null 2>&1 || true
+appcenter-cli start cc.aiuc.owlgate >/dev/null 2>&1 || true
 sleep 3
-appcenter-cli status owlgate 2>/dev/null || true
-echo "完成：用 ${U} 和新口令登录 https://<NAS>:5667/app/owlgate/"
+appcenter-cli status cc.aiuc.owlgate 2>/dev/null || true
+echo "完成：用 ${U} 和新口令登录 https://<NAS>:5667/app/cc.aiuc.owlgate/"

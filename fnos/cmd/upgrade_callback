@@ -5,7 +5,7 @@ set -u
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [upgrade] $*" >> "${TRIM_PKGVAR}/upgrade.log"; }
 
-APPNAME="${TRIM_APPNAME:-owlgate}"
+APPNAME="${TRIM_APPNAME:-cc.aiuc.owlgate}"
 DATA="${TRIM_PKGVAR}/data"
 KEY_ENV="${TRIM_PKGVAR}/encryption.env"
 KEY_COPY="${TRIM_PKGVAR}/ENCRYPTION-KEY.txt"

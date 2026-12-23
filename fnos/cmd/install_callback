@@ -8,9 +8,9 @@ set -u
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [install] $*" >> "${TRIM_PKGVAR}/install.log"; }
 
-APPNAME="${TRIM_APPNAME:-owlgate}"
+APPNAME="${TRIM_APPNAME:-cc.aiuc.owlgate}"
 DATA="${TRIM_PKGVAR}/data"
-BASE="http://127.0.0.1:19080/app/owlgate"
+BASE="http://127.0.0.1:19080/app/cc.aiuc.owlgate"
 KEY_ENV="${TRIM_PKGVAR}/encryption.env"
 KEY_COPY="${TRIM_PKGVAR}/ENCRYPTION-KEY.txt"
 APPHOME="${TRIM_APPHOME:-/var/apps/${APPNAME}/home}"

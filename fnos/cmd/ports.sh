@@ -1,7 +1,7 @@
 #!/bin/bash
 # cmd/ports.sh — 非网关入口（局域网直连端口）的解析、校验与持久化。
 #
-# 这个端口只用于「不经过飞牛统一网关、直接连 NAS 端口」的访问；网关入口（/app/owlgate）
+# 这个端口只用于「不经过飞牛统一网关、直接连 NAS 端口」的访问；网关入口（/app/cc.aiuc.owlgate）
 # 不依赖它。取值优先级：向导 wizard_lan_port > ${TRIM_PKGVAR}/lanport.env > 默认 18200。
 set -u
 

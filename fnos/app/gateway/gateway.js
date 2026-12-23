@@ -9,7 +9,7 @@
  *     https://<host>:<port>/app/<appname>/ and forwards here with the prefix intact;
  *   - an optional plain-HTTP LAN port (OWLGATE_GATEWAY_PORT): the "non-gateway" entry, for
  *     direct access without the NAS session. Requests there are redirected to the prefix the
- *     app is built for (BASE_PATH=/app/owlgate) so its router and asset paths line up.
+ *     app is built for (BASE_PATH=/app/cc.aiuc.owlgate) so its router and asset paths line up.
  *
  * HTTP and WebSocket upgrades are proxied verbatim to the loopback service, keeping the
  * browser's Host so the app's same-origin CSRF check still sees the real origin.
@@ -22,7 +22,7 @@ const net = require('net');
 const SOCKET = process.env.OWLGATE_GATEWAY_SOCKET || '';
 const PORT = Number(process.env.OWLGATE_GATEWAY_PORT || 0);
 const HOST = process.env.OWLGATE_GATEWAY_HOST || '0.0.0.0';
-const PREFIX = (process.env.OWLGATE_GATEWAY_PREFIX || '/app/owlgate').replace(/\/+$/, '');
+const PREFIX = (process.env.OWLGATE_GATEWAY_PREFIX || '/app/cc.aiuc.owlgate').replace(/\/+$/, '');
 const UPSTREAM = process.env.OWLGATE_GATEWAY_UPSTREAM || '127.0.0.1:19080';
 
 if (!SOCKET && !(Number.isInteger(PORT) && PORT > 0)) {
