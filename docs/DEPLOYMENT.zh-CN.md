@@ -128,6 +128,8 @@ bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 - 不勾选：只发会话 cookie（关掉浏览器即失效），令牌只存在 sessionStorage；
 - 管理员在安全设置里配置的「最长会话时长」仍是上限，且「记住」不会绕过它。
 
+> 更新说明约定：更新说明只列用户能感知的要点（一两句/条目），不写内部实现细节；首个版本写「首个版本」+ 功能范围。
+
 ## 发布签名（fnOS）
 
 - 工具：`fnpack` 1.3.4+（`https://developer.fnnas.com/docs/cli/fnpack/`）；旧版本没有 `fnpack cert`，签名包打不出来。

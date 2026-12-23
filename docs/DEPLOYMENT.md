@@ -139,6 +139,8 @@ The login page has a "Remember me for 7 days on this device" switch (on by defau
   stays in sessionStorage;
 - the administrator's "maximum session length" setting remains the upper bound.
 
+> Changelog convention: Keep the manifest changelog to short, user-visible bullet points (one line per release); the first release just states that plus the feature scope.
+
 ## Release signing (fnOS)
 
 - Tool: `fnpack` 1.3.4+ (https://developer.fnnas.com/docs/cli/fnpack/); older builds have no `fnpack cert` and cannot sign.
