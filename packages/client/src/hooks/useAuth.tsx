@@ -38,7 +38,7 @@ interface AuthContextValue {
   token: string | null;
   loading: boolean;
   features: RuntimeFeatures;
-  login: (username: string, password: string) => Promise<LoginResult>;
+  login: (username: string, password: string, rememberDays?: number) => Promise<LoginResult>;
   completeMfaLogin: (mfaToken: string, code: string, trustDevice?: boolean) => Promise<void>;
   logout: () => void;
   setup: (username: string, password: string, displayName: string) => Promise<void>;
@@ -52,11 +52,53 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * 会话令牌的本地副本：「记住该设备」时进 localStorage（7 天有效），否则只进 sessionStorage。
+ * 网关/WebView 环境下浏览器可能不保留 HttpOnly cookie，这份副本用 Authorization: Bearer 兜底。
+ */
+const TOKEN_KEY = 'OwlGate-token';
+const TOKEN_EXP_KEY = 'OwlGate-token-exp';
+const REMEMBER_DAYS_KEY = 'owlgate-remember-days';
+
+function clearStoredToken(): void {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_EXP_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_EXP_KEY);
+}
+
+function readStoredToken(): string | null {
+  const fromLocal = localStorage.getItem(TOKEN_KEY);
+  const fromSession = sessionStorage.getItem(TOKEN_KEY);
+  const token = fromLocal || fromSession;
+  if (!token) return null;
+  const raw = (fromLocal ? localStorage.getItem(TOKEN_EXP_KEY) : sessionStorage.getItem(TOKEN_EXP_KEY)) || '0';
+  const exp = Number(raw);
+  if (exp > 0 && Date.now() > exp) {
+    clearStoredToken();
+    return null;
+  }
+  return token;
+}
+
+function storeToken(token: string, rememberDays: number): void {
+  clearStoredToken();
+  if (rememberDays > 0) {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(TOKEN_EXP_KEY, String(Date.now() + rememberDays * 24 * 60 * 60 * 1000));
+  } else {
+    sessionStorage.setItem(TOKEN_KEY, token);
+  }
+}
+
 async function apiFetch(path: string, options?: RequestInit) {
+  const stored = readStoredToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (stored) headers.Authorization = `Bearer ${stored}`;
   const res = await fetch(`/api/v1${path}`, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { ...headers, ...((options?.headers as Record<string, string> | undefined) ?? {}) },
   });
   const data = await res.json();
   if (!res.ok) throw new Error(t(data?.error || 'Request failed'));
@@ -173,13 +215,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [token]);
 
-  const login = useCallback(async (username: string, password: string): Promise<LoginResult> => {
+  const login = useCallback(async (username: string, password: string, rememberDays = 0): Promise<LoginResult> => {
     const data = await apiFetch('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, rememberDays }),
     }) as { token?: string; user?: User; features?: RuntimeFeatures; mfaRequired?: boolean; mfaToken?: string; mfaMethod?: 'totp' | 'passkey'; proxyIp?: string };
 
     if (data.mfaRequired) {
+      // 记住策略要跨过二次验证，先存在 sessionStorage 里
+      sessionStorage.setItem(REMEMBER_DAYS_KEY, String(rememberDays));
       return { mfaRequired: true, mfaToken: data.mfaToken, mfaMethod: data.mfaMethod };
     }
 
@@ -189,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const u = data.user!;
+    if (data.token) storeToken(data.token, rememberDays);
     setToken('cookie');
     setUser(u);
     setFeatures(parseFeatures(data.features));
@@ -197,9 +242,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completeMfaLogin = useCallback(async (mfaToken: string, code: string, trustDevice?: boolean) => {
+    const rememberDays = Number(sessionStorage.getItem(REMEMBER_DAYS_KEY) || '0');
     const data = await apiFetch('/auth/login/mfa', {
       method: 'POST',
-      body: JSON.stringify({ mfaToken, code, trustDevice: !!trustDevice }),
+      body: JSON.stringify({ mfaToken, code, trustDevice: !!trustDevice, rememberDays }),
     }) as { token: string; user: User; features?: RuntimeFeatures; proxyIp?: string };
 
     if (data.proxyIp) {
@@ -207,6 +253,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProxyIp(data.proxyIp);
     }
 
+    if (data.token) storeToken(data.token, Number.isFinite(rememberDays) ? rememberDays : 0);
+    sessionStorage.removeItem(REMEMBER_DAYS_KEY);
     setToken('cookie');
     setUser(data.user);
     setFeatures(parseFeatures(data.features));
@@ -214,7 +262,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('OwlGate-token');
+    clearStoredToken();
+    sessionStorage.removeItem(REMEMBER_DAYS_KEY);
     localStorage.removeItem('owlgate-sessions');
     sessionStorage.clear();
     setToken(null);

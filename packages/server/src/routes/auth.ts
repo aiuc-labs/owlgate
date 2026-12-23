@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Request, type Response, type CookieOptions } from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { v4 as uuid } from 'uuid';
@@ -196,7 +196,7 @@ router.get('/providers', (_req: Request, res: Response) => {
   res.json({ local: localEnabled, ldap: ldapEnabled, oidc: oidcEnabled, oidcButtonLabel });
 });
 
-function setAuthCookie(res: Response, token: string, maxSessionMinutes?: number): void {
+function setAuthCookie(res: Response, token: string, maxSessionMinutes?: number, sessionOnly = false): void {
   const parseConfiguredTimeoutMs = (): number => {
     const timeout = config.sessionTimeout;
     const match = timeout.match(/^(\d+)(h|m|s|d)?$/);
@@ -210,13 +210,27 @@ function setAuthCookie(res: Response, token: string, maxSessionMinutes?: number)
   const maxAgeMs = maxSessionMinutes
     ? maxSessionMinutes * 60 * 1000
     : parseConfiguredTimeoutMs();
-  res.cookie('owlgate_token', token, {
+  const options: CookieOptions = {
     httpOnly: true,
     secure: config.tlsEnabled,
     sameSite: 'strict',
-    maxAge: maxAgeMs,
     path: cookieScopePath(),
-  });
+  };
+  // 「不记住本设备」= 会话 cookie：浏览器关闭即失效
+  if (!sessionOnly) options.maxAge = maxAgeMs;
+  res.cookie('owlgate_token', token, options);
+}
+
+/**
+ * 「记住该环境」的有效期（分钟）：0 = 不记住（沿用全局会话策略）。
+ * 请求里的 rememberDays 会被限制在 0-30 天，并且不会超过管理员配置的最长会话时长。
+ */
+function resolveSessionMinutes(rememberDaysRaw: unknown): number | undefined {
+  const rememberDays = Math.min(Math.max(parseInt(String(rememberDaysRaw ?? '0'), 10) || 0, 0), 30);
+  const configured = parseInt(getSetting('security.max_session_minutes') ?? '0', 10) || 0;
+  if (rememberDays <= 0) return configured || undefined;
+  const rememberMinutes = rememberDays * 24 * 60;
+  return configured > 0 ? Math.min(configured, rememberMinutes) : rememberMinutes;
 }
 
 // In-memory tracker for non-existent usernames (resets on restart — acceptable for single-container)
@@ -338,6 +352,8 @@ router.post('/login', async (req: Request, res: Response) => {
     res.status(400).json({ error: 'Username and password are required' });
     return;
   }
+  const rememberDays = Math.min(Math.max(parseInt(String(req.body?.rememberDays ?? '0'), 10) || 0, 0), 30);
+  const sessionOnly = req.body?.rememberDays !== undefined && Number(req.body.rememberDays) === 0;
 
   if (getSetting('auth.local_enabled') === 'false') {
     res.status(403).json({ error: 'Local authentication is disabled' });
@@ -440,7 +456,7 @@ router.post('/login', async (req: Request, res: Response) => {
     return;
   }
 
-  const maxSessionMinutes = parseInt(getSetting('security.max_session_minutes') ?? '0', 10);
+  const maxSessionMinutes = resolveSessionMinutes(rememberDays);
   const token = signToken({ userId: user.id, username: user.username, role: user.role }, maxSessionMinutes || undefined);
   createLoginSession(req, user.id, token);
 
@@ -448,10 +464,11 @@ router.post('/login', async (req: Request, res: Response) => {
     userId: user.id,
     eventType: 'auth.login_success',
     target: username,
+    details: rememberDays > 0 ? { rememberDays } : undefined,
     ipAddress: req.ip,
   });
 
-  setAuthCookie(res, token, maxSessionMinutes || undefined);
+  setAuthCookie(res, token, maxSessionMinutes || undefined, sessionOnly);
   const proxyIp = detectProxyIp(req);
   res.json({
     token,
@@ -517,7 +534,9 @@ router.post('/login/mfa', async (req: Request, res: Response) => {
 
   clearMfaAttempts(userId);
 
-  const maxSessionMinutes = parseInt(getSetting('security.max_session_minutes') ?? '0', 10);
+  const rememberDays = Math.min(Math.max(parseInt(String(req.body?.rememberDays ?? '0'), 10) || 0, 0), 30);
+  const sessionOnly = req.body?.rememberDays !== undefined && Number(req.body.rememberDays) === 0;
+  const maxSessionMinutes = resolveSessionMinutes(rememberDays);
   const token = signToken({ userId: user.id, username: user.username, role: user.role }, maxSessionMinutes || undefined);
   createLoginSession(req, user.id, token);
 
@@ -534,7 +553,7 @@ router.post('/login/mfa', async (req: Request, res: Response) => {
     ipAddress: req.ip,
   });
 
-  setAuthCookie(res, token, maxSessionMinutes || undefined);
+  setAuthCookie(res, token, maxSessionMinutes || undefined, sessionOnly);
   const proxyIp = detectProxyIp(req);
   res.json({
     token,

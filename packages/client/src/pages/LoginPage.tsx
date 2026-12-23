@@ -32,6 +32,8 @@ export function LoginPage() {
   const [mfaMethod, setMfaMethod] = useState<'totp' | 'passkey'>('totp');
   const [mfaCode, setMfaCode] = useState('');
   const [trustDevice, setTrustDevice] = useState(false);
+  // 7 天内免登录：勾选后令牌 7 天有效并落 localStorage（每个浏览器/环境各自记住）
+  const [remember, setRemember] = useState(true);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const autoSubmittingRef = useRef(false);
 
@@ -81,7 +83,7 @@ export function LoginPage() {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password }),
+          body: JSON.stringify({ username, password, rememberDays: remember ? 7 : 0 }),
         });
         const data = await res.json() as { token?: string; user?: { id: string; username: string; displayName: string; role: 'admin' | 'user'; theme: string | null }; error?: string; proxyIp?: string };
         if (!res.ok) throw new Error(t(data?.error || 'Login failed'));
@@ -89,7 +91,7 @@ export function LoginPage() {
         // Reload to pick up cookie-based auth
         window.location.reload();
       } else {
-        const result = await login(username, password);
+        const result = await login(username, password, remember ? 7 : 0);
         if (result.mfaRequired && result.mfaToken) {
           setMfaToken(result.mfaToken);
           setMfaMethod(result.mfaMethod || 'totp');
@@ -436,6 +438,15 @@ export function LoginPage() {
                 className="w-full px-3 py-2 bg-surface border border-border rounded text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
               />
             </div>
+            <label className="flex items-center gap-2 text-sm text-text-secondary select-none">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="accent-accent"
+              />
+              {t('Remember me for 7 days on this device')}
+            </label>
             <button
               type="submit"
               disabled={submitting}

@@ -9,6 +9,7 @@
 export const zhCN: Record<string, string> = {
   // ---- 通用 ----
   Save: '保存',
+  'Remember me for 7 days on this device': '7 天内免登录（记住本设备）',
   'Saving...': '保存中…',
   'Saving…': '保存中…',
   'Saved.': '已保存。',

@@ -113,6 +113,14 @@ npm ci && npm run build
 bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 ```
 
+### 登录与会话
+
+登录页有「7 天内免登录（记住本设备）」开关（默认开）：
+
+- 勾选：令牌与 cookie 有效期 7 天，并把令牌存到当前浏览器的 localStorage —— 飞牛 App / WebView 这类不保留 cookie 的环境也能 7 天内免登录；
+- 不勾选：只发会话 cookie（关掉浏览器即失效），令牌只存在 sessionStorage；
+- 管理员在安全设置里配置的「最长会话时长」仍是上限，且「记住」不会绕过它。
+
 ## 反向代理（TLS 在代理层终止）
 
 ```yaml

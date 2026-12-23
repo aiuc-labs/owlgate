@@ -121,6 +121,17 @@ npm ci && npm run build
 bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 ```
 
+### Login sessions
+
+The login page has a "Remember me for 7 days on this device" switch (on by default):
+
+- checked: the token and cookie live for 7 days, and the token is also stored in this
+  browser's localStorage, so environments that drop cookies (the fnOS app / WebViews) still
+  stay signed in for 7 days;
+- unchecked: only a session cookie is issued (gone when the browser closes) and the token
+  stays in sessionStorage;
+- the administrator's "maximum session length" setting remains the upper bound.
+
 ## Behind a reverse proxy (TLS terminated elsewhere)
 
 ```yaml
