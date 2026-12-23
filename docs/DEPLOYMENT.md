@@ -121,6 +121,13 @@ npm ci && npm run build
 bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 ```
 
+### Where the key file is / diagnostics
+
+- key material: `@appdata/<app>/encryption.env` (0600), exposed to the service as `OWLGATE_ENCRYPTION_KEY`;
+- downloadable copy: **文件管理 → 应用文件 → owlgate → `OWLGATE-ENCRYPTION-KEY.txt`**, plus `@appdata/owlgate/ENCRYPTION-KEY.txt`;
+- copies are refreshed on every start; if one is deleted the same key is recovered from another copy — only when all are gone does a new key get generated (which makes existing encrypted credentials unreadable);
+- diagnostics: `bash /vol1/@appcenter/owlgate/scripts/fnos-doctor.sh` prints version, key locations, listeners, account lock state and port config; `fnos-reset-admin.sh` resets a password / unlocks.
+
 ### Login sessions
 
 The login page has a "Remember me for 7 days on this device" switch (on by default):

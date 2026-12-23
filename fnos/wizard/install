@@ -61,7 +61,7 @@
       },
       {
         "type": "tips",
-        "helpText": "安装完成后直接用这个账号登录。若安装时应用还没起来建号没成功，首次打开会退回「创建管理员」页面，用同样的信息填一次即可；升级不会覆盖已有用户。"
+        "helpText": "安装完成后直接用这个账号登录。若这台机器之前装过（数据还在），安装时会把这个口令**应用**到同名账号上：重置为该口令并解除锁定；用户名不存在就新建一个管理员；数据里完全没有用户时则由应用首次启动时创建。"
       },
       {
         "type": "tips",
@@ -73,7 +73,7 @@
       },
       {
         "type": "tips",
-        "helpText": "【加密密钥】安装/启动时会生成（或从旧的 data/encryption.key 迁移）一个 32 字节密钥，写入应用数据目录的 encryption.env（0600）并以 OWLGATE_ENCRYPTION_KEY 环境变量交给应用，因此不会再出现「OWLGATE_ENCRYPTION_KEY is not set」的安全警告。同时会生成一份可直接下载的副本：文件管理 → 应用文件 → owlgate → OWLGATE-ENCRYPTION-KEY.txt，请下载并离线保存；密钥丢失后已保存的连接凭据无法恢复。"
+        "helpText": "【加密密钥】安装/启动时会生成（或从旧的 data/encryption.key 迁移）一个 32 字节密钥，写入应用数据目录的 encryption.env（0600）并以 OWLGATE_ENCRYPTION_KEY 环境变量交给应用，因此不会出现「OWLGATE_ENCRYPTION_KEY is not set」的安全警告。每次启动都会刷新一份可下载副本：「文件管理 → 应用文件 → owlgate → OWLGATE-ENCRYPTION-KEY.txt」（数据目录也有 ENCRYPTION-KEY.txt），请下载并离线保存；密钥丢失后已保存的连接凭据无法恢复。"
       },
       {
         "type": "tips",

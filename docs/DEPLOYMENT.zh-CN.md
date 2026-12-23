@@ -113,6 +113,13 @@ npm ci && npm run build
 bash scripts/package-fnos.sh 1.3.1 dist-artifacts
 ```
 
+### 密钥文件在哪、出问题怎么查
+
+- 密钥本体：`@appdata/<app>/encryption.env`（0600，应用里看到的是环境变量 `OWLGATE_ENCRYPTION_KEY`）；
+- 可直接下载的副本：**文件管理 → 应用文件 → owlgate → `OWLGATE-ENCRYPTION-KEY.txt`**，数据目录 `@appdata/owlgate/ENCRYPTION-KEY.txt` 也有一份；
+- 每次启动都会刷新副本；`encryption.env` 或副本被删掉时，会从另一份副本把**同一把密钥**找回来，只有三份都不在了才会生成新密钥（等于旧凭据无法解密）；
+- 排障：`bash /vol1/@appcenter/owlgate/scripts/fnos-doctor.sh` 会打印版本、密钥三处位置、监听、账号锁定状态和端口配置；重置口令/解锁用同目录的 `fnos-reset-admin.sh`。
+
 ### 登录与会话
 
 登录页有「7 天内免登录（记住本设备）」开关（默认开）：

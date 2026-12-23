@@ -19,6 +19,13 @@ MAIN="${SELF_DIR}/main"
 [ -f "$MAIN" ] || MAIN="$(cd "${TRIM_APPDEST}/../cmd" 2>/dev/null && pwd)/main"
 PKG_USER="${TRIM_USERNAME:-${APPNAME}}"
 
+# 向导里的管理员账号（重装/已有数据时同样生效：同名账号=重置口令并解锁）
+USERNAME="${wizard_admin_username:-}"
+PASSWORD="${wizard_admin_password:-}"
+DISPLAY="${wizard_admin_display_name:-}"
+[ -n "$USERNAME" ] || USERNAME="admin"
+[ -n "$DISPLAY" ] || DISPLAY="$USERNAME"
+
 mkdir -p "$DATA" "$TRIM_PKGVAR/logs" 2>/dev/null || true
 chown -R "${TRIM_UID:-0}:${TRIM_GID:-0}" "$DATA" 2>/dev/null || true
 log "installed ${APPNAME} ${TRIM_APPVER:-?} (dest=${TRIM_APPDEST:-?} var=${TRIM_PKGVAR:-?})"
@@ -36,39 +43,66 @@ as_pkg() {
 # 1) 先停：DB 由 sql.js 全量落盘，运行中改库会被内存快照覆盖
 [ -f "$MAIN" ] && as_pkg stop >>"${TRIM_PKGVAR}/install.log" 2>&1
 
-# 2) 清账号锁定（只清计数/锁定时间，不动口令、不动用户）
-clear_locks() {
+# 2) 已存在的数据（重装/残留）→ 把向导里的账号口令落地：
+#    · 同名账号 → 重置口令、刷新显示名、解除锁定（用户装的时候填的就是这个口令）
+#    · 用户名不存在 → 新建一个管理员
+#    · 还没有任何用户 → 留给启动后的 API setup 创建
+prepare_db() {
   local db="${DATA}/owlgate.db" node_bin js
-  [ -s "$db" ] || { log "no database yet, nothing to unlock"; return 0; }
+  [ -s "$db" ] || { log "no database yet, wizard account will be created after start"; return 0; }
   node_bin="$(command -v node 2>/dev/null || true)"
   [ -n "$node_bin" ] || node_bin=/var/apps/nodejs_v22/target/bin/node
-  js="${TRIM_PKGVAR}/.clear-locks-$$.cjs"
+  js="${TRIM_PKGVAR}/.prepare-db-$$.cjs"
   cat > "$js" <<'JS'
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const APP = process.env.APP;
 const DB = process.env.DB;
+const U = process.env.U || '';
+const P = process.env.P || '';
+const D = process.env.D || '';
 (async () => {
   const initSqlJs = require(path.join(APP, 'server/node_modules/sql.js'));
+  const bcrypt = require(path.join(APP, 'server/node_modules/bcryptjs'));
   const SQL = await initSqlJs({ locateFile: (f) => path.join(APP, 'server/node_modules/sql.js/dist/', f) });
   const db = new SQL.Database(fs.readFileSync(DB));
   db.run('UPDATE users SET failed_login_count = 0, locked_until = NULL');
+  const countRow = db.exec('SELECT COUNT(*) FROM users');
+  const count = countRow[0] ? countRow[0].values[0][0] : 0;
+  if (count > 0 && P) {
+    const hash = await bcrypt.hash(P, 12);
+    const existing = db.exec('SELECT id FROM users WHERE username = ?', [U]);
+    if (existing.length && existing[0].values.length) {
+      db.run(
+        'UPDATE users SET password_hash = ?, display_name = COALESCE(NULLIF(?, \'\'), display_name), failed_login_count = 0, locked_until = NULL, updated_at = datetime(\'now\') WHERE username = ?',
+        [hash, D, U],
+      );
+      console.log('wizard account: password reset for existing user', U);
+    } else {
+      db.run(
+        "INSERT INTO users (id, username, password_hash, display_name, role, auth_provider) VALUES (?, ?, ?, ?, 'admin', 'local')",
+        [crypto.randomUUID(), U, hash, D || U],
+      );
+      console.log('wizard account: created admin', U);
+    }
+  } else {
+    console.log('wizard account: skipped (users=' + count + ', password=' + (P ? 'set' : 'empty') + ')');
+  }
   fs.writeFileSync(DB, Buffer.from(db.export()));
-  const rows = db.exec('SELECT username, failed_login_count, locked_until FROM users');
-  console.log('users after unlock:', JSON.stringify(rows[0] ? rows[0].values : []));
 })();
 JS
   chmod 600 "$js" 2>/dev/null || true
+  local out
   if [ "$(id -u)" = "0" ] && id "$PKG_USER" >/dev/null 2>&1; then
-    su -s /bin/bash "$PKG_USER" -c "APP='${TRIM_APPDEST}' DB='${db}' '${node_bin}' '${js}'" >>"${TRIM_PKGVAR}/install.log" 2>&1 \
-      && log "account locks cleared" || log "WARN: clearing account locks failed"
+    out="$(su -s /bin/bash "$PKG_USER" -c "APP='${TRIM_APPDEST}' DB='${db}' U='${USERNAME}' P='${PASSWORD}' D='${DISPLAY}' '${node_bin}' '${js}'" 2>&1)"
   else
-    APP="$TRIM_APPDEST" DB="$db" "$node_bin" "$js" >>"${TRIM_PKGVAR}/install.log" 2>&1 \
-      && log "account locks cleared" || log "WARN: clearing account locks failed"
+    out="$(APP="$TRIM_APPDEST" DB="$db" U="$USERNAME" P="$PASSWORD" D="$DISPLAY" "$node_bin" "$js" 2>&1)"
   fi
   rm -f "$js"
+  log "prepare_db: ${out:-no output}"
 }
-clear_locks
+prepare_db
 
 # 2.5) 非网关入口端口：向导值 → lanport.env → 平台记录 → 默认；冲突时安装失败并说明
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -109,12 +143,6 @@ done
 [ "$api_up" = "1" ] || log "WARN: API not reachable at ${BASE}; admin bootstrap skipped"
 
 # 5) 向导填了口令且库里还没有任何用户 → 直接建号
-USERNAME="${wizard_admin_username:-}"
-PASSWORD="${wizard_admin_password:-}"
-DISPLAY="${wizard_admin_display_name:-}"
-[ -n "$USERNAME" ] || USERNAME="admin"
-[ -n "$DISPLAY" ] || DISPLAY="$USERNAME"
-
 if [ "$api_up" = "1" ] && [ -n "$PASSWORD" ]; then
   status_json="$(curl -fs --max-time 3 "$BASE/api/v1/auth/status" 2>/dev/null || true)"
   case "$status_json" in
