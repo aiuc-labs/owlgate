@@ -1,36 +1,82 @@
 #!/bin/bash
-# cmd/install_callback — 安装完成后：准备数据目录、按安装向导创建管理员、导出加密密钥副本。
-# 以 root 运行且必须幂等；不覆盖已有用户，也不改已有加密密钥。
+# cmd/install_callback — 安装完成后（以 root 运行、必须幂等）：
+#   1) 停掉可能还在跑的旧进程，清掉上一轮遗留的账号锁定（卸载重装不再带着锁定）
+#   2) 以包用户身份启动应用：cmd/main 会生成 encryption.env 并把密钥以环境变量传给应用
+#   3) 按安装向导创建管理员（库里还没有用户时）
+#   4) 把加密密钥副本写到「应用文件」（@apphome/owlgate）与数据目录，供用户离线保存
 set -u
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [install] $*" >> "${TRIM_PKGVAR}/install.log"; }
 
+APPNAME="${TRIM_APPNAME:-owlgate}"
 DATA="${TRIM_PKGVAR}/data"
 BASE="http://127.0.0.1:19080/app/owlgate"
+KEY_ENV="${TRIM_PKGVAR}/encryption.env"
 KEY_COPY="${TRIM_PKGVAR}/ENCRYPTION-KEY.txt"
+APPHOME="${TRIM_APPHOME:-/var/apps/${APPNAME}/home}"
+MAIN="$(dirname "$0")/main"
+[ -f "$MAIN" ] || MAIN="${TRIM_APPDEST}/../cmd/main"
+PKG_USER="${TRIM_USERNAME:-${APPNAME}}"
 
 mkdir -p "$DATA" "$TRIM_PKGVAR/logs" 2>/dev/null || true
 chown -R "${TRIM_UID:-0}:${TRIM_GID:-0}" "$DATA" 2>/dev/null || true
-log "installed ${TRIM_APPNAME:-owlgate} ${TRIM_APPVER:-?} (dest=${TRIM_APPDEST:-?} var=${TRIM_PKGVAR:-?})"
+log "installed ${APPNAME} ${TRIM_APPVER:-?} (dest=${TRIM_APPDEST:-?} var=${TRIM_PKGVAR:-?})"
 
-# 1) 拉起应用（安装回调期间应用中心还没开始它，而建管理员/导出密钥都要靠它的本地 API）。
-#    以包用户身份跑，避免 root 写出 root 属主的数据库；cmd/main 自身幂等，应用中心稍后再 start 也不会重复。
-MAIN="$(dirname "$0")/main"
-[ -f "$MAIN" ] || MAIN="${TRIM_APPDEST}/../cmd/main"
-PKG_USER="${TRIM_USERNAME:-owlgate}"
-if [ -f "$MAIN" ]; then
+# 以包用户跑 cmd/main（避免 root 写出 root 属主的 SQLite/密钥文件）；拿不到就退回当前身份
+as_pkg() {
   if [ "$(id -u)" = "0" ] && id "$PKG_USER" >/dev/null 2>&1; then
-    su -s /bin/bash "$PKG_USER" -c "TRIM_APPDEST='${TRIM_APPDEST}' TRIM_PKGVAR='${TRIM_PKGVAR}' TRIM_APPNAME='${TRIM_APPNAME:-owlgate}' TRIM_APPVER='${TRIM_APPVER:-?}' bash '${MAIN}' start" \
-      >>"${TRIM_PKGVAR}/install.log" 2>&1 || log "WARN: starting the app as ${PKG_USER} returned non-zero"
+    su -s /bin/bash "$PKG_USER" -c "TRIM_APPDEST='${TRIM_APPDEST}' TRIM_PKGVAR='${TRIM_PKGVAR}' TRIM_APPNAME='${APPNAME}' TRIM_APPVER='${TRIM_APPVER:-?}' bash '$MAIN' $1"
   else
-    TRIM_APPDEST="${TRIM_APPDEST}" TRIM_PKGVAR="${TRIM_PKGVAR}" bash "$MAIN" start \
-      >>"${TRIM_PKGVAR}/install.log" 2>&1 || log "WARN: starting the app returned non-zero"
+    TRIM_APPDEST="$TRIM_APPDEST" TRIM_PKGVAR="$TRIM_PKGVAR" TRIM_APPNAME="$APPNAME" \
+      TRIM_APPVER="${TRIM_APPVER:-?}" bash "$MAIN" $1
   fi
+}
+
+# 1) 先停：DB 由 sql.js 全量落盘，运行中改库会被内存快照覆盖
+[ -f "$MAIN" ] && as_pkg stop >>"${TRIM_PKGVAR}/install.log" 2>&1
+
+# 2) 清账号锁定（只清计数/锁定时间，不动口令、不动用户）
+clear_locks() {
+  local db="${DATA}/owlgate.db" node_bin js
+  [ -s "$db" ] || { log "no database yet, nothing to unlock"; return 0; }
+  node_bin="$(command -v node 2>/dev/null || true)"
+  [ -n "$node_bin" ] || node_bin=/var/apps/nodejs_v22/target/bin/node
+  js="${TRIM_PKGVAR}/.clear-locks-$$.cjs"
+  cat > "$js" <<'JS'
+const fs = require('fs');
+const path = require('path');
+const APP = process.env.APP;
+const DB = process.env.DB;
+(async () => {
+  const initSqlJs = require(path.join(APP, 'server/node_modules/sql.js'));
+  const SQL = await initSqlJs({ locateFile: (f) => path.join(APP, 'server/node_modules/sql.js/dist/', f) });
+  const db = new SQL.Database(fs.readFileSync(DB));
+  db.run('UPDATE users SET failed_login_count = 0, locked_until = NULL');
+  fs.writeFileSync(DB, Buffer.from(db.export()));
+  const rows = db.exec('SELECT username, failed_login_count, locked_until FROM users');
+  console.log('users after unlock:', JSON.stringify(rows[0] ? rows[0].values : []));
+})();
+JS
+  chmod 600 "$js" 2>/dev/null || true
+  if [ "$(id -u)" = "0" ] && id "$PKG_USER" >/dev/null 2>&1; then
+    su -s /bin/bash "$PKG_USER" -c "APP='${TRIM_APPDEST}' DB='${db}' '${node_bin}' '${js}'" >>"${TRIM_PKGVAR}/install.log" 2>&1 \
+      && log "account locks cleared" || log "WARN: clearing account locks failed"
+  else
+    APP="$TRIM_APPDEST" DB="$db" "$node_bin" "$js" >>"${TRIM_PKGVAR}/install.log" 2>&1 \
+      && log "account locks cleared" || log "WARN: clearing account locks failed"
+  fi
+  rm -f "$js"
+}
+clear_locks
+
+# 3) 启动应用（生成 encryption.env / 密钥、起 node 与 app.sock 网关）
+if [ -f "$MAIN" ]; then
+  as_pkg start >>"${TRIM_PKGVAR}/install.log" 2>&1 || log "WARN: starting the app returned non-zero"
 else
   log "WARN: cmd/main not found, cannot start the app from the install callback"
 fi
 
-# 2) 等应用自身的本地 API 起来
+# 4) 等本地 API
 api_up=0
 for _ in $(seq 1 120); do
   if curl -fs --max-time 2 "$BASE/api/v1/auth/status" >/dev/null 2>&1; then
@@ -39,11 +85,9 @@ for _ in $(seq 1 120); do
   fi
   sleep 1
 done
-if [ "$api_up" = "0" ]; then
-  log "WARN: API not reachable at ${BASE}; admin bootstrap and key export skipped (the UI will offer the setup page)"
-fi
+[ "$api_up" = "1" ] || log "WARN: API not reachable at ${BASE}; admin bootstrap skipped"
 
-# 3) 向导填了管理员口令且库里还没有任何用户 → 直接建号，用户打开就是登录页
+# 5) 向导填了口令且库里还没有任何用户 → 直接建号
 USERNAME="${wizard_admin_username:-}"
 PASSWORD="${wizard_admin_password:-}"
 DISPLAY="${wizard_admin_display_name:-}"
@@ -60,7 +104,7 @@ if [ "$api_up" = "1" ] && [ -n "$PASSWORD" ]; then
         -H 'Content-Type: application/json' -X POST -d "$body" \
         "$BASE/api/v1/auth/setup" 2>/dev/null || echo 000)"
       if [ "$code" = "200" ]; then
-        log "admin '${USERNAME}' created from the install wizard (password set by the user)"
+        log "admin '${USERNAME}' created from the install wizard"
       else
         log "WARN: admin setup returned ${code}: $(head -c 200 "${TRIM_PKGVAR}/.setup.json" 2>/dev/null)"
       fi
@@ -69,40 +113,48 @@ if [ "$api_up" = "1" ] && [ -n "$PASSWORD" ]; then
     *'"needsSetup":false'*)
       log "users already exist, keeping them"
       ;;
-    *)
-      log "WARN: unexpected auth status: ${status_json:-<empty>}"
-      ;;
   esac
-elif [ "$api_up" = "1" ] && [ -z "$PASSWORD" ]; then
-  log "no wizard password, the UI will ask to create the admin account on first visit"
 fi
 
-# 4) 加密密钥副本：首次启动时应用自动生成 data/encryption.key（0600，hex），
-#    这里给用户一份可以直接下载保存的副本。
-if [ "$api_up" = "1" ]; then
-  for _ in $(seq 1 30); do
-    [ -s "$DATA/encryption.key" ] && break
-    sleep 1
-  done
+# 6) 加密密钥副本：cmd/main 已把 OWLGATE_ENCRYPTION_KEY 落到 encryption.env，
+#    这里写一份用户能直接下载的文本（应用文件 + 数据目录各一份）
+key=""
+if [ -s "$KEY_ENV" ]; then
+  # shellcheck disable=SC1090
+  . "$KEY_ENV" 2>/dev/null || true
+  key="${OWLGATE_ENCRYPTION_KEY:-}"
 fi
+[ -n "$key" ] || { [ -s "${DATA}/encryption.key" ] && key="$(tr -d '[:space:]' < "${DATA}/encryption.key")"; }
 
-if [ -s "$DATA/encryption.key" ]; then
-  key="$(tr -d '[:space:]' < "$DATA/encryption.key")"
+write_key_copy() {
+  local target="$1" tmp
+  [ -n "$key" ] || return 1
+  [ -n "$target" ] || return 1
+  tmp="${target}.tmp.$$"
   {
     echo "OwlGate 加密密钥（用于解密已保存的连接凭据）"
-    echo "生成时间：$(date '+%Y-%m-%d %H:%M:%S')"
-    echo "设备内路径：${DATA}/encryption.key"
+    echo "生成/迁移时间：$(date '+%Y-%m-%d %H:%M:%S')"
+    echo "应用内路径：${KEY_ENV}"
     echo
     echo "OWLGATE_ENCRYPTION_KEY=${key}"
     echo
-    echo "请把上面这一行复制到密码管理器或离线保存。"
+    echo "请把上面这一行复制到密码管理器或离线保存；也可以直接在「文件管理 → 应用文件 → ${APPNAME}」下载本文件。"
     echo "密钥丢失后，数据库里已加密的凭据无法恢复（等于要重新录入所有连接凭据）。"
-  } > "$KEY_COPY"
-  chmod 600 "$KEY_COPY" 2>/dev/null || true
-  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$KEY_COPY" 2>/dev/null || true
-  log "encryption key exported to ${KEY_COPY}"
+  } > "$tmp" || return 1
+  mv -f "$tmp" "$target" || return 1
+  chmod 600 "$target" 2>/dev/null || true
+  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$target" 2>/dev/null || true
+  return 0
+}
+
+if [ -n "$key" ]; then
+  mkdir -p "$APPHOME" 2>/dev/null || true
+  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$APPHOME" 2>/dev/null || true
+  write_key_copy "${APPHOME}/OWLGATE-ENCRYPTION-KEY.txt" && log "key copy written to ${APPHOME}/OWLGATE-ENCRYPTION-KEY.txt" \
+    || log "WARN: writing key copy to ${APPHOME} failed"
+  write_key_copy "$KEY_COPY" && log "key copy written to ${KEY_COPY}" || log "WARN: writing ${KEY_COPY} failed"
 else
-  log "WARN: encryption.key not found, export skipped (start the app once, then it is regenerated)"
+  log "WARN: no encryption key found, key copy skipped"
 fi
 
 exit 0

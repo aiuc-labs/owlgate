@@ -1,33 +1,63 @@
 #!/bin/bash
-# cmd/upgrade_callback — 升级后：保留用户与数据，仅在密钥副本缺失时补一份。
+# cmd/upgrade_callback — 升级后：保留用户与数据；确保加密密钥已落到 encryption.env
+# 并刷新用户可见的密钥副本（不动口令、不解除锁定）。
 set -u
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [upgrade] $*" >> "${TRIM_PKGVAR}/upgrade.log"; }
 
+APPNAME="${TRIM_APPNAME:-owlgate}"
 DATA="${TRIM_PKGVAR}/data"
+KEY_ENV="${TRIM_PKGVAR}/encryption.env"
 KEY_COPY="${TRIM_PKGVAR}/ENCRYPTION-KEY.txt"
+APPHOME="${TRIM_APPHOME:-/var/apps/${APPNAME}/home}"
 
 log "upgrade ${TRIM_OLD_APPVER:-?} -> ${TRIM_APPVER:-?}"
 mkdir -p "$DATA" 2>/dev/null || true
 chown -R "${TRIM_UID:-0}:${TRIM_GID:-0}" "$DATA" 2>/dev/null || true
 
-if [ ! -s "$KEY_COPY" ] && [ -s "$DATA/encryption.key" ]; then
-  key="$(tr -d '[:space:]' < "$DATA/encryption.key")"
+key=""
+if [ -s "$KEY_ENV" ]; then
+  # shellcheck disable=SC1090
+  . "$KEY_ENV" 2>/dev/null || true
+  key="${OWLGATE_ENCRYPTION_KEY:-}"
+fi
+if [ -z "$key" ] && [ -s "${DATA}/encryption.key" ]; then
+  key="$(tr -d '[:space:]' < "${DATA}/encryption.key")"
+  if [ -n "$key" ]; then
+    printf 'OWLGATE_ENCRYPTION_KEY=%s\n' "$key" > "$KEY_ENV"
+    chmod 600 "$KEY_ENV" 2>/dev/null || true
+    chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$KEY_ENV" 2>/dev/null || true
+    log "migrated data/encryption.key into ${KEY_ENV}"
+  fi
+fi
+
+write_key_copy() {
+  local target="$1" tmp
+  [ -n "$key" ] || return 1
+  tmp="${target}.tmp.$$"
   {
     echo "OwlGate 加密密钥（用于解密已保存的连接凭据）"
-    echo "生成时间：$(date '+%Y-%m-%d %H:%M:%S')"
-    echo "设备内路径：${DATA}/encryption.key"
+    echo "导出时间：$(date '+%Y-%m-%d %H:%M:%S')"
+    echo "应用内路径：${KEY_ENV}"
     echo
     echo "OWLGATE_ENCRYPTION_KEY=${key}"
     echo
-    echo "请把上面这一行复制到密码管理器或离线保存。"
+    echo "请把上面这一行复制到密码管理器或离线保存；也可以直接在「文件管理 → 应用文件 → ${APPNAME}」下载本文件。"
     echo "密钥丢失后，数据库里已加密的凭据无法恢复。"
-  } > "$KEY_COPY"
-  chmod 600 "$KEY_COPY" 2>/dev/null || true
-  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$KEY_COPY" 2>/dev/null || true
-  log "encryption key copy re-exported to ${KEY_COPY}"
+  } > "$tmp" || return 1
+  mv -f "$tmp" "$target" || return 1
+  chmod 600 "$target" 2>/dev/null || true
+  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$target" 2>/dev/null || true
+  return 0
+}
+
+if [ -n "$key" ]; then
+  mkdir -p "$APPHOME" 2>/dev/null || true
+  chown "${TRIM_UID:-0}:${TRIM_GID:-0}" "$APPHOME" 2>/dev/null || true
+  write_key_copy "${APPHOME}/OWLGATE-ENCRYPTION-KEY.txt" && log "key copy refreshed at ${APPHOME}" || log "WARN: refreshing key copy in ${APPHOME} failed"
+  write_key_copy "$KEY_COPY" && log "key copy refreshed at ${KEY_COPY}" || log "WARN: refreshing ${KEY_COPY} failed"
 else
-  log "users and encryption key left untouched"
+  log "no encryption key yet (app will generate it on first start)"
 fi
 
 exit 0

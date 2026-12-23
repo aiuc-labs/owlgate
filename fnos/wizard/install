@@ -53,7 +53,11 @@
       },
       {
         "type": "tips",
-        "helpText": "【加密密钥】首次启动会生成加密密钥（应用数据目录 data/encryption.key，权限 0600），用于解密你保存的连接凭据。安装完成后会在数据目录同级生成 ENCRYPTION-KEY.txt（同样 0600）：请用「文件管理 → @appdata/owlgate」把它下载下来离线保存。密钥丢失后，已保存的凭据无法恢复。"
+        "helpText": "【加密密钥】安装/启动时会生成（或从旧的 data/encryption.key 迁移）一个 32 字节密钥，写入应用数据目录的 encryption.env（0600）并以 OWLGATE_ENCRYPTION_KEY 环境变量交给应用，因此不会再出现「OWLGATE_ENCRYPTION_KEY is not set」的安全警告。同时会生成一份可直接下载的副本：文件管理 → 应用文件 → owlgate → OWLGATE-ENCRYPTION-KEY.txt，请下载并离线保存；密钥丢失后已保存的连接凭据无法恢复。"
+      },
+      {
+        "type": "tips",
+        "helpText": "【忘记口令或被锁】连续 5 次输错会锁定 30 分钟；卸载重装会清除锁定但保留用户与数据。也可以直接在 NAS 上用包内脚本重置：bash /vol1/@appcenter/owlgate/scripts/fnos-reset-admin.sh <用户名> <新口令>"
       }
     ]
   }

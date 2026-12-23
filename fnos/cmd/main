@@ -21,6 +21,7 @@ SERVER_DIR="${TRIM_APPDEST}/server"
 GATEWAY_JS="${TRIM_APPDEST}/gateway/gateway.js"
 DATA_DIR="${TRIM_PKGVAR}/data"
 SOCKET_FILE="${TRIM_APPDEST}/app.sock"
+KEY_ENV="${TRIM_PKGVAR}/encryption.env"
 
 log_msg() { echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"; }
 
@@ -46,6 +47,40 @@ stop_pid() {
   rm -f "$file"
 }
 
+# 加密密钥：外部注入的 OWLGATE_ENCRYPTION_KEY 优先；否则用 ${TRIM_PKGVAR}/encryption.env（0600）。
+# 首次启动时若已有 data/encryption.key 就迁移它（保证旧凭据仍能解密），没有则随机生成 32 字节，
+# 然后以环境变量方式传给应用 —— 应用不再运行在「未设置密钥」告警模式。
+seed_key() {
+  if [ -n "${OWLGATE_ENCRYPTION_KEY:-}" ]; then
+    log_msg "encryption key supplied by the environment"
+    return 0
+  fi
+  if [ -s "$KEY_ENV" ]; then
+    # shellcheck disable=SC1090
+    . "$KEY_ENV" 2>/dev/null || true
+    if [ -n "${OWLGATE_ENCRYPTION_KEY:-}" ]; then
+      return 0
+    fi
+  fi
+  local key="" migrated="no"
+  if [ -s "${DATA_DIR}/encryption.key" ]; then
+    key="$(tr -d '[:space:]' < "${DATA_DIR}/encryption.key")"
+    [ -n "$key" ] && migrated="yes"
+  fi
+  if [ -z "$key" ]; then
+    key="$(od -An -tx1 -N32 /dev/urandom 2>/dev/null | tr -d ' \n')"
+  fi
+  if [ -z "$key" ]; then
+    log_msg "WARN: cannot generate an encryption key"
+    return 1
+  fi
+  printf 'OWLGATE_ENCRYPTION_KEY=%s\n' "$key" > "$KEY_ENV" || { log_msg "WARN: cannot write ${KEY_ENV}"; return 1; }
+  chmod 600 "$KEY_ENV" 2>/dev/null || true
+  log_msg "encryption key written to ${KEY_ENV} (migrated from data/encryption.key: ${migrated})"
+  OWLGATE_ENCRYPTION_KEY="$key"
+  export OWLGATE_ENCRYPTION_KEY
+}
+
 start_node() {
   if node_up && app_healthy; then
     log_msg "node already running"
@@ -53,6 +88,13 @@ start_node() {
   fi
   [ -d "$SERVER_DIR" ] || { echo "Server directory is missing." > "$TRIM_TEMP_LOGFILE"; exit 1; }
   mkdir -p "$DATA_DIR" "$TRIM_PKGVAR/logs" || { echo "Cannot create data directory." > "$TRIM_TEMP_LOGFILE"; exit 1; }
+
+  seed_key || true
+  if [ -s "$KEY_ENV" ]; then
+    # shellcheck disable=SC1090
+    . "$KEY_ENV" 2>/dev/null || true
+    [ -n "${OWLGATE_ENCRYPTION_KEY:-}" ] && export OWLGATE_ENCRYPTION_KEY
+  fi
 
   log_msg "starting $APPNAME $TRIM_APPVER on 127.0.0.1:$PORT base=$BASE_PATH"
   cd "$SERVER_DIR" || exit 1
