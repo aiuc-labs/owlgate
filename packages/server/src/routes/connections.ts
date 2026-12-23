@@ -11,7 +11,6 @@ import { prepareKey } from '../services/sshKeys.js';
 import { filterListedConnections, isMoonlightWebAvailable, runtimeFeatures } from '../services/moonlightWeb.js';
 import { stripServerManagedExtra } from '../services/moonlightPairing.js';
 import { config } from '../config.js';
-import { buildSlug, normalizeWebConfig } from '../services/webTargets.js';
 import {
   accessibleSharedGroupIds, connectionAccessWhere, descendantGroupIds, groupOwnedBy,
   editableSharedGroupIds, canWriteSharedGroup, isSharedGroup, isSharedConnection,
@@ -45,6 +44,32 @@ function prepareInlineKey(privateKey: unknown): { key: string | null } | { error
     };
   }
   return { key: prepared.key.privateKey };
+}
+
+/** Bookmark links: full http(s) URL, no embedded credentials. */
+function parseBookmarkUrl(raw: unknown): { url: string; host: string; port: number } | { error: string } {
+  if (typeof raw !== 'string' || !raw.trim()) return { error: 'A link is required for a bookmark' };
+  const text = raw.trim();
+  if (text.length > 2048) return { error: 'Link is too long (max 2048 characters)' };
+  let u: URL;
+  try {
+    u = new URL(text);
+  } catch {
+    return { error: 'Link must be a full URL such as https://example.com/' };
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    return { error: 'Link must start with http:// or https://' };
+  }
+  if (u.username || u.password) return { error: 'Link must not embed credentials' };
+  const port = u.port ? Number(u.port) : (u.protocol === 'https:' ? 443 : 80);
+  return { url: u.href, host: u.hostname, port };
+}
+
+/** Legacy web rows stored scheme/host/port/basePath instead of a URL — turn them into one. */
+function legacyWebUrl(extra: Record<string, unknown>, host: string, port: number): string {
+  const scheme = extra.scheme === 'https' ? 'https' : 'http';
+  const base = typeof extra.basePath === 'string' && extra.basePath.startsWith('/') ? extra.basePath : '/';
+  return `${scheme}://${host}:${port}${base}`;
 }
 
 interface ConnectionRow {
@@ -151,7 +176,7 @@ router.get('/', (req: Request, res: Response) => {
   }
 
   const connections = filterListedConnections(queryAll<ConnectionRow>(
-    'SELECT id, name, protocol, host, port, group_id, username, sort_order, shared, tags FROM connections WHERE user_id = ? ORDER BY sort_order, name COLLATE NOCASE ASC',
+    'SELECT id, name, protocol, host, port, group_id, username, sort_order, shared, tags, extra_config_json FROM connections WHERE user_id = ? ORDER BY sort_order, name COLLATE NOCASE ASC',
     [userId],
   ));
 
@@ -257,9 +282,20 @@ router.get('/', (req: Request, res: Response) => {
   }
 
   function mapConn(c: ConnectionRow, isShared: boolean, isSharedOut = false) {
+    let extraConfig: Record<string, unknown> | undefined;
+    if (c.protocol === 'web' && c.extra_config_json) {
+      try {
+        const parsed = JSON.parse(c.extra_config_json) as Record<string, unknown>;
+        const url = typeof parsed.url === 'string' && parsed.url
+          ? parsed.url
+          : legacyWebUrl(parsed, c.host, c.port);
+        extraConfig = { url };
+      } catch { /* ignore malformed */ }
+    }
     return {
       id: c.id, name: c.name, protocol: c.protocol, host: c.host, port: c.port, groupId: c.group_id, isShared, isSharedOut,
       tags: c.tags ? JSON.parse(c.tags) as string[] : [],
+      ...(extraConfig ? { extraConfig } : {}),
     };
   }
 
@@ -571,10 +607,16 @@ router.post('/', (req: Request, res: Response) => {
     extraConfig && typeof extraConfig === 'object'
       ? stripServerManagedExtra(extraConfig as Record<string, unknown>)
       : null;
+  let hostValue: string = host;
+  let portValue: number = port;
   if (protocol === 'web') {
-    const validated = normalizeWebConfig({ ...(storedExtra ?? {}), host, port }, config.port);
-    if (!validated.ok) { res.status(400).json({ error: validated.error }); return; }
-    storedExtra = { ...validated.config, slug: buildSlug(name, id) };
+    // Bookmarks: the link is the whole target; host/port are derived so the list view and
+    // any legacy consumer keep working.
+    const bookmark = parseBookmarkUrl((storedExtra ?? {}).url);
+    if ('error' in bookmark) { res.status(400).json({ error: bookmark.error }); return; }
+    storedExtra = { url: bookmark.url };
+    hostValue = bookmark.host;
+    portValue = bookmark.port;
   }
 
   // A linked library credential replaces inline credentials entirely.
@@ -586,7 +628,7 @@ router.post('/', (req: Request, res: Response) => {
     `INSERT INTO connections (id, user_id, group_id, name, protocol, host, port, username, encrypted_password, private_key, extra_config_json, sort_order, shared, tunnels_json, tags, skip_cert_validation, credential_id)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      id, ownerId, groupId || null, name, protocol, host, port,
+      id, ownerId, groupId || null, name, protocol, hostValue, portValue,
       credentialId ? null : (username || null), encryptedPassword, encryptedKey,
       storedExtra ? JSON.stringify(storedExtra) : null, 0,
       effectiveShared ? 1 : 0,
@@ -806,9 +848,11 @@ router.put('/:id', (req: Request, res: Response) => {
   const updates: string[] = [];
   const params: unknown[] = [];
 
-  // Web asset config is validated against the *resulting* row (host/port may come from either
-  // the patch or the stored row) and its slug is server-owned: a rename must not move the URL.
+  // Bookmarks: the stored link is the whole target. Changing it re-derives host/port; legacy
+  // rows that still carry scheme/host/port/basePath are converted on the next save.
   let webExtra: Record<string, unknown> | null = null;
+  let webHost: string | undefined;
+  let webPort: number | undefined;
   if (existing.protocol === 'web' || protocol === 'web') {
     let prevExtra: Record<string, unknown> = {};
     try {
@@ -817,26 +861,24 @@ router.put('/:id', (req: Request, res: Response) => {
     const patchExtra = extraConfig && typeof extraConfig === 'object'
       ? stripServerManagedExtra(extraConfig as Record<string, unknown>)
       : {};
-    const validated = normalizeWebConfig(
-      {
-        ...prevExtra,
-        ...patchExtra,
-        host: host !== undefined ? host : existing.host,
-        port: port !== undefined ? port : existing.port,
-      },
-      config.port,
-    );
-    if (!validated.ok) { res.status(400).json({ error: validated.error }); return; }
-    const slug = typeof prevExtra.slug === 'string' && prevExtra.slug
-      ? prevExtra.slug
-      : buildSlug(existing.name, id);
-    webExtra = { ...validated.config, slug };
+    const candidate = typeof patchExtra.url === 'string' && patchExtra.url
+      ? patchExtra.url
+      : typeof prevExtra.url === 'string' && prevExtra.url
+        ? prevExtra.url
+        : legacyWebUrl(prevExtra, host !== undefined ? host : existing.host, port !== undefined ? port : existing.port);
+    const bookmark = parseBookmarkUrl(candidate);
+    if ('error' in bookmark) { res.status(400).json({ error: bookmark.error }); return; }
+    webExtra = { url: bookmark.url };
+    webHost = bookmark.host;
+    webPort = bookmark.port;
   }
 
   if (name !== undefined) { updates.push('name = ?'); params.push(name); }
   if (protocol !== undefined) { updates.push('protocol = ?'); params.push(protocol); }
-  if (host !== undefined) { updates.push('host = ?'); params.push(host); }
-  if (port !== undefined) { updates.push('port = ?'); params.push(port); }
+  if (webHost !== undefined) { updates.push('host = ?'); params.push(webHost); }
+  else if (host !== undefined) { updates.push('host = ?'); params.push(host); }
+  if (webPort !== undefined) { updates.push('port = ?'); params.push(webPort); }
+  else if (port !== undefined) { updates.push('port = ?'); params.push(port); }
   if (credentialId !== undefined) { updates.push('credential_id = ?'); params.push(credentialId || null); }
   if (nextCredentialId) {
     // Linked to a library credential: drop any inline credentials.

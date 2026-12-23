@@ -215,7 +215,7 @@ const PROTOCOL_CATEGORIES: { id: ProtocolCategory; label: string; headerIcon: Re
   },
   {
     id: 'web',
-    label: 'Web App',
+    label: 'Bookmarks',
     headerIcon: (
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
         <circle cx="12" cy="12" r="9" />
@@ -224,7 +224,7 @@ const PROTOCOL_CATEGORIES: { id: ProtocolCategory; label: string; headerIcon: Re
       </svg>
     ),
     protocols: [
-      { id: 'web', label: 'Web App', icon: (
+      { id: 'web', label: 'Web Bookmark', icon: (
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
           <circle cx="12" cy="12" r="9" />
           <line x1="3" y1="12" x2="21" y2="12" />
@@ -258,10 +258,8 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
   const [smbShare, setSmbShare] = useState(prefill?.smbShare ?? '');
   const [smbDomain, setSmbDomain] = useState(prefill?.smbDomain ?? '');
   const [ftpsEnabled, setFtpsEnabled] = useState(false);
-  // Web asset (reverse-proxied) fields
-  const [webScheme, setWebScheme] = useState<'http' | 'https'>('http');
-  const [webBasePath, setWebBasePath] = useState('/');
-  const [webStripPrefix, setWebStripPrefix] = useState(false);
+  // Web bookmark: a single link, opened in a new browser tab (no proxy)
+  const [webUrl, setWebUrl] = useState<string>('');
   const [vncScaleChoice, setVncScaleChoice] = useState(() => choiceForVncPercent(parseInt(prefill?.vncDesktopScale ?? '100', 10) || 100));
   const [vncCustomScale, setVncCustomScale] = useState(prefill?.vncDesktopScale ?? '125');
   // DB-specific fields
@@ -330,9 +328,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         if (d.extraConfig?.share) setSmbShare(d.extraConfig.share as string);
         if (d.extraConfig?.domain) setSmbDomain(d.extraConfig.domain as string);
         if (d.extraConfig?.ftps) setFtpsEnabled(true);
-        if (d.extraConfig?.scheme === 'https' || d.extraConfig?.scheme === 'http') setWebScheme(d.extraConfig.scheme);
-        if (typeof d.extraConfig?.basePath === 'string') setWebBasePath(d.extraConfig.basePath as string);
-        if (d.extraConfig?.stripPrefix) setWebStripPrefix(true);
+        if (typeof d.extraConfig?.url === 'string' && d.extraConfig.url) setWebUrl(d.extraConfig.url as string);
         if (d.extraConfig?.defaultDatabase) setDbDatabase(d.extraConfig.defaultDatabase as string);
         if (d.extraConfig?.sslMode) setDbSslMode(d.extraConfig.sslMode as typeof dbSslMode);
         if (d.extraConfig?.rowLimit) setDbRowLimit(String(d.extraConfig.rowLimit));
@@ -482,11 +478,22 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
         body.skipCertValidation = skipCertValidation;
       }
       if (protocol === 'web') {
-        body.extraConfig = {
-          scheme: webScheme,
-          basePath: webBasePath.trim() || '/',
-          stripPrefix: webStripPrefix,
-        };
+        let parsed: URL;
+        try {
+          parsed = new URL(webUrl.trim());
+        } catch {
+          setError(t('Link must be a full URL such as https://example.com/'));
+          setSaving(false);
+          return;
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          setError(t('Link must start with http:// or https://'));
+          setSaving(false);
+          return;
+        }
+        body.host = parsed.hostname;
+        body.port = parsed.port ? Number(parsed.port) : (parsed.protocol === 'https:' ? 443 : 80);
+        body.extraConfig = { url: parsed.href };
       }
       body.tags = tags;
       const url = connection ? `/api/v1/connections/${connection.id}` : '/api/v1/connections';
@@ -614,6 +621,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
             />
           </div>
 
+          {protocol !== 'web' && (
           <div className="flex gap-2">
             <div className="flex-1">
               <label className="block text-xs font-medium text-text-secondary mb-1">{t('Host')}</label>
@@ -637,6 +645,7 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
               />
             </div>
           </div>
+          )}
 
           {protocol === 'moonlight' && (
             <p className="text-xs text-text-secondary leading-relaxed"><Trans
@@ -1011,49 +1020,18 @@ export function ConnectionModal({ connection, groups, onClose, onSaved, prefill,
           )}
 
           {protocol === 'web' && (
-            <div className="space-y-2">
-              <div className="flex gap-2">
-                <div className="w-28">
-                  <label className="block text-xs font-medium text-text-secondary mb-1">{t('Scheme')}</label>
-                  <select
-                    value={webScheme}
-                    onChange={(e) => setWebScheme(e.target.value === 'https' ? 'https' : 'http')}
-                    className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
-                  >
-                    <option value="http">http</option>
-                    <option value="https">https</option>
-                  </select>
-                </div>
-                <div className="flex-1">
-                  <label className="block text-xs font-medium text-text-secondary mb-1">
-                    {t('Upstream base path')} <span className="font-normal">{t('(optional)')}</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={webBasePath}
-                    onChange={(e) => setWebBasePath(e.target.value)}
-                    placeholder="/"
-                    className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
-                  />
-                </div>
-              </div>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={webStripPrefix}
-                  onChange={(e) => setWebStripPrefix(e.target.checked)}
-                  className="accent-accent"
-                />
-                <span className="text-xs text-text-secondary">
-                  {t('Strip the base path before forwarding (for apps that only emit root-relative links)')}
-                </span>
-              </label>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                <Trans
-                  id="Opens at *{path}* in a new tab. HTTP, streaming responses and WebSocket upgrades are proxied; upstream cookies stay scoped to this asset."
-                  vars={{ path: '/r/<slug>/' }}
-                  emphasisClassName="font-mono text-text-primary"
-                />
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1">{t('Link')}</label>
+              <input
+                type="url"
+                value={webUrl}
+                onChange={(e) => setWebUrl(e.target.value)}
+                required
+                placeholder="https://example.com/"
+                className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-accent"
+              />
+              <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                {t('Saved as a bookmark: clicking it opens this link in a new browser tab. No proxy, no OwlGate session.')}
               </p>
             </div>
           )}

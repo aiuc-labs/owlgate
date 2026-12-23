@@ -9,6 +9,15 @@
 export const zhCN: Record<string, string> = {
   // ---- 通用 ----
   Save: '保存',
+  Bookmarks: '书签',
+  'Web Bookmark': '网页书签',
+  Link: '链接',
+  'Saved as a bookmark: clicking it opens this link in a new browser tab. No proxy, no OwlGate session.':
+    '作为书签保存：点击后在新浏览器标签页打开该链接（不走代理、不经过 OwlGate 会话）。',
+  'Link must be a full URL such as https://example.com/': '链接必须是完整地址，例如 https://example.com/',
+  'Link must start with http:// or https://': '链接必须以 http:// 或 https:// 开头',
+  'This bookmark has no link yet — edit it and add one.': '这个书签还没有链接，请编辑补上。',
+  'Pop-up blocked — allow pop-ups for this site to open bookmarks.': '弹窗被拦截：请允许本站弹窗后再打开书签。',
   'Remember me for 7 days on this device': '7 天内免登录（记住本设备）',
   'Saving...': '保存中…',
   'Saving…': '保存中…',

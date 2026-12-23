@@ -12,7 +12,6 @@ import { useAuth } from '../hooks/useAuth';
 import { confirmUnload, hasLiveTerminalSession, noteReloadShortcut } from '../lib/unloadGuard';
 import type { PaneNode } from '../types/panes';
 import { type Protocol, type SessionProtocol } from '../types/protocol.js';
-import { openWebAsset } from '../lib/webAsset.js';
 import { showToast } from '../hooks/useToast';
 import {
   addSplit,
@@ -339,13 +338,17 @@ export function MainLayout() {
   // Rule: if active view has an empty pane, fill it; otherwise create a new view.
 
   const openTab = useCallback(
-    (connection: { id: string; name: string; protocol: Protocol }) => {
-      // Web assets are served by the reverse proxy at /r/<slug>: they open as a real browser
-      // tab, never as an in-app session pane.
+    (connection: { id: string; name: string; protocol: Protocol; extraConfig?: { url?: string } }) => {
+      // Bookmarks: just open the stored link in a new browser tab (no proxy, no session pane).
       if (connection.protocol === 'web') {
-        void openWebAsset(connection.id).catch((err: unknown) => {
-          showToast(t(err instanceof Error ? err.message : 'Could not open web app'), 'error');
-        });
+        const url = connection.extraConfig?.url;
+        if (!url) {
+          showToast(t('This bookmark has no link yet — edit it and add one.'), 'error');
+          return;
+        }
+        if (!window.open(url, '_blank', 'noopener')) {
+          showToast(t('Pop-up blocked — allow pop-ups for this site to open bookmarks.'), 'error');
+        }
         return;
       }
 
@@ -406,14 +409,19 @@ export function MainLayout() {
   // Opens multiple connections as separate views atomically (used for "Connect All").
 
   const openMultipleTabs = useCallback(
-    (connections: Array<{ id: string; name: string; protocol: Protocol }>) => {
+    (connections: Array<{ id: string; name: string; protocol: Protocol; extraConfig?: { url?: string } }>) => {
       if (connections.length === 0) return;
-      // Web assets cannot be split into panes — each opens in its own browser tab.
+      // Bookmarks cannot be split into panes — each opens in its own browser tab.
       for (const conn of connections) {
         if (conn.protocol !== 'web') continue;
-        void openWebAsset(conn.id).catch((err: unknown) => {
-          showToast(t(err instanceof Error ? err.message : 'Could not open web app'), 'error');
-        });
+        const url = conn.extraConfig?.url;
+        if (!url) {
+          showToast(t('This bookmark has no link yet — edit it and add one.'), 'error');
+          continue;
+        }
+        if (!window.open(url, '_blank', 'noopener')) {
+          showToast(t('Pop-up blocked — allow pop-ups for this site to open bookmarks.'), 'error');
+        }
       }
       const sessions = connections.filter(
         (conn): conn is { id: string; name: string; protocol: Exclude<Protocol, 'web'> } => conn.protocol !== 'web',
