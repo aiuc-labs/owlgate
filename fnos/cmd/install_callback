@@ -14,8 +14,9 @@ BASE="http://127.0.0.1:19080/app/owlgate"
 KEY_ENV="${TRIM_PKGVAR}/encryption.env"
 KEY_COPY="${TRIM_PKGVAR}/ENCRYPTION-KEY.txt"
 APPHOME="${TRIM_APPHOME:-/var/apps/${APPNAME}/home}"
-MAIN="$(dirname "$0")/main"
-[ -f "$MAIN" ] || MAIN="${TRIM_APPDEST}/../cmd/main"
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+MAIN="${SELF_DIR}/main"
+[ -f "$MAIN" ] || MAIN="$(cd "${TRIM_APPDEST}/../cmd" 2>/dev/null && pwd)/main"
 PKG_USER="${TRIM_USERNAME:-${APPNAME}}"
 
 mkdir -p "$DATA" "$TRIM_PKGVAR/logs" 2>/dev/null || true
@@ -68,6 +69,26 @@ JS
   rm -f "$js"
 }
 clear_locks
+
+# 2.5) 非网关入口端口：向导值 → lanport.env → 平台记录 → 默认；冲突时安装失败并说明
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+PORTS_LIB="${SELF_DIR}/ports.sh"
+[ -f "$PORTS_LIB" ] || PORTS_LIB="$(cd "${TRIM_APPDEST}/../cmd" 2>/dev/null && pwd)/ports.sh"
+if [ -f "$PORTS_LIB" ]; then
+  # shellcheck source=/dev/null
+  . "$PORTS_LIB"
+  lan_load
+  lan_wait_free "$LAN_PORT" 15 || true
+  if ! msg="$(lan_validate)"; then
+    log "lan port rejected: ${msg}"
+    echo "${msg}。请重新安装并换一个端口（也可留空使用默认 ${OWLGATE_DEFAULT_LAN_PORT}）。" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+    exit 1
+  fi
+  lan_save || log "WARN: writing ${TRIM_PKGVAR}/lanport.env failed"
+  log "lan port configured: ${LAN_PORT}"
+else
+  log "WARN: ports lib missing, direct LAN entry unavailable"
+fi
 
 # 3) 启动应用（生成 encryption.env / 密钥、起 node 与 app.sock 网关）
 if [ -f "$MAIN" ]; then

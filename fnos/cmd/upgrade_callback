@@ -60,4 +60,19 @@ else
   log "no encryption key yet (app will generate it on first start)"
 fi
 
+# 非网关入口端口：升级保留；没有记录时按平台记录/默认值补一份，供「应用设置」显示
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+PORTS_LIB="${SELF_DIR}/ports.sh"
+[ -f "$PORTS_LIB" ] || PORTS_LIB="$(cd "${TRIM_APPDEST}/../cmd" 2>/dev/null && pwd)/ports.sh"
+if [ -f "$PORTS_LIB" ] && [ ! -s "${TRIM_PKGVAR}/lanport.env" ]; then
+  # shellcheck source=/dev/null
+  . "$PORTS_LIB"
+  lan_load
+  if lan_validate >/dev/null 2>&1; then
+    lan_save && log "lan port persisted: ${LAN_PORT}"
+  else
+    log "WARN: lan port ${LAN_PORT} not available, keep default on next start"
+  fi
+fi
+
 exit 0

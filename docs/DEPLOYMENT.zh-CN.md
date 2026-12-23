@@ -97,10 +97,14 @@ docker tag  ghcr.dockerproxy.net/aiuc-labs/owlgate:1.3.0 ghcr.io/aiuc-labs/owlga
 
 1. 应用中心 → 手动安装 → 选 `owlgate-<version>-fnos.fpk`。
 2. 首次启动会创建 `@appdata/owlgate/data`；日志在 `@appdata/owlgate/app.log`。
-3. 桌面图标走飞牛统一网关 `https://<NAS>:<端口>/app/owlgate`，局域网和 FN Connect 远程都能打开。
-   应用只监听 `127.0.0.1:19080`，以纯 HTTP + `BASE_PATH=/app/owlgate` 运行；`gateway/gateway.js`
-   在 `${TRIM_APPDEST}/app.sock` 上把请求（含 WebSocket upgrade）反代进去，不再占用 17443 端口，
-   也没有局域网直连地址。
+3. 有两个入口：
+   - 统一网关（默认）：`https://<NAS>:<端口>/app/owlgate`，局域网和 FN Connect 远程都能打开，复用 NAS 登录态；
+   - 局域网直连：`http://<NAS>:<端口>/app/owlgate/`，默认 `18200`，范围 1024-65535，安装向导与
+     「应用设置 → 访问端口」都能改（留空不改；被占用会拒绝并提示占用进程）。这条入口只走明文 HTTP、
+     不经过 NAS 登录态，OwlGate 自己登录，建议只在局域网使用。
+   应用本身只监听 `127.0.0.1:19080`（纯 HTTP、`BASE_PATH=/app/owlgate`）；`gateway/gateway.js`
+   同时持有 `${TRIM_APPDEST}/app.sock`（网关入口）和可选的 `0.0.0.0:<局域网端口>`（直连入口），
+   把 HTTP 与 WebSocket upgrade 反代进去。
 
 本地打 fpk（需要 [fnpack](https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64)）：
 

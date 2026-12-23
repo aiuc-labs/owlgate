@@ -1,0 +1,20 @@
+[
+  {
+    "stepTitle": "访问端口",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "统一网关入口（/app/owlgate）不需要端口。这里只改局域网直连端口：留空表示保持当前值；保存后会重启应用（约 5-10 秒），站点/用户/连接不受影响。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_lan_port",
+        "label": "局域网直连端口（留空不改，1024-65535）"
+      },
+      {
+        "type": "tips",
+        "helpText": "端口被占用或越界时会保留原端口并提示占用进程。直连入口是明文 HTTP，形如 http://设备IP:端口/app/owlgate/ ；需要 HTTPS 或外网访问请用网关入口。"
+      }
+    ]
+  }
+]

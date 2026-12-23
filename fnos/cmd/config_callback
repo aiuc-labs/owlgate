@@ -1,5 +1,60 @@
 #!/bin/bash
+# cmd/config_callback — 「应用设置 → 访问端口」保存后：写入局域网直连端口并重启应用。
+# 留空表示不改；被占用/越界时保留原端口并把原因回显。
+set -u
 
-### This script is called after the user change environment variables in application setting page.
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') - [config] $*" >> "${TRIM_PKGVAR}/config.log"; }
+
+APPNAME="${TRIM_APPNAME:-owlgate}"
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+PORTS_LIB="${SELF_DIR}/ports.sh"
+[ -f "$PORTS_LIB" ] || PORTS_LIB="$(cd "${TRIM_APPDEST}/../cmd" 2>/dev/null && pwd)/ports.sh"
+MAIN="${SELF_DIR}/main"
+[ -f "$MAIN" ] || MAIN="${TRIM_APPDEST}/../cmd/main"
+PKG_USER="${TRIM_USERNAME:-${APPNAME}}"
+
+as_pkg() {
+  if [ "$(id -u)" = "0" ] && id "$PKG_USER" >/dev/null 2>&1; then
+    su -s /bin/bash "$PKG_USER" -c "TRIM_APPDEST='${TRIM_APPDEST}' TRIM_PKGVAR='${TRIM_PKGVAR}' TRIM_APPNAME='${APPNAME}' TRIM_APPVER='${TRIM_APPVER:-?}' bash '$MAIN' $1"
+  else
+    TRIM_APPDEST="$TRIM_APPDEST" TRIM_PKGVAR="$TRIM_PKGVAR" TRIM_APPNAME="$APPNAME" \
+      TRIM_APPVER="${TRIM_APPVER:-?}" bash "$MAIN" $1
+  fi
+}
+
+if [ -z "${wizard_lan_port:-}" ]; then
+  log "no lan port submitted, nothing to change"
+  exit 0
+fi
+
+if [ ! -f "$PORTS_LIB" ]; then
+  log "ports lib missing (${PORTS_LIB})"
+  echo "缺少端口配置脚本 ${PORTS_LIB}，未修改。"
+  exit 0
+fi
+
+# shellcheck source=/dev/null
+. "$PORTS_LIB"
+lan_load
+if ! msg="$(lan_validate)"; then
+  log "lan port rejected: ${msg}"
+  echo "${msg}。已保留原端口。"
+  exit 0
+fi
+
+if [ "$LAN_PORT" = "${LAN_PORT_PREV:-}" ]; then
+  log "lan port unchanged (${LAN_PORT})"
+  exit 0
+fi
+
+lan_save || { log "WARN: writing lanport.env failed"; echo "写入端口配置失败，请检查 ${TRIM_PKGVAR} 权限。"; exit 1; }
+log "lan port changed: ${LAN_PORT_PREV:-<none>} -> ${LAN_PORT}"
+
+if [ -f "$MAIN" ]; then
+  as_pkg restart >> "${TRIM_PKGVAR}/config.log" 2>&1 || log "WARN: restart returned non-zero"
+  log "app restarted with lan port ${LAN_PORT}"
+else
+  log "WARN: cmd/main not found, port saved but not applied"
+fi
 
 exit 0

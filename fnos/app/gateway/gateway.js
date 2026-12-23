@@ -2,15 +2,17 @@
 'use strict';
 
 /**
- * fnOS unified-gateway front end for OwlGate.
+ * fnOS entry front end for OwlGate.
  *
- * fnOS nginx serves every app under https://<host>:<port>/app/<appname>/ and forwards to
- * ${TRIM_APPDEST}/app.sock. This process owns that socket and proxies it to the OwlGate node
- * service on loopback, which runs with BASE_PATH=/app/owlgate and therefore expects the
- * prefix to still be present (no stripping here).
+ * Two listeners share one proxy core:
+ *   - the unified gateway socket (${TRIM_APPDEST}/app.sock): fnOS nginx serves
+ *     https://<host>:<port>/app/<appname>/ and forwards here with the prefix intact;
+ *   - an optional plain-HTTP LAN port (OWLGATE_GATEWAY_PORT): the "non-gateway" entry, for
+ *     direct access without the NAS session. Requests there are redirected to the prefix the
+ *     app is built for (BASE_PATH=/app/owlgate) so its router and asset paths line up.
  *
- * Plain HTTP + WebSocket upgrade are both proxied verbatim; the original Host header is kept
- * so the app's same-origin CSRF check still sees the browser's origin host.
+ * HTTP and WebSocket upgrades are proxied verbatim to the loopback service, keeping the
+ * browser's Host so the app's same-origin CSRF check still sees the real origin.
  */
 
 const fs = require('fs');
@@ -18,11 +20,13 @@ const http = require('http');
 const net = require('net');
 
 const SOCKET = process.env.OWLGATE_GATEWAY_SOCKET || '';
+const PORT = Number(process.env.OWLGATE_GATEWAY_PORT || 0);
+const HOST = process.env.OWLGATE_GATEWAY_HOST || '0.0.0.0';
 const PREFIX = (process.env.OWLGATE_GATEWAY_PREFIX || '/app/owlgate').replace(/\/+$/, '');
 const UPSTREAM = process.env.OWLGATE_GATEWAY_UPSTREAM || '127.0.0.1:19080';
 
-if (!SOCKET) {
-  console.error('[gateway] OWLGATE_GATEWAY_SOCKET is required');
+if (!SOCKET && !(Number.isInteger(PORT) && PORT > 0)) {
+  console.error('[gateway] neither OWLGATE_GATEWAY_SOCKET nor OWLGATE_GATEWAY_PORT is set');
   process.exit(1);
 }
 
@@ -38,11 +42,15 @@ function log(msg) {
   console.log(`${new Date().toISOString()} [gateway] ${msg}`);
 }
 
+function hasPrefix(path) {
+  return path === PREFIX || path.startsWith(`${PREFIX}/`);
+}
+
 /** The app runs with BASE_PATH set, so every request must carry the prefix. */
 function withPrefix(url) {
   const i = url.indexOf('?');
   const path = i === -1 ? url : url.slice(0, i);
-  if (path === PREFIX || path.startsWith(`${PREFIX}/`)) return url;
+  if (hasPrefix(path)) return url;
   return `${PREFIX}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
@@ -54,7 +62,7 @@ function forwardHeaders(incoming) {
   return headers;
 }
 
-const server = http.createServer((req, res) => {
+function handleRequest(req, res) {
   const target = withPrefix(req.url || '/');
   const upstream = http.request(
     {
@@ -75,9 +83,9 @@ const server = http.createServer((req, res) => {
     res.end(`OwlGate upstream unavailable: ${err.message}`);
   });
   req.pipe(upstream);
-});
+}
 
-server.on('upgrade', (req, socket, head) => {
+function handleUpgrade(req, socket, head) {
   const target = withPrefix(req.url || '/');
   const upstream = net.connect(UP_PORT, UP_HOST, () => {
     const headers = forwardHeaders(req);
@@ -100,35 +108,73 @@ server.on('upgrade', (req, socket, head) => {
     log(`upgrade error ${target}: ${err.message}`);
     socket.destroy();
   });
-});
+}
 
-function start() {
+/** Direct LAN port: send the browser to the prefix the SPA is built for. */
+function handleDirectRequest(req, res) {
+  const url = req.url || '/';
+  const i = url.indexOf('?');
+  const path = i === -1 ? url : url.slice(0, i);
+  if (!hasPrefix(path)) {
+    const query = i === -1 ? '' : url.slice(i);
+    const location = `${PREFIX}${path === '/' ? '/' : path}${query}`;
+    res.writeHead(302, { location });
+    res.end();
+    return;
+  }
+  handleRequest(req, res);
+}
+
+function attach(server, requestHandler) {
+  server.on('request', requestHandler);
+  server.on('upgrade', handleUpgrade);
+  server.on('error', (err) => {
+    log(`server error: ${err.message}`);
+    process.exit(1);
+  });
+}
+
+function startSocket() {
+  if (!SOCKET) return null;
   try {
     fs.unlinkSync(SOCKET);
   } catch (err) {
     if (err.code !== 'ENOENT') log(`cannot remove stale socket: ${err.message}`);
   }
+  const server = http.createServer();
+  attach(server, handleRequest);
   server.listen(SOCKET, () => {
     try {
       fs.chmodSync(SOCKET, 0o666);
     } catch (err) {
       log(`chmod socket failed: ${err.message}`);
     }
-    log(`listening on ${SOCKET} -> http://${UP_HOST}:${UP_PORT}${PREFIX}`);
+    log(`socket ${SOCKET} -> http://${UP_HOST}:${UP_PORT}${PREFIX}`);
   });
+  return server;
 }
 
-server.on('error', (err) => {
-  log(`server error: ${err.message}`);
-  process.exit(1);
-});
+function startPort() {
+  if (!(Number.isInteger(PORT) && PORT > 0)) return null;
+  const server = http.createServer();
+  attach(server, handleDirectRequest);
+  server.listen(PORT, HOST, () => {
+    log(`lan port ${HOST}:${PORT} -> http://${UP_HOST}:${UP_PORT}${PREFIX}`);
+  });
+  return server;
+}
+
+const servers = [startSocket(), startPort()].filter(Boolean);
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
     log(`received ${signal}, shutting down`);
-    server.close(() => process.exit(0));
+    let open = servers.length;
+    const done = () => {
+      open -= 1;
+      if (open <= 0) process.exit(0);
+    };
+    for (const server of servers) server.close(done);
     setTimeout(() => process.exit(0), 2000).unref();
   });
 }
-
-start();

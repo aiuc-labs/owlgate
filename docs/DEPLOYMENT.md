@@ -105,11 +105,14 @@ The `.fpk` installs to `/var/apps/owlgate` and reuses the platform runtime `node
 
 1. 应用中心 → 手动安装 → choose `owlgate-<version>-fnos.fpk`.
 2. First start creates `@appdata/owlgate/data`; logs: `@appdata/owlgate/app.log`.
-3. The desktop icon serves the app through the fnOS unified gateway at
-   `https://<NAS>:<port>/app/owlgate` (works on the LAN and over FN Connect). The app listens on
-   `127.0.0.1:19080` only, in plain HTTP with `BASE_PATH=/app/owlgate`, and `gateway/gateway.js`
-   proxies HTTP and WebSocket upgrades from `${TRIM_APPDEST}/app.sock`. No 17443 port and no
-   direct LAN URL any more.
+3. Two entries are registered:
+   - unified gateway (default): `https://<NAS>:<port>/app/owlgate` — LAN and FN Connect, reuses the NAS session;
+   - optional LAN port: `http://<NAS>:<port>/app/owlgate/`, default `18200`, allowed 1024-65535,
+     configurable in the install wizard and in 应用设置 → 访问端口 (blank keeps the value; an occupied
+     port is rejected with the owning process). Plain HTTP, no NAS session — OwlGate asks for its own login.
+   The app itself listens on `127.0.0.1:19080` only (plain HTTP, `BASE_PATH=/app/owlgate`);
+   `gateway/gateway.js` owns `${TRIM_APPDEST}/app.sock` (gateway) plus the optional
+   `0.0.0.0:<port>` listener and proxies HTTP and WebSocket upgrades.
 
 Build locally (needs [fnpack](https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64)):
 
