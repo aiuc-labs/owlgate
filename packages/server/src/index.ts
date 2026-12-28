@@ -43,6 +43,7 @@ import apiSshRoutes from './routes/apiSsh.js';
 import apiDocRoutes from './routes/apiDocs.js';
 import mcpRoutes from './routes/mcp.js';
 import { needScope } from './middleware/apiAuth.js';
+import { legacyApiScopeGuard } from './middleware/apiScope.js';
 import { closeAllSessions } from './services/apiSsh.js';
 import { authRequired } from './middleware/auth.js';
 import webAssetRoutes from './routes/webAssets.js';
@@ -172,6 +173,8 @@ async function main() {
   });
 
   // API routes
+  // Personal access tokens only reach what their scopes allow; browser sessions pass through.
+  app.use(`${bp}/api/v1`, legacyApiScopeGuard);
   app.use(`${bp}/api/v1/auth`, authRoutes);
   app.use(`${bp}/api/v1/connections`, connectionRoutes);
   app.use(`${bp}/api/v1/credentials`, credentialRoutes);

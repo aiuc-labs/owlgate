@@ -11,6 +11,12 @@ export const zhCN: Record<string, string> = {
   Save: '保存',
   'API Access': 'API 访问',
   'MCP endpoint': 'MCP 端点',
+  'MCP server': 'MCP 服务',
+  'Enable MCP endpoint': '启用 MCP 端点',
+  Endpoint: '端点',
+  'Allow SSH execution over MCP': '允许通过 MCP 执行 SSH 命令',
+  'Off by default: MCP clients can manage assets but cannot run commands until you enable this.':
+    '默认关闭：MCP 客户端可以管理资产，但只有打开这里之后才能执行命令。',
   'Any MCP client can connect with one of the tokens above: Authorization: Bearer ogp_… (SSH tools stay off until mcp.ssh.exec_enabled is true).':
     '任何 MCP 客户端都可用上面的令牌连接：Authorization: Bearer ogp_…（SSH 执行类工具默认关闭，需把 mcp.ssh.exec_enabled 设为 true）。',
   'API documentation': 'API 文档',

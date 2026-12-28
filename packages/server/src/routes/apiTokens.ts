@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { authRequired } from '../middleware/auth.js';
+import { needScope } from '../middleware/apiAuth.js';
 import { logAudit } from '../services/audit.js';
 import {
   API_SCOPES,
@@ -14,6 +15,8 @@ import { resolveClientIp } from '../services/ip.js';
 
 const router = Router();
 router.use(authRequired);
+// Minting tokens is a privilege escalation path: require the admin scope on PAT callers.
+router.use(needScope('admin'));
 
 function toDto(row: ReturnType<typeof listApiTokens>[number]) {
   return {

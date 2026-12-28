@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '../../i18n';
+import { useAuth } from '../../hooks/useAuth';
+import { useSettings, invalidateSettings } from '../../hooks/useSettings';
 import { BASE_PATH } from '../../lib/basePath';
 import { showToast } from '../../hooks/useToast';
 
@@ -23,6 +25,51 @@ const SCOPE_HINTS: Record<string, string> = {
 
 export function ApiTokensSettings() {
   const t = useT();
+  const { user } = useAuth();
+  const { settings } = useSettings();
+  const canManageSettings = user?.role === 'admin' || (user?.permissions ?? []).includes('settings.manage');
+  const mcpEnabled = settings['mcp.enabled'] !== 'false';
+  const execEnabled = settings['mcp.ssh.exec_enabled'] === 'true';
+  const [savingSetting, setSavingSetting] = useState<string | null>(null);
+
+  async function saveSetting(key: string, value: string) {
+    setSavingSetting(key);
+    try {
+      const res = await fetch('/api/v1/settings', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: value }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      invalidateSettings();
+      showToast(t('Saved.'), 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t('Failed to save'), 'error');
+    } finally {
+      setSavingSetting(null);
+    }
+  }
+
+  function ToggleRow({ label, hint, checked, onChange, disabled }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+    return (
+      <label className={`flex items-start justify-between gap-4 ${disabled ? 'opacity-50' : ''}`}>
+        <span>
+          <span className="block text-sm text-text-primary">{label}</span>
+          <span className="block text-xs text-text-secondary">{hint}</span>
+        </span>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(!checked)}
+          className={`mt-1 relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-surface-hover border border-border'}`}
+          aria-pressed={checked}
+        >
+          <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${checked ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
+        </button>
+      </label>
+    );
+  }
   const [items, setItems] = useState<TokenDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -95,6 +142,26 @@ export function ApiTokensSettings() {
           <a href={`${BASE_PATH}/api/docs`} target="_blank" rel="noreferrer" className="text-accent hover:underline">{t('Open API documentation')} ↗</a>
         </p>
       </div>
+
+      {canManageSettings && (
+        <div className="border border-border rounded-lg p-4 space-y-3 bg-surface-alt">
+          <p className="text-xs font-medium text-text-secondary">{t('MCP server')}</p>
+          <ToggleRow
+            label={t('Enable MCP endpoint')}
+            hint={`${t('Endpoint')}: ${window.location.origin}${BASE_PATH}/mcp`}
+            checked={mcpEnabled}
+            disabled={savingSetting !== null}
+            onChange={(v) => void saveSetting('mcp.enabled', v ? 'true' : 'false')}
+          />
+          <ToggleRow
+            label={t('Allow SSH execution over MCP')}
+            hint={t('Off by default: MCP clients can manage assets but cannot run commands until you enable this.')}
+            checked={execEnabled}
+            disabled={savingSetting !== null || !mcpEnabled}
+            onChange={(v) => void saveSetting('mcp.ssh.exec_enabled', v ? 'true' : 'false')}
+          />
+        </div>
+      )}
 
       <div className="border border-border rounded-lg p-4 space-y-2 bg-surface-alt">
         <p className="text-xs font-medium text-text-secondary">{t('MCP endpoint')}</p>
