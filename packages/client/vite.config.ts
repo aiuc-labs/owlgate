@@ -4,7 +4,19 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import { readFileSync } from 'fs';
 
-const { version } = JSON.parse(readFileSync(path.resolve(__dirname, '../../package.json'), 'utf-8')) as { version: string };
+// The fnOS manifest is the version the store sees; prefer it over package.json so the
+// UI ("vX.Y.Z"), the /version endpoint and the package never disagree during a release.
+const pkg = JSON.parse(readFileSync(path.resolve(__dirname, '../../package.json'), 'utf-8')) as { version: string };
+const manifestFile = path.resolve(__dirname, '../../fnos/manifest');
+const manifestVersion = (() => {
+  try {
+    const m = readFileSync(manifestFile, 'utf-8').match(/^version\s*=\s*(.+)$/m);
+    return m ? m[1].trim() : null;
+  } catch {
+    return null;
+  }
+})();
+const version = manifestVersion ?? pkg.version;
 
 export default defineConfig({
   plugins: [tailwindcss(), react()],

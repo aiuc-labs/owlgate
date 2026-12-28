@@ -141,6 +141,8 @@ The login page has a "Remember me for 7 days on this device" switch (on by defau
 
 > Changelog convention: Keep the manifest changelog to short, user-visible bullet points (one line per release); the first release just states that plus the feature scope.
 
+> `manifest` `version` is the single source: the vite build reads it first, the server `/api/v1/version` prefers `TRIM_APPVER`, and Docker/portable builds fall back to `package.json`.
+
 ## Release signing (fnOS)
 
 - Tool: `fnpack` 1.3.4+ (https://developer.fnnas.com/docs/cli/fnpack/); older builds have no `fnpack cert` and cannot sign.

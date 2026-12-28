@@ -794,7 +794,7 @@ export function MainLayout() {
             <code className="bg-red-800 px-1 rounded text-xs">{t('OWLGATE_ENCRYPTION_KEY')}</code> is not set — the encryption key is stored alongside your data.
             Set this environment variable before going to production.{' '}
             <a
-              href="https://docs.owlgate.dev/configuration#encryption-key"
+              href="https://github.com/aiuc-labs/owlgate/blob/master/docs/DEPLOYMENT.md"
               target="_blank"
               rel="noreferrer"
               className="underline opacity-80 hover:opacity-100"

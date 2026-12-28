@@ -192,22 +192,9 @@ export function Header({
               </svg>{t('Report an Issue')}</a>
           </div>
         </div>
-        {/* Website link */}
-        <a
-          href="https://owlgate.dev"
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"
-          title={t('OwlGate website')}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-          </svg>
-        </a>
         {/* Documentation link */}
         <a
-          href="https://docs.owlgate.dev"
+          href="https://github.com/aiuc-labs/owlgate#readme"
           target="_blank"
           rel="noreferrer"
           className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"

@@ -151,6 +151,7 @@ start_node() {
   HOST=127.0.0.1 \
   BASE_PATH="$BASE_PATH" \
   DATA_DIR="$DATA_DIR" \
+  TRIM_APPVER="$TRIM_APPVER" \
   NODE_ENV=production \
   OWLGATE_TLS=off \
   OWLGATE_TRUSTED_ORIGINS="*.fnos.net,*.5ddd.com" \
