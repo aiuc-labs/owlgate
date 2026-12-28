@@ -1270,6 +1270,14 @@ function runMigrations() {
       },
     },
     {
+      version: 30,
+      run: (database: Database) => {
+        // Connections may carry a passphrase for an encrypted inline private key. The column was
+        // referenced by the SSH/SFTP code paths but only ever existed on the credentials table.
+        try { database.run('ALTER TABLE connections ADD COLUMN encrypted_passphrase TEXT'); } catch { /* already exists */ }
+      },
+    },
+    {
       version: 29,
       sql: `
         CREATE TABLE IF NOT EXISTS api_tokens (

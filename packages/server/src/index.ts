@@ -41,6 +41,7 @@ import moonlightRoutes from './routes/moonlight.js';
 import apiTokenRoutes from './routes/apiTokens.js';
 import apiSshRoutes from './routes/apiSsh.js';
 import apiDocRoutes from './routes/apiDocs.js';
+import mcpRoutes from './routes/mcp.js';
 import { needScope } from './middleware/apiAuth.js';
 import { closeAllSessions } from './services/apiSsh.js';
 import { authRequired } from './middleware/auth.js';
@@ -206,6 +207,8 @@ async function main() {
   app.use(`${bp}/api/v1/ssh`, apiSshRoutes);
   app.use(`${bp}/api/v1/api-tokens`, apiTokenRoutes);
   app.use(`${bp}/api`, apiDocRoutes);
+  // MCP (Streamable HTTP, stateless). PAT only; see routes/mcp.ts.
+  app.use(`${bp}/mcp`, authRequired, mcpRoutes);
 
   // Global JSON error handler — prevents Express from returning HTML 500 pages
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

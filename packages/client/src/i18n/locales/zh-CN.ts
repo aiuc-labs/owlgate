@@ -10,6 +10,9 @@ export const zhCN: Record<string, string> = {
   // ---- 通用 ----
   Save: '保存',
   'API Access': 'API 访问',
+  'MCP endpoint': 'MCP 端点',
+  'Any MCP client can connect with one of the tokens above: Authorization: Bearer ogp_… (SSH tools stay off until mcp.ssh.exec_enabled is true).':
+    '任何 MCP 客户端都可用上面的令牌连接：Authorization: Bearer ogp_…（SSH 执行类工具默认关闭，需把 mcp.ssh.exec_enabled 设为 true）。',
   'API documentation': 'API 文档',
   'Create personal access tokens for scripts and integrations. Tokens act as your account, limited to the scopes you pick.':
     '为脚本与集成创建个人访问令牌。令牌以你的账号身份工作，权限限于你勾选的范围。',

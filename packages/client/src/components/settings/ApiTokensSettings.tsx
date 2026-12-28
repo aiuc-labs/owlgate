@@ -96,6 +96,16 @@ export function ApiTokensSettings() {
         </p>
       </div>
 
+      <div className="border border-border rounded-lg p-4 space-y-2 bg-surface-alt">
+        <p className="text-xs font-medium text-text-secondary">{t('MCP endpoint')}</p>
+        <code className="block text-xs break-all bg-surface border border-border rounded px-2 py-1.5 text-text-primary">
+          {`${window.location.origin}${BASE_PATH}/mcp`}
+        </code>
+        <p className="text-xs text-text-secondary">
+          {t('Any MCP client can connect with one of the tokens above: Authorization: Bearer ogp_… (SSH tools stay off until mcp.ssh.exec_enabled is true).')}
+        </p>
+      </div>
+
       <div className="border border-border rounded-lg p-4 space-y-3 bg-surface-alt">
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_10rem] gap-3">
           <div>

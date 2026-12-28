@@ -163,6 +163,7 @@ Personal access tokens plus a REST API (connections/folders CRUD, SSH one-off ex
 - Create or revoke tokens in the app: **Settings → API Access** (each token is scoped and can expire).
 - Swagger UI: `…/api/docs` on your instance (OpenAPI JSON: `…/api/openapi.json`).
 - Endpoint reference, scopes and curl examples: [`docs/API.md`](docs/API.md).
+- MCP server (Streamable HTTP, PAT auth): see [`docs/MCP.md`](docs/MCP.md) — endpoint `…/mcp`.
 
 ## 🔄 Updating
 

@@ -25,6 +25,8 @@ const DEFAULTS: Record<string, string> = {
   'version.audit_log_checks': 'true',
   'version.toast_feedback': 'true',
   'version.notify_on_update': 'false',
+  'mcp.enabled': 'true',
+  'mcp.ssh.exec_enabled': 'false',
   'ssh.font_size': '14',
   'ssh.font_family': 'Cascadia Code, Fira Code, Menlo, Monaco, Courier New, monospace',
   'ssh.scrollback': '5000',
