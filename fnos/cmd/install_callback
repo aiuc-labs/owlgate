@@ -124,6 +124,62 @@ else
   log "WARN: ports lib missing, direct LAN entry unavailable"
 fi
 
+# 2.8) 启动前先把加密密钥落盘：即使应用随后启动失败（端口冲突、依赖异常），
+#      用户也能在「应用文件」里拿到密钥副本，不至于丢凭据解密能力。
+seed_key_files() {
+  local envf="${TRIM_PKGVAR}/encryption.env"
+  local apphome="${TRIM_APPHOME:-/var/apps/${APPNAME}/home}"
+  local snippet
+  snippet=$(cat <<EOS
+set -u
+envf='${envf}'
+apphome='${apphome}'
+data='${DATA}'
+if [ ! -s "\$envf" ]; then
+  key=""
+  if [ -s "\$data/encryption.key" ]; then
+    key=\$(tr -d '[:space:]' < "\$data/encryption.key")
+  fi
+  if [ -z "\$key" ]; then
+    key=\$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')
+  fi
+  if [ -n "\$key" ]; then
+    printf 'OWLGATE_ENCRYPTION_KEY=%s\n' "\$key" > "\$envf"
+    chmod 600 "\$envf" 2>/dev/null || true
+  fi
+fi
+key=\$(sed -n 's/^OWLGATE_ENCRYPTION_KEY=//p' "\$envf" 2>/dev/null | tr -d '[:space:]')
+[ -n "\$key" ] || exit 0
+write_copy() {
+  target="\$1"; tmp="\$1.tmp.\$\$"
+  {
+    echo "OwlGate 加密密钥（用于解密已保存的连接凭据）"
+    echo "导出时间：\$(date '+%Y-%m-%d %H:%M:%S')"
+    echo "应用内路径：\$envf"
+    echo
+    echo "OWLGATE_ENCRYPTION_KEY=\$key"
+    echo
+    echo "请把上面这一行复制到密码管理器或离线保存。"
+    echo "密钥丢失后，数据库里已加密的凭据无法恢复。"
+  } > "\$tmp" 2>/dev/null || return 1
+  mv -f "\$tmp" "\$target" || return 1
+  chmod 600 "\$target" 2>/dev/null || true
+}
+mkdir -p "\$apphome" 2>/dev/null || true
+write_copy "\$apphome/OWLGATE-ENCRYPTION-KEY.txt" || true
+write_copy "${TRIM_PKGVAR}/ENCRYPTION-KEY.txt" || true
+EOS
+)
+  if [ "$(id -u)" = "0" ] && id "$PKG_USER" >/dev/null 2>&1; then
+    su -s /bin/bash "$PKG_USER" -c "$snippet" >>"${TRIM_PKGVAR}/install.log" 2>&1 \
+      && log "encryption key seeded before start" || log "WARN: seeding the encryption key failed"
+  else
+    bash -c "$snippet" >>"${TRIM_PKGVAR}/install.log" 2>&1 \
+      && log "encryption key seeded before start" || log "WARN: seeding the encryption key failed"
+  fi
+}
+seed_key_files
+
 # 3) 启动应用（生成 encryption.env / 密钥、起 node 与 app.sock 网关）
 if [ -f "$MAIN" ]; then
   as_pkg start >>"${TRIM_PKGVAR}/install.log" 2>&1 || log "WARN: starting the app returned non-zero"
