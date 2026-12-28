@@ -4,6 +4,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useSettings } from '../hooks/useSettings';
 import { useVersionCheck } from '../hooks/useVersionCheck';
 import { useT } from '../i18n';
+import { BASE_PATH } from '../lib/basePath';
 
 const AVATAR_COLORS = [
   'bg-blue-500', 'bg-purple-500', 'bg-green-500', 'bg-yellow-500',
@@ -192,6 +193,18 @@ export function Header({
               </svg>{t('Report an Issue')}</a>
           </div>
         </div>
+        {/* API documentation (Swagger UI served by this instance) */}
+        <a
+          href={`${BASE_PATH}/api/docs`}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center opacity-40 hover:opacity-100 transition-opacity text-text-secondary"
+          title={t('API documentation')}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12" />
+          </svg>
+        </a>
         {/* Documentation link */}
         <a
           href="https://github.com/aiuc-labs/owlgate#readme"

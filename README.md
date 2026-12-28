@@ -156,6 +156,14 @@ See [THIRD_PARTY.md](THIRD_PARTY.md) for the license note and pinned release.
 
 ---
 
+## 🔌 API
+
+Personal access tokens plus a REST API (connections/folders CRUD, SSH one-off exec and persistent sessions) with an OpenAPI description:
+
+- Create or revoke tokens in the app: **Settings → API Access** (each token is scoped and can expire).
+- Swagger UI: `…/api/docs` on your instance (OpenAPI JSON: `…/api/openapi.json`).
+- Endpoint reference, scopes and curl examples: [`docs/API.md`](docs/API.md).
+
 ## 🔄 Updating
 
 ```bash

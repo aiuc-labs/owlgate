@@ -10,6 +10,7 @@ export const zhCN: Record<string, string> = {
   // ---- 通用 ----
   Save: '保存',
   'API Access': 'API 访问',
+  'API documentation': 'API 文档',
   'Create personal access tokens for scripts and integrations. Tokens act as your account, limited to the scopes you pick.':
     '为脚本与集成创建个人访问令牌。令牌以你的账号身份工作，权限限于你勾选的范围。',
   'Open API documentation': '打开 API 文档',
