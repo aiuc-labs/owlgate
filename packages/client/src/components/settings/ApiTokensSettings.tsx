@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '../../i18n';
+import { BASE_PATH } from '../../lib/basePath';
 import { showToast } from '../../hooks/useToast';
 
 interface TokenDto {
@@ -91,7 +92,7 @@ export function ApiTokensSettings() {
         <h2 className="text-base font-semibold text-text-primary">{t('API Access')}</h2>
         <p className="text-sm text-text-secondary mt-1">
           {t('Create personal access tokens for scripts and integrations. Tokens act as your account, limited to the scopes you pick.')}{' '}
-          <a href="/api/docs" target="_blank" rel="noreferrer" className="text-accent hover:underline">{t('Open API documentation')} ↗</a>
+          <a href={`${BASE_PATH}/api/docs`} target="_blank" rel="noreferrer" className="text-accent hover:underline">{t('Open API documentation')} ↗</a>
         </p>
       </div>
 

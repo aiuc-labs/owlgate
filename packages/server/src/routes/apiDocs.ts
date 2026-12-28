@@ -10,6 +10,7 @@ import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getSetting } from '../services/settings.js';
+import { config } from '../config.js';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -256,6 +257,8 @@ function spec() {
 }
 
 const router = Router();
+// The public API lives under the app's BASE_PATH when it runs behind the fnOS gateway.
+const bp = config.basePathPrefix;
 
 router.get('/openapi.json', (_req: Request, res: Response) => {
   if (getSetting('api.docs_enabled') === 'false') {
@@ -279,7 +282,7 @@ if (swaggerDir) {
 
 router.get('/docs/init.js', (_req: Request, res: Response) => {
   res.type('application/javascript').send(`window.ui = SwaggerUIBundle({
-  url: '/api/openapi.json',
+  url: '${bp}/api/openapi.json',
   dom_id: '#swagger-ui',
   deepLinking: true,
   persistAuthorization: true,
@@ -298,13 +301,13 @@ router.get('/docs', (_req: Request, res: Response) => {
 <head>
 <meta charset="utf-8" />
 <title>OwlGate API</title>
-<link rel="stylesheet" href="/api/docs/assets/swagger-ui.css" />
+<link rel="stylesheet" href="${bp}/api/docs/assets/swagger-ui.css" />
 <style>body{margin:0}.topbar{display:none}</style>
 </head>
 <body>
 <div id="swagger-ui"></div>
-<script src="/api/docs/assets/swagger-ui-bundle.js"></script>
-<script src="/api/docs/init.js"></script>
+<script src="${bp}/api/docs/assets/swagger-ui-bundle.js"></script>
+<script src="${bp}/api/docs/init.js"></script>
 </body>
 </html>`);
 });
