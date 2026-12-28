@@ -38,6 +38,12 @@ import rolesRoutes from './routes/roles.js';
 import notificationsRoutes from './routes/notifications.js';
 import databaseRoutes from './routes/database.js';
 import moonlightRoutes from './routes/moonlight.js';
+import apiTokenRoutes from './routes/apiTokens.js';
+import apiSshRoutes from './routes/apiSsh.js';
+import apiDocRoutes from './routes/apiDocs.js';
+import { needScope } from './middleware/apiAuth.js';
+import { closeAllSessions } from './services/apiSsh.js';
+import { authRequired } from './middleware/auth.js';
 import webAssetRoutes from './routes/webAssets.js';
 import { setupWebProxy } from './ws/webProxy.js';
 import { ipRulesMiddleware, guardUpgradesByIpRules } from './middleware/ipRules.js';
@@ -187,6 +193,20 @@ async function main() {
   app.use(`${bp}/api/v1/web`, webAssetRoutes);
   app.use(`${bp}/health`, healthRoutes);
 
+  // Public API: PAT (ogp_…) or the browser session, plus the generated OpenAPI docs.
+  // Asset CRUD reuses the UI router so validation, RBAC and share rules stay identical.
+  const assetScope = (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      needScope('assets:read')(req, res, next);
+      return;
+    }
+    needScope('assets:write')(req, res, next);
+  };
+  app.use(`${bp}/api/v1/assets`, authRequired, assetScope, connectionRoutes);
+  app.use(`${bp}/api/v1/ssh`, apiSshRoutes);
+  app.use(`${bp}/api/v1/api-tokens`, apiTokenRoutes);
+  app.use(`${bp}/api`, apiDocRoutes);
+
   // Global JSON error handler — prevents Express from returning HTML 500 pages
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: Error & { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
@@ -253,6 +273,7 @@ async function main() {
   function shutdown() {
     console.log('\n[OwlGate] Shutting down gracefully...');
     stopMoonlightWeb();
+    closeAllSessions();
     persistDb();
     server.close(() => {
       console.log('[OwlGate] Server closed.');

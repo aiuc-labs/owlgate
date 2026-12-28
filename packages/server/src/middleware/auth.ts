@@ -7,11 +7,15 @@ import { roleHasPermission, type PermissionKey } from '../services/permissions.j
 import { queryOne } from '../db/helpers.js';
 import { config } from '../config.js';
 import { resolveTrustedIdentity } from '../services/trustedAuth.js';
+import { findApiTokenBySecret, isTokenExpired, touchApiToken, type ApiScope } from '../services/apiTokens.js';
+import { allowApiRequest } from '../services/apiRateLimit.js';
 
 declare global {
   namespace Express {
     interface Request {
       user?: JwtPayload & { tokenHash?: string };
+      /** Set when the request authenticated with a personal access token. */
+      api?: { tokenId: string; tokenName: string; scopes: ApiScope[]; userId: string };
     }
   }
 }
@@ -34,6 +38,44 @@ export function authRequired(req: Request, res: Response, next: NextFunction): v
 
   const header = req.headers.authorization;
   const bearerToken = header?.startsWith('Bearer ') ? header.slice(7) : null;
+
+  // Personal access tokens (`ogp_…`) are not JWTs: resolve them against api_tokens instead.
+  if (bearerToken?.startsWith('ogp_')) {
+    const row = findApiTokenBySecret(bearerToken);
+    if (!row) {
+      res.status(401).json({ error: 'Invalid API token' });
+      return;
+    }
+    if (isTokenExpired(row)) {
+      res.status(401).json({ error: 'API token expired' });
+      return;
+    }
+    if (!allowApiRequest(`token:${row.id}`)) {
+      res.status(429).json({ error: 'Too many requests' });
+      return;
+    }
+    const owner = queryOne<{ username: string; role: string }>('SELECT username, role FROM users WHERE id = ?', [row.user_id]);
+    if (!owner) {
+      res.status(401).json({ error: 'Token owner no longer exists' });
+      return;
+    }
+    touchApiToken(row);
+    req.user = {
+      userId: row.user_id,
+      username: owner.username,
+      role: owner.role,
+      tokenHash: crypto.createHash('sha256').update(bearerToken).digest('hex'),
+    };
+    req.api = {
+      tokenId: row.id,
+      tokenName: row.name,
+      scopes: row.scopes.split(',').filter(Boolean) as ApiScope[],
+      userId: row.user_id,
+    };
+    next();
+    return;
+  }
+
   const cookieToken = req.cookies?.['owlgate_token'] as string | undefined;
   const token = bearerToken ?? cookieToken ?? null;
 

@@ -153,10 +153,111 @@ function resolveShareTargetNames(
   }));
 }
 
+interface FlatConnectionDto {
+  id: string;
+  name: string;
+  protocol: string;
+  host: string;
+  port: number;
+  username: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  tags: string[];
+  hasPassword: boolean;
+  hasPrivateKey: boolean;
+  credentialId: string | null;
+  extraConfig: Record<string, unknown> | null;
+  updatedAt: string | null;
+}
+
+/**
+ * Paginated flat listing used by the external API (`GET /api/v1/assets?...`). The UI keeps the
+ * tree response when no query parameters are present, so this branch is additive.
+ */
+function listFlatConnections(req: Request, res: Response): void {
+  const userId = req.user!.userId;
+  const page = Math.max(1, parseInt(String(req.query.page ?? '1'), 10) || 1);
+  const pageSize = Math.min(200, Math.max(1, parseInt(String(req.query.pageSize ?? '50'), 10) || 50));
+  const where: string[] = ['c.user_id = ?'];
+  const params: unknown[] = [userId];
+
+  const protocol = typeof req.query.protocol === 'string' ? req.query.protocol.trim() : '';
+  if (protocol) { where.push('c.protocol = ?'); params.push(protocol); }
+
+  const groupId = typeof req.query.groupId === 'string' ? req.query.groupId.trim() : '';
+  if (groupId) { where.push('c.group_id = ?'); params.push(groupId); }
+
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  if (q) { where.push('(c.name LIKE ? OR c.host LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
+
+  const tag = typeof req.query.tag === 'string' ? req.query.tag.trim() : '';
+  if (tag) { where.push('c.tags LIKE ?'); params.push(`%"${tag}"%`); }
+
+  const whereSql = where.join(' AND ');
+  const totalRow = queryOne<{ n: number }>(`SELECT COUNT(*) AS n FROM connections c WHERE ${whereSql}`, params);
+  const total = totalRow?.n ?? 0;
+
+  const rows = queryAll<ConnectionRow & { group_name: string | null; updated_at: string | null }>(
+    `SELECT c.id, c.name, c.protocol, c.host, c.port, c.username, c.group_id, c.encrypted_password,
+            c.private_key, c.credential_id, c.extra_config_json, c.tags, c.updated_at,
+            g.name AS group_name
+     FROM connections c
+     LEFT JOIN connection_groups g ON g.id = c.group_id
+     WHERE ${whereSql}
+     ORDER BY c.sort_order, c.name COLLATE NOCASE ASC
+     LIMIT ? OFFSET ?`,
+    [...params, pageSize, (page - 1) * pageSize],
+  );
+
+  const items: FlatConnectionDto[] = rows.map((c) => {
+    let extraConfig: Record<string, unknown> | null = null;
+    if (c.extra_config_json) {
+      try { extraConfig = JSON.parse(c.extra_config_json) as Record<string, unknown>; } catch { extraConfig = null; }
+    }
+    if (c.protocol === 'web' && extraConfig && typeof extraConfig.url !== 'string') {
+      extraConfig = { url: legacyWebUrl(extraConfig, c.host, c.port) };
+    }
+    return {
+      id: c.id,
+      name: c.name,
+      protocol: c.protocol,
+      host: c.host,
+      port: c.port,
+      username: c.username,
+      groupId: c.group_id,
+      groupName: c.group_name ?? null,
+      tags: c.tags ? (JSON.parse(c.tags) as string[]) : [],
+      hasPassword: !!c.encrypted_password,
+      hasPrivateKey: !!c.private_key,
+      credentialId: c.credential_id,
+      extraConfig,
+      updatedAt: c.updated_at ?? null,
+    };
+  });
+
+  res.json({ items, total, page, pageSize });
+}
+
+/** Flat folder list for the external API (`GET /api/v1/assets/groups`). */
+router.get('/groups', (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  const rows = queryAll<{ id: string; name: string; parent_id: string | null; sort_order: number }>(
+    'SELECT id, name, parent_id, sort_order FROM connection_groups WHERE user_id = ? ORDER BY sort_order, name COLLATE NOCASE ASC',
+    [userId],
+  );
+  res.json({ items: rows.map((g) => ({ id: g.id, name: g.name, parentId: g.parent_id, sortOrder: g.sort_order })) });
+});
+
 // List connections and groups
 router.get('/', (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const userRole = req.user!.role;
+
+  // External API: paginated flat listing when any query parameter is present.
+  if (req.query.flat === '1' || req.query.page || req.query.pageSize || req.query.protocol || req.query.q || req.query.tag || req.query.groupId) {
+    listFlatConnections(req, res);
+    return;
+  }
 
   const groups = queryAll<GroupRow>(
     'SELECT id, name, parent_id, sort_order FROM connection_groups WHERE user_id = ? ORDER BY sort_order, name COLLATE NOCASE ASC',

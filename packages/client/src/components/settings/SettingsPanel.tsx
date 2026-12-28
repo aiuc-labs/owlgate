@@ -14,6 +14,7 @@ import { ActiveSessions } from './ActiveSessions';
 import { AuthProvidersSettings } from './AuthProvidersSettings';
 import { BackupSettings } from './BackupSettings';
 import { RolesSettings } from './RolesSettings';
+import { ApiTokensSettings } from './ApiTokensSettings';
 
 import { NotificationsSettings } from './NotificationsSettings';
 import { useT } from '../../i18n';
@@ -24,7 +25,7 @@ interface SettingsPanelProps {
   initialSection?: string;
 }
 
-type Section = 'profile' | 'general' | 'ssh-prefs' | 'credentials' | 'security' | 'users' | 'audit' | 'global' | 'sessions' | 'authentication' | 'backup' | 'roles' | 'notifications' | 'active-sessions';
+type Section = 'profile' | 'general' | 'ssh-prefs' | 'credentials' | 'security' | 'users' | 'audit' | 'global' | 'sessions' | 'authentication' | 'backup' | 'roles' | 'notifications' | 'active-sessions' | 'api';
 
 interface NavItem {
   id: Section;
@@ -171,6 +172,7 @@ const MY_SETTINGS_NAV: NavItem[] = [
   { id: 'general', label: 'General', icon: <SlidersIcon /> },
   { id: 'ssh-prefs', label: 'SSH Terminal', icon: <TerminalIcon /> },
   { id: 'credentials', label: 'Credentials', icon: <CredentialIcon /> },
+  { id: 'api', label: 'API Access', icon: <KeyIcon /> },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -190,6 +192,7 @@ const ADMIN_NAV: NavItem[] = [
 const ALL_NAV: NavItem[] = [...MY_SETTINGS_NAV, ...ADMIN_NAV];
 
 const NAV_LABEL_MAP: Record<Section, string> = {
+  'api': 'API Access',
   'notifications': 'Notifications',
   'profile': 'Profile',
   'general': 'General',
@@ -349,6 +352,7 @@ export function SettingsPanel({ isOpen, onClose, initialSection }: SettingsPanel
             {activeSection === 'backup' && hasPerm('settings.backup') && <BackupSettings />}
             {activeSection === 'roles' && hasPerm('roles.manage') && <RolesSettings />}
             {activeSection === 'notifications' && hasPerm('settings.notifications') && <NotificationsSettings />}
+            {activeSection === 'api' && <ApiTokensSettings />}
           </div>
         </div>
       </div>
