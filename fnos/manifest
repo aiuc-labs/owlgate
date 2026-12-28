@@ -1,8 +1,8 @@
 # fnOS app manifest — https://developer.fnnas.com
-appname              = cc.aiuc.owlgate
+appname              = owlgate
 version              = 1.3.10
 display_name         = OwlGate
-desc                 = OwlGate：在飞牛上自建远程访问入口，支持 RDP / SSH / VNC / Telnet / SMB / SFTP / FTP / MySQL / PostgreSQL 等协议，在浏览器里直接连内网主机，无需安装客户端。界面默认简体中文，可在设置中切换。走飞牛统一网关 /app/cc.aiuc.owlgate（局域网与 FN Connect 远程都能打开），不再占用独立端口。基于 Gatwy 二次开发，遵循 MIT 许可。
+desc                 = OwlGate：在飞牛上自建远程访问入口，支持 RDP / SSH / VNC / Telnet / SMB / SFTP / FTP / MySQL / PostgreSQL 等协议，在浏览器里直接连内网主机，无需安装客户端。界面默认简体中文，可在设置中切换。走飞牛统一网关 /app/owlgate（局域网与 FN Connect 远程都能打开），不再占用独立端口。基于 Gatwy 二次开发，遵循 MIT 许可。
 source               = thirdparty
 platform             = all
 maintainer           = aiuc-labs
@@ -10,7 +10,7 @@ maintainer_url       = https://github.com/aiuc-labs
 distributor          = aiuc-labs
 distributor_url      = https://github.com/aiuc-labs
 desktop_uidir        = ui
-desktop_applaunchname = cc.aiuc.owlgate.main
+desktop_applaunchname = owlgate.main
 os_min_version       = 1.2.1200
 install_dep_apps     = nodejs_v22
 ctl_stop             = true
